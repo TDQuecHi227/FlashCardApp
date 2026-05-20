@@ -218,7 +218,7 @@ const Login = () => {
           {/* Social Logins */}
           <div className="w-full flex justify-center">
             <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || 'YOUR_GOOGLE_CLIENT_ID'}>
-              <div className="w-full h-[44px] [&>div]:w-full [&>div>div]:w-full flex justify-center">
+              <div className="flex justify-center w-full">
                 <GoogleLogin
                   onSuccess={(credentialResponse) => {
                     handleGoogleSuccess(credentialResponse.credential);
@@ -230,7 +230,7 @@ const Login = () => {
                   theme="outline"
                   size="large"
                   text="continue_with"
-                  shape="rectangular"
+                  shape="pill"
                   width="400"
                 />
               </div>
