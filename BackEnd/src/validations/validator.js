@@ -94,6 +94,25 @@ const otpSchema = Joi.object({
   }),
 });
 
+const flashcardSetCreateSchema = Joi.object({
+  title: Joi.string().required().trim().messages({
+    "string.empty": "Tiêu đề bộ thẻ không được để trống.",
+    "any.required": "Tiêu đề bộ thẻ không được để trống.",
+  }),
+  description: Joi.string().allow("").optional(),
+  thumbnailUrl: Joi.string().allow("").optional(),
+  tags: Joi.array().items(Joi.string()).optional(),
+  isPublic: Joi.boolean().default(true).optional(),
+});
+
+const flashcardSetUpdateSchema = Joi.object({
+  title: Joi.string().trim().optional(),
+  description: Joi.string().allow("").optional(),
+  thumbnailUrl: Joi.string().allow("").optional(),
+  tags: Joi.array().items(Joi.string()).optional(),
+  isPublic: Joi.boolean().optional(),
+});
+
 const validateLogin = validate(loginSchema);
 const validateProfileUpdate = validate(profileUpdateSchema);
 const validateForgotPassword = validate(forgotPasswordSchema);
@@ -101,6 +120,8 @@ const validateVerifyOtp = validate(verifyOtpSchema);
 const validateResetPassword = validate(resetPasswordSchema);
 const validateRegister = validate(registerSchema);
 const validateOtp = validate(otpSchema);
+const validateFlashcardSetCreate = validate(flashcardSetCreateSchema);
+const validateFlashcardSetUpdate = validate(flashcardSetUpdateSchema);
 
 module.exports = {
   validateLogin,
@@ -110,4 +131,7 @@ module.exports = {
   validateResetPassword,
   validateRegister,
   validateOtp,
+  validateFlashcardSetCreate,
+  validateFlashcardSetUpdate,
 };
+

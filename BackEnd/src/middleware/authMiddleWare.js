@@ -27,6 +27,18 @@ const verifyToken = (req, res, next) => {
   }
 };
 
+const parseTokenOptional = (req, res, next) => {
+  const token = req.cookies.jwt;
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      req.user = decoded;
+    } catch (error) {
+    }
+  }
+  next();
+};
+
 // 2. Middleware Phân quyền (Kiểm tra Role)
 // Sử dụng rest parameter (...allowedRoles) để truyền vào 1 hoặc nhiều role
 const authorizeRole = (...allowedRoles) => {
@@ -47,7 +59,10 @@ const authorizeRole = (...allowedRoles) => {
   };
 };
 
+
 module.exports = {
   verifyToken,
+  parseTokenOptional,
   authorizeRole,
 };
+
