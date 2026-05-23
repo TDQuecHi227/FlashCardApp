@@ -1,10 +1,11 @@
 const express = require("express");
 const router = express.Router();
-const { verifyToken, authorizeRole } = require("../middleware/authMiddleware");
-const { validateProfileUpdate } = require("../validations/validator");
+const { verifyToken,parseTokenOptional, authorizeRole } = require("../middleware/authMiddleware");
+const { validateProfileUpdate, validateFlashcardSetCreate, validateFlashcardSetUpdate } = require("../validations/validator");
 const profileController = require("../controllers/profileController");
 const homeController = require("../controllers/homeController");
 const courseController = require("../controllers/courseController");
+const flashcardSetController = require("../controllers/flashcardSetController");
 const initAPI = (app) => {
   router.get("/", (req, res) => {
     return res.send("Homepage");
@@ -38,6 +39,20 @@ const initAPI = (app) => {
   router.get("/home", homeController.getHomePage);
   router.get("/courses", courseController.getAllCourses);
   router.get("/courses/:id", courseController.getCourseDetail);
+
+  // Api FlashCardSet
+  //Create FlashCardSet
+  router.post("/flashcard-sets", verifyToken, validateFlashcardSetCreate, flashcardSetController.createFlashCardSet);
+  //Get All FlashCardSets
+  router.get("/flashcard-sets", parseTokenOptional, flashcardSetController.getAllFlashCardSets);
+  //Get FlashCardSet By Id
+  router.get("/flashcard-sets/:id", parseTokenOptional, flashcardSetController.getFlashCardSetById);
+  //Update FlashCardSet
+  router.put("/flashcard-sets/:id", verifyToken, validateFlashcardSetUpdate, flashcardSetController.updateFlashCardSet);
+  //Delete FlashCardSet
+  router.delete("/flashcard-sets/:id", verifyToken, flashcardSetController.deleteFlashCardSet);
+  // End Api FlashCardSet
+  
   return app.use("/", router);
 };
 module.exports = initAPI;
