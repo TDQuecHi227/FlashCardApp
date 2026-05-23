@@ -93,7 +93,7 @@ const otpSchema = Joi.object({
     "string.pattern.base": "Mã OTP phải có 6 chữ số.",
   }),
 });
-
+// Validate FlashCardSet
 const flashcardSetCreateSchema = Joi.object({
   title: Joi.string().required().trim().messages({
     "string.empty": "Tiêu đề bộ thẻ không được để trống.",
@@ -112,6 +112,42 @@ const flashcardSetUpdateSchema = Joi.object({
   tags: Joi.array().items(Joi.string()).optional(),
   isPublic: Joi.boolean().optional(),
 });
+// End Validate FlashCardSet
+
+//Validate Card
+const cardCreateSchema = Joi.object({
+  term: Joi.string().required().trim().messages({
+    "string.empty": "Mặt trước của thẻ không được để trống",
+    "any.required": "Mặt trước của thẻ không được để trống",
+  }),
+  definition: Joi.string().required().trim().messages({
+    "string.empty": "Mặt sau của thẻ không được để trống",
+    "any.required": "Mặt sau của thẻ không được để trống",
+  }),
+  pronunciation: Joi.string().optional().allow(""),
+  partOfSpeech: Joi.string().optional().allow(""),
+  definitionVi: Joi.string().optional().allow(""),
+  exampleSentence: Joi.string().optional().allow(""),
+  imageUrl: Joi.string().optional().allow(""),
+  audioUrl: Joi.string().optional().allow(""),
+  orderIndex: Joi.number().optional(),
+  isActive: Joi.boolean().default(true).optional(),
+});
+
+const cardUpdateSchema = Joi.object({
+  term: Joi.string().optional().trim(),
+  definition: Joi.string().optional().trim(),
+  pronunciation: Joi.string().optional().allow(""),
+  partOfSpeech: Joi.string().optional().allow(""),
+  definitionVi: Joi.string().optional().allow(""),
+  exampleSentence: Joi.string().optional().allow(""),
+  imageUrl: Joi.string().optional().allow(""),
+  audioUrl: Joi.string().optional().allow(""),
+  orderIndex: Joi.number().optional(),
+  isActive: Joi.boolean().optional(),
+});
+
+//End Validate Card
 
 const validateLogin = validate(loginSchema);
 const validateProfileUpdate = validate(profileUpdateSchema);
@@ -122,6 +158,8 @@ const validateRegister = validate(registerSchema);
 const validateOtp = validate(otpSchema);
 const validateFlashcardSetCreate = validate(flashcardSetCreateSchema);
 const validateFlashcardSetUpdate = validate(flashcardSetUpdateSchema);
+const validateCardCreate = validate(cardCreateSchema);
+const validateCardUpdate = validate(cardUpdateSchema);
 
 module.exports = {
   validateLogin,
@@ -133,5 +171,7 @@ module.exports = {
   validateOtp,
   validateFlashcardSetCreate,
   validateFlashcardSetUpdate,
+  validateCardCreate,
+  validateCardUpdate,
 };
 
