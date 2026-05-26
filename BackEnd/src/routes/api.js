@@ -46,6 +46,12 @@ const initAPI = (app) => {
     authorizeRole("teacher"),
     analyticsController.getTeacherAnalytics,
   );
+  router.get(
+    "/admin/analytics",
+    verifyToken,
+    authorizeRole("admin", "manager"),
+    analyticsController.getAdminAnalytics,
+  );
   router.put(
     "/user/profile",
     verifyToken,

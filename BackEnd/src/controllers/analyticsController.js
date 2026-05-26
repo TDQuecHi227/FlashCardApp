@@ -21,3 +21,12 @@ exports.getTeacherAnalytics = async (req, res) => {
   }
 };
 
+exports.getAdminAnalytics = async (req, res) => {
+  try {
+    const analytics = await analyticsService.getAdminAnalytics();
+    res.status(httpStatus.OK).json(analytics);
+  } catch (error) {
+    res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: error.message });
+  }
+};
+
