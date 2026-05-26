@@ -108,10 +108,74 @@ const deleteFlashCardSet = async (req, res) => {
     }
 };
 
+const importCards = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const user = req.user;
+        
+        if (!req.file) {
+            return res.status(httpStatus.BAD_REQUEST).json({ message: "Vui lòng chọn file CSV." });
+        }
+
+        const result = await flashcardSetService.importFlashcards(id, req.file.path, user?.id, user?.role);
+        
+        // Xóa file tạm
+        const fs = require("fs");
+        fs.unlinkSync(req.file.path);
+
+        return res.status(httpStatus.OK).json({ message: `Import thành công ${result.importedCount} từ vựng.` });
+    } catch (error) {
+        if (req.file) {
+            const fs = require("fs");
+            if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+        }
+
+        if (error.message === "FLASHCARD_SET_NOT_FOUND") {
+            return res.status(httpStatus.NOT_FOUND).json({ message: "Không tìm thấy bộ thẻ." });
+        }
+        if (error.message === "FORBIDDEN") {
+            return res.status(httpStatus.FORBIDDEN).json({ message: "Bạn không có quyền import vào bộ thẻ này." });
+        }
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+            message: "Lỗi khi import file CSV.",
+            error: error.message,
+        });
+    }
+};
+
+const exportCards = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const user = req.user;
+        
+        const csvData = await flashcardSetService.exportFlashcards(id, user?.id, user?.role);
+        
+        // Thêm BOM (Byte Order Mark) để Excel mở tiếng Việt không bị lỗi font
+        const BOM = "\uFEFF";
+        
+        res.setHeader("Content-Type", "text/csv; charset=utf-8");
+        res.setHeader("Content-Disposition", `attachment; filename="flashcards_${id}.csv"`);
+        return res.status(httpStatus.OK).send(BOM + csvData);
+    } catch (error) {
+        if (error.message === "FLASHCARD_SET_NOT_FOUND") {
+            return res.status(httpStatus.NOT_FOUND).json({ message: "Không tìm thấy bộ thẻ." });
+        }
+        if (error.message === "FORBIDDEN") {
+            return res.status(httpStatus.FORBIDDEN).json({ message: "Bạn không có quyền export bộ thẻ này." });
+        }
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+            message: "Lỗi khi export file CSV.",
+            error: error.message,
+        });
+    }
+};
+
 module.exports = {
     createFlashCardSet,
     getFlashCardSetById,
     getAllFlashCardSets,
     updateFlashCardSet,
     deleteFlashCardSet,
+    importCards,
+    exportCards,
 };

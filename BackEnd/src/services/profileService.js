@@ -1,6 +1,6 @@
 const User = require("../models/User");
 
-const profileFields = ["fullName", "avatarUrl", "bio", "phoneNumber"];
+const profileFields = ["fullName", "avatarUrl", "bio", "phoneNumber", "learningGoal", "level"];
 
 const normalizeProfilePayload = (payload) => {
   return profileFields.reduce((accumulator, field) => {

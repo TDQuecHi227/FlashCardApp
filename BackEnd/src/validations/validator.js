@@ -26,6 +26,8 @@ const profileUpdateSchema = Joi.object({
   avatarUrl: Joi.string().uri().optional(),
   bio: Joi.string().optional(),
   phoneNumber: Joi.string().optional(),
+  learningGoal: Joi.string().valid("IELTS", "TOEIC", "Giao tiếp", "Công việc", "Học tập", "Khác", "").optional(),
+  level: Joi.string().valid("A1", "A2", "B1", "B2", "C1", "C2", "").optional(),
 }).min(1).messages({
   "object.min": "Vui lòng cung cấp ít nhất một trường profile hợp lệ.",
 });
@@ -128,6 +130,9 @@ const cardCreateSchema = Joi.object({
   partOfSpeech: Joi.string().optional().allow(""),
   definitionVi: Joi.string().optional().allow(""),
   exampleSentence: Joi.string().optional().allow(""),
+  collocations: Joi.array().items(Joi.string()).optional(),
+  relatedWords: Joi.array().items(Joi.string()).optional(),
+  note: Joi.string().optional().allow(""),
   imageUrl: Joi.string().optional().allow(""),
   audioUrl: Joi.string().optional().allow(""),
   orderIndex: Joi.number().optional(),
@@ -141,6 +146,9 @@ const cardUpdateSchema = Joi.object({
   partOfSpeech: Joi.string().optional().allow(""),
   definitionVi: Joi.string().optional().allow(""),
   exampleSentence: Joi.string().optional().allow(""),
+  collocations: Joi.array().items(Joi.string()).optional(),
+  relatedWords: Joi.array().items(Joi.string()).optional(),
+  note: Joi.string().optional().allow(""),
   imageUrl: Joi.string().optional().allow(""),
   audioUrl: Joi.string().optional().allow(""),
   orderIndex: Joi.number().optional(),
@@ -148,6 +156,30 @@ const cardUpdateSchema = Joi.object({
 });
 
 //End Validate Card
+
+// Validate StudySession
+const studySessionStartSchema = Joi.object({
+  setId: Joi.string().regex(/^[0-9a-fA-F]{24}$/).required().messages({
+    "string.pattern.base": "Set ID không hợp lệ.",
+    "string.empty": "Set ID không được để trống.",
+    "any.required": "Set ID không được để trống.",
+  }),
+  sessionType: Joi.string().valid("flashcard", "quiz", "listen_fill", "listen_choose", "mixed").default("flashcard").optional()
+});
+
+const sessionAnswerCreateSchema = Joi.object({
+  cardId: Joi.string().regex(/^[0-9a-fA-F]{24}$/).required().messages({
+    "string.pattern.base": "Card ID không hợp lệ.",
+    "string.empty": "Card ID không được để trống.",
+    "any.required": "Card ID không được để trống.",
+  }),
+  questionType: Joi.string().valid("flashcard", "multiple_choice", "listen_fill", "listen_choose", "type_answer").required(),
+  userAnswer: Joi.string().allow("").optional(),
+  isCorrect: Joi.boolean().optional(),
+  skipped: Joi.boolean().optional(),
+  difficulty: Joi.string().valid("again", "hard", "good", "easy").allow(null).optional(),
+  timeSpentMs: Joi.number().optional()
+});
 
 const validateLogin = validate(loginSchema);
 const validateProfileUpdate = validate(profileUpdateSchema);
@@ -160,6 +192,8 @@ const validateFlashcardSetCreate = validate(flashcardSetCreateSchema);
 const validateFlashcardSetUpdate = validate(flashcardSetUpdateSchema);
 const validateCardCreate = validate(cardCreateSchema);
 const validateCardUpdate = validate(cardUpdateSchema);
+const validateStudySessionStart = validate(studySessionStartSchema);
+const validateSessionAnswerCreate = validate(sessionAnswerCreateSchema);
 
 module.exports = {
   validateLogin,
@@ -173,5 +207,7 @@ module.exports = {
   validateFlashcardSetUpdate,
   validateCardCreate,
   validateCardUpdate,
+  validateStudySessionStart,
+  validateSessionAnswerCreate,
 };
 

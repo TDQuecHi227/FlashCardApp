@@ -56,17 +56,17 @@ const seedAll = async () => {
       {
         username: "levanminh", email: "minh.le@gmail.com", password: hashedPassword,
         role: "user", isVerified: true,
-        profile: { fullName: "Lê Văn Minh", bio: "Sinh viên năm 3 CNTT", phoneNumber: "0901234567" },
+        profile: { fullName: "Lê Văn Minh", bio: "Sinh viên năm 3 CNTT", phoneNumber: "0901234567", learningGoal: "TOEIC", level: "A2" },
       },
       {
         username: "phamthilan", email: "lan.pham@gmail.com", password: hashedPassword,
         role: "user", isVerified: true,
-        profile: { fullName: "Phạm Thị Lan", bio: "Nhân viên văn phòng", phoneNumber: "0912345678" },
+        profile: { fullName: "Phạm Thị Lan", bio: "Nhân viên văn phòng", phoneNumber: "0912345678", learningGoal: "Giao tiếp", level: "B1" },
       },
       {
         username: "hoangducnam", email: "nam.hoang@gmail.com", password: hashedPassword,
         role: "user", isVerified: true,
-        profile: { fullName: "Hoàng Đức Nam", bio: "Kỹ sư phần mềm", phoneNumber: "0923456789" },
+        profile: { fullName: "Hoàng Đức Nam", bio: "Kỹ sư phần mềm", phoneNumber: "0923456789", learningGoal: "Công việc", level: "B2" },
       },
     ]);
     const teachers = users.filter(u => u.role === "teacher");
@@ -247,11 +247,11 @@ const seedAll = async () => {
     const cardTemplates = [
       // Set 0: IELTS Academic
       [
-        { term: "ubiquitous", pronunciation: "/juːˈbɪk.wɪ.təs/", partOfSpeech: "adjective", definition: "present everywhere", definitionVi: "có mặt ở khắp nơi", exampleSentence: "Smartphones are ubiquitous in modern life." },
-        { term: "mitigate", pronunciation: "/ˈmɪt.ɪ.ɡeɪt/", partOfSpeech: "verb", definition: "to reduce the severity of", definitionVi: "giảm nhẹ", exampleSentence: "We need to mitigate the effects of climate change." },
-        { term: "paradigm", pronunciation: "/ˈpær.ə.daɪm/", partOfSpeech: "noun", definition: "a typical example or model", definitionVi: "mô hình, khuôn mẫu", exampleSentence: "This discovery shifted the paradigm of modern physics." },
-        { term: "pragmatic", pronunciation: "/præɡˈmæt.ɪk/", partOfSpeech: "adjective", definition: "dealing with things practically", definitionVi: "thực dụng, thực tế", exampleSentence: "We need a pragmatic approach to this problem." },
-        { term: "resilient", pronunciation: "/rɪˈzɪl.i.ənt/", partOfSpeech: "adjective", definition: "able to recover quickly", definitionVi: "kiên cường, bền bỉ", exampleSentence: "Children are often more resilient than adults." },
+        { term: "ubiquitous", pronunciation: "/juːˈbɪk.wɪ.təs/", partOfSpeech: "adjective", definition: "present everywhere", definitionVi: "có mặt ở khắp nơi", exampleSentence: "Smartphones are ubiquitous in modern life.", collocations: ["ubiquitous presence", "become ubiquitous"], relatedWords: ["omnipresent", "universal"], note: "Thường dùng trong IELTS Writing Task 2" },
+        { term: "mitigate", pronunciation: "/ˈmɪt.ɪ.ɡeɪt/", partOfSpeech: "verb", definition: "to reduce the severity of", definitionVi: "giảm nhẹ", exampleSentence: "We need to mitigate the effects of climate change.", collocations: ["mitigate the effects", "mitigate risk"], relatedWords: ["alleviate", "reduce"], note: "Hay gặp trong chủ đề Environment" },
+        { term: "paradigm", pronunciation: "/ˈpær.ə.daɪm/", partOfSpeech: "noun", definition: "a typical example or model", definitionVi: "mô hình, khuôn mẫu", exampleSentence: "This discovery shifted the paradigm of modern physics.", collocations: ["paradigm shift", "new paradigm"], relatedWords: ["model", "pattern"], note: "Từ vựng trình độ C1" },
+        { term: "pragmatic", pronunciation: "/præɡˈmæt.ɪk/", partOfSpeech: "adjective", definition: "dealing with things practically", definitionVi: "thực dụng, thực tế", exampleSentence: "We need a pragmatic approach to this problem.", collocations: ["pragmatic approach", "pragmatic solution"], relatedWords: ["practical", "realistic"], note: "Dùng khen ngợi cách giải quyết vấn đề" },
+        { term: "resilient", pronunciation: "/rɪˈzɪl.i.ənt/", partOfSpeech: "adjective", definition: "able to recover quickly", definitionVi: "kiên cường, bền bỉ", exampleSentence: "Children are often more resilient than adults.", collocations: ["highly resilient", "resilient economy"], relatedWords: ["tough", "strong"], note: "Miêu tả tính cách con người hoặc nền kinh tế" },
       ],
       // Set 1: IPA
       [
@@ -359,48 +359,58 @@ const seedAll = async () => {
     const progresses = await UserStudyProgress.insertMany(
       students.map((s, i) => ({
         userId: s._id, setId: sets[i]._id,
-        totalLearned: 3 + i, totalMemorized: 1 + i, newWordsToday: 2,
-        lastStudiedAt: now,
+        totalLearned: i === 0 ? 0 : 3 + i,
+        totalMemorized: i === 0 ? 0 : 1 + i,
+        newWordsToday: i === 0 ? 0 : 2,
+        lastStudiedAt: i === 0 ? null : now,
       }))
     );
     console.log(`✅ Seeded ${progresses.length} UserStudyProgresses`);
 
     // ═══════════════ 10. STUDY SESSIONS ═══════════════
+    // Chỉ seed phiên học cho sinh viên thứ 2 trở đi để sinh viên 1 (minh.le) sạch lịch sử học
     const sessions = await StudySession.insertMany(
-      students.map((s, i) => ({
-        userId: s._id, progressId: progresses[i]._id, setId: sets[i]._id,
-        startTime: new Date(now.getTime() - 3600000), endTime: now,
-        cardsStudied: 5, newCardsLearned: 3, correctAnswers: 4,
-        sessionType: "flashcard", isCompleted: true,
-      }))
+      students.filter((s, i) => i > 0).map((s, i) => {
+        const progIndex = i + 1; // Bỏ qua student 0
+        return {
+          userId: s._id, progressId: progresses[progIndex]._id, setId: sets[progIndex]._id,
+          startTime: new Date(now.getTime() - 3600000), endTime: now,
+          cardsStudied: 5, newCardsLearned: 3, correctAnswers: 4,
+          sessionType: "flashcard", isCompleted: true,
+        };
+      })
     );
     console.log(`✅ Seeded ${sessions.length} StudySessions`);
 
     // ═══════════════ 11. SESSION ANSWERS ═══════════════
     let answersData = [];
     sessions.forEach((session, si) => {
+      const cardStartIndex = (si + 1) * 5; // Bỏ qua 5 thẻ đầu tiên của bộ 0 (của student 0)
       for (let i = 0; i < 5; i++) {
         answersData.push({
           sessionId: session._id,
-          cardId: cards[si * 5 + i]._id,
+          cardId: cards[cardStartIndex + i]._id,
           questionType: "flashcard",
           userAnswer: "", isCorrect: i < 4, skipped: false,
-          difficulty: i < 2 ? "easy" : i < 4 ? "medium" : "hard",
+          difficulty: i === 0 ? "easy" : i === 1 ? "good" : i === 2 ? "hard" : "again",
           timeSpentMs: 2000 + i * 500,
         });
       }
     });
-    await SessionAnswer.insertMany(answersData);
+    if (answersData.length > 0) {
+      await SessionAnswer.insertMany(answersData);
+    }
     console.log(`✅ Seeded ${answersData.length} SessionAnswers`);
 
     // ═══════════════ 12. CARD PROGRESS ═══════════════
     let cardProgData = [];
     students.forEach((s, si) => {
+      if (si === 0) return; // Bỏ qua không tạo tiến độ học cho student 0
       for (let i = 0; i < 5; i++) {
         cardProgData.push({
           userId: s._id, cardId: cards[si * 5 + i]._id, progressId: progresses[si]._id,
           status: i < 2 ? "memorized" : i < 4 ? "review" : "learning",
-          difficulty: i < 2 ? "easy" : "medium",
+          difficulty: i === 0 ? "easy" : i === 1 ? "good" : i === 2 ? "hard" : "again",
           reviewCount: 3 - Math.min(i, 2), consecutiveCorrect: i < 3 ? 3 : 1,
           interval: i < 2 ? 7 : 1, easeFactor: 2.5,
           nextReviewAt: new Date(now.getTime() + (i + 1) * 86400000),
@@ -409,7 +419,9 @@ const seedAll = async () => {
         });
       }
     });
-    await CardProgress.insertMany(cardProgData);
+    if (cardProgData.length > 0) {
+      await CardProgress.insertMany(cardProgData);
+    }
     console.log(`✅ Seeded ${cardProgData.length} CardProgresses`);
 
     // ═══════════════ 13. USER STREAKS ═══════════════

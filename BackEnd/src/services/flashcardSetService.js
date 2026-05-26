@@ -1,5 +1,8 @@
 const FlashcardSet = require("../models/FlashcardSet");
 const Card = require("../models/Card");
+const fs = require("fs");
+const csv = require("csv-parser");
+const { Parser } = require("json2csv");
 
 /**
  * Tạo bộ thẻ mới
@@ -156,10 +159,93 @@ const deleteFlashcardSet = async (setId, userId, userRole) => {
   return { success: true };
 };
 
+/**
+ * Import từ vựng từ CSV
+ */
+const importFlashcards = async (setId, filePath, userId, userRole) => {
+  const set = await FlashcardSet.findById(setId);
+  if (!set) {
+    throw new Error("FLASHCARD_SET_NOT_FOUND");
+  }
+
+  const isOwner = userId && set.createdBy.toString() === userId;
+  const isAdminOrManager = userRole === "admin" || userRole === "manager";
+  if (!isOwner && !isAdminOrManager) {
+    throw new Error("FORBIDDEN");
+  }
+
+  const results = [];
+  return new Promise((resolve, reject) => {
+    fs.createReadStream(filePath)
+      .pipe(csv())
+      .on("data", (data) => {
+        // Tự động nhận diện các cột phổ biến
+        const term = data.term || data.Word || data.word;
+        const definition = data.definition || data.Meaning || data.meaning;
+
+        if (term && definition) {
+          results.push({
+            setId: set._id,
+            term: term.trim(),
+            definition: definition.trim(),
+            pronunciation: data.pronunciation || "",
+            partOfSpeech: data.partOfSpeech || "",
+            definitionVi: data.definitionVi || "",
+            exampleSentence: data.exampleSentence || "",
+            note: data.note || "",
+            isActive: true,
+          });
+        }
+      })
+      .on("end", async () => {
+        try {
+          if (results.length > 0) {
+            await Card.insertMany(results);
+            set.totalCards += results.length;
+            await set.save();
+          }
+          resolve({ importedCount: results.length });
+        } catch (err) {
+          reject(err);
+        }
+      })
+      .on("error", (err) => reject(err));
+  });
+};
+
+/**
+ * Export từ vựng ra CSV
+ */
+const exportFlashcards = async (setId, userId, userRole) => {
+  await getFlashcardSetById(setId, userId, userRole); // Dùng lại logic kiểm tra phân quyền xem
+
+  const cards = await Card.find({ setId });
+  const fields = [
+    "term",
+    "definition",
+    "pronunciation",
+    "partOfSpeech",
+    "definitionVi",
+    "exampleSentence",
+    "note",
+  ];
+  const opts = { fields };
+
+  try {
+    const parser = new Parser(opts);
+    const csvData = parser.parse(cards.map((c) => c.toObject()));
+    return csvData;
+  } catch (err) {
+    throw new Error("EXPORT_FAILED");
+  }
+};
+
 module.exports = {
   createFlashcardSet,
   getFlashcardSets,
   getFlashcardSetById,
   updateFlashcardSet,
   deleteFlashcardSet,
+  importFlashcards,
+  exportFlashcards,
 };

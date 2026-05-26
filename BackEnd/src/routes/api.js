@@ -1,28 +1,44 @@
 const express = require("express");
 const router = express.Router();
+const multer = require("multer");
+const upload = multer({ dest: "uploads/" });
 const { verifyToken, parseTokenOptional, authorizeRole } = require("../middleware/authMiddleware");
 const { 
   validateProfileUpdate, 
   validateFlashcardSetCreate, 
   validateFlashcardSetUpdate,
   validateCardCreate,
-  validateCardUpdate 
+  validateCardUpdate,
+  validateStudySessionStart,
+  validateSessionAnswerCreate
 } = require("../validations/validator");
 const profileController = require("../controllers/profileController");
 const homeController = require("../controllers/homeController");
 const courseController = require("../controllers/courseController");
 const flashcardSetController = require("../controllers/flashcardSetController");
 const cardController = require("../controllers/cardController");
+const studySessionController = require("../controllers/studySessionController");
+const analyticsController = require("../controllers/analyticsController");
+
 
 const initAPI = (app) => {
   router.get("/", (req, res) => {
     return res.send("Homepage");
+  });
+  router.get("/test-study", (req, res) => {
+    return res.render("test-study.ejs");
   });
   router.get(
     "/user/profile",
     verifyToken,
     authorizeRole("user"),
     profileController.userProfile,
+  );
+  router.get(
+    "/user/analytics",
+    verifyToken,
+    authorizeRole("user"),
+    analyticsController.getUserAnalytics,
   );
   router.put(
     "/user/profile",
@@ -59,6 +75,10 @@ const initAPI = (app) => {
   router.put("/flashcard-sets/:id", verifyToken, validateFlashcardSetUpdate, flashcardSetController.updateFlashCardSet);
   //Delete FlashCardSet
   router.delete("/flashcard-sets/:id", verifyToken, flashcardSetController.deleteFlashCardSet);
+  // Import CSV
+  router.post("/flashcard-sets/:id/import", verifyToken, upload.single("file"), flashcardSetController.importCards);
+  // Export CSV
+  router.get("/flashcard-sets/:id/export", verifyToken, flashcardSetController.exportCards);
   // End Api FlashCardSet
 
   // Api Card
@@ -73,8 +93,15 @@ const initAPI = (app) => {
   // Delete Card
   router.delete("/cards/:id", verifyToken, cardController.deleteCard);
   // End Api Card
+
+  // Api StudySession
+  router.get("/study-sessions/daily-plan/:setId", verifyToken, studySessionController.getDailyPlan);
+  router.post("/study-sessions/start", verifyToken, validateStudySessionStart, studySessionController.startSession);
+  router.post("/study-sessions/:sessionId/answers", verifyToken, validateSessionAnswerCreate, studySessionController.saveAnswer);
+  router.post("/study-sessions/:sessionId/complete", verifyToken, studySessionController.completeSession);
+  // End Api StudySession
   
-  return app.use("/", router);
+  return app.use("/api/v1", router);
 };
 module.exports = initAPI;
 

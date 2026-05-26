@@ -46,6 +46,21 @@ const cardSchema = new mongoose.Schema(
       default: "",
     },
 
+    collocations: {
+      type: [String],
+      default: [],
+    },
+
+    relatedWords: {
+      type: [String],
+      default: [],
+    },
+
+    note: {
+      type: String,
+      default: "",
+    },
+
     // Ảnh minh họa hiển thị khi lật card
     imageUrl: {
       type: String,
