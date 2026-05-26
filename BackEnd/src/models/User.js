@@ -33,6 +33,16 @@ const userSchema = new mongoose.Schema(
       avatarUrl: { type: String, default: "default-avatar.png" },
       bio: { type: String, default: "" },
       phoneNumber: { type: String, default: "" },
+      learningGoal: { 
+        type: String, 
+        enum: ["IELTS", "TOEIC", "Giao tiếp", "Công việc", "Học tập", "Khác", ""], 
+        default: "" 
+      },
+      level: { 
+        type: String, 
+        enum: ["A1", "A2", "B1", "B2", "C1", "C2", ""], 
+        default: "" 
+      },
     },
 
     // Phần dành cho Đăng ký & Quên mật khẩu qua OTP

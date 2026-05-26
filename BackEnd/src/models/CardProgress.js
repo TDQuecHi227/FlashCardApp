@@ -43,8 +43,8 @@ const cardProgressSchema = new mongoose.Schema(
      */
     difficulty: {
       type: String,
-      enum: ["easy", "medium", "hard"],
-      default: "medium",
+      enum: ["again", "hard", "good", "easy"],
+      default: "good",
     },
 
     // User đã bấm "bỏ qua & không ôn tập" cho card này
