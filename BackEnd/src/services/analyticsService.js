@@ -101,6 +101,83 @@ exports.getTeacherAnalytics = async (teacherId) => {
   };
 };
 
+exports.getPayoutReportData = async () => {
+  const teachers = await aggregateTeachersFinancials();
+  const summary = calculatePayoutSummary(teachers);
+
+  return { summary, teachers };
+};
+
+/**
+ * Helper: Aggregate teacher financial data using MongoDB pipeline
+ */
+const aggregateTeachersFinancials = async () => {
+  return await User.aggregate([
+    { $match: { role: "teacher" } },
+    {
+      $lookup: {
+        from: "courses",
+        localField: "_id",
+        foreignField: "teacherId",
+        as: "courses",
+      },
+    },
+    {
+      $lookup: {
+        from: "orders",
+        localField: "courses._id",
+        foreignField: "courseId",
+        as: "orders",
+      },
+    },
+    {
+      $addFields: {
+        paidOrders: {
+          $filter: {
+            input: "$orders",
+            as: "order",
+            cond: { $eq: ["$$order.status", "paid"] },
+          },
+        },
+      },
+    },
+    {
+      $project: {
+        teacherName: { $ifNull: ["$profile.fullName", "$username"] },
+        teacherEmail: "$email",
+        coursesCount: { $size: "$courses" },
+        salesCount: { $size: "$paidOrders" },
+        grossRevenue: { $sum: "$paidOrders.finalPrice" },
+        platformFee: { $sum: "$paidOrders.platformFee" },
+        netPayout: { $sum: "$paidOrders.teacherRevenue" },
+      },
+    },
+  ]);
+};
+
+/**
+ * Helper: Calculate total summary from teachers data
+ */
+const calculatePayoutSummary = (teachers) => {
+  return teachers.reduce(
+    (acc, t) => {
+      acc.totalTeachers += 1;
+      acc.totalSales += t.salesCount;
+      acc.totalGrossRevenue += t.grossRevenue;
+      acc.totalPlatformFee += t.platformFee;
+      acc.totalNetPayout += t.netPayout;
+      return acc;
+    },
+    {
+      totalTeachers: 0,
+      totalSales: 0,
+      totalGrossRevenue: 0,
+      totalPlatformFee: 0,
+      totalNetPayout: 0,
+    }
+  );
+};
+
 /**
  * Helper: Aggregate financial stats from Orders
  */

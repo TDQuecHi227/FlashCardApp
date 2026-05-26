@@ -52,6 +52,12 @@ const initAPI = (app) => {
     authorizeRole("admin", "manager"),
     analyticsController.getAdminAnalytics,
   );
+  router.get(
+    "/admin/reports/payouts",
+    verifyToken,
+    authorizeRole("admin", "manager"),
+    analyticsController.exportPayoutReportPdf
+  );
   router.put(
     "/user/profile",
     verifyToken,
