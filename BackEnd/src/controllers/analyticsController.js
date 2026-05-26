@@ -10,3 +10,14 @@ exports.getUserAnalytics = async (req, res) => {
     res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: error.message });
   }
 };
+
+exports.getTeacherAnalytics = async (req, res) => {
+  try {
+    const teacherId = req.user.id;
+    const analytics = await analyticsService.getTeacherAnalytics(teacherId);
+    res.status(httpStatus.OK).json(analytics);
+  } catch (error) {
+    res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: error.message });
+  }
+};
+

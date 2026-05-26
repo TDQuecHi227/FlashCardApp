@@ -10,15 +10,18 @@ services:
     volumes:
       - mongo_data:/data/db
 
-  mailhog:
-    image: mailhog/mailhog
-    container_name: mailhog_auth
+  mongo-express:
+    image: mongo-express:latest
+    container_name: mongo_express_ui
     restart: always
     ports:
-      - "1025:1025" # SMTP server
-      - "8025:8025" # Web UI
-    logging:
-      driver: 'none' # Reduce noise from mailhog logs if desired
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_SERVER: mongodb
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: admin
+    depends_on:
+      - mongodb
 
 volumes:
   mongo_data:

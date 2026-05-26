@@ -40,6 +40,12 @@ const initAPI = (app) => {
     authorizeRole("user"),
     analyticsController.getUserAnalytics,
   );
+  router.get(
+    "/teacher/analytics",
+    verifyToken,
+    authorizeRole("teacher"),
+    analyticsController.getTeacherAnalytics,
+  );
   router.put(
     "/user/profile",
     verifyToken,
