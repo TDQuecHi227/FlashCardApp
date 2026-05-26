@@ -3,6 +3,7 @@ const UserStreak = require("../models/UserStreak");
 const { StudySession } = require("../models/StudySession");
 const Course = require("../models/Course");
 const Order = require("../models/Order");
+const User = require("../models/User");
 
 exports.getUserAnalytics = async (userId) => {
   // Tổng hợp từ UserStudyProgress
@@ -53,8 +54,27 @@ exports.getUserAnalytics = async (userId) => {
   };
 };
 
+exports.getAdminAnalytics = async () => {
+  const match = { status: "paid" };
+  const [financials, growth, topCourses] = await Promise.all([
+    aggregateFinancials(match),
+    getGrowthStats(),
+    aggregateTopCourses(match),
+  ]);
+
+  return {
+    financials: {
+      totalGrossRevenue: financials.totalGrossRevenue,
+      totalPlatformFee: financials.totalPlatformFee,
+      totalTeacherPayout: financials.totalTeacherRevenue,
+      totalPaidOrders: financials.totalOrders,
+    },
+    growth,
+    topCourses,
+  };
+};
+
 exports.getTeacherAnalytics = async (teacherId) => {
-  // 1. Lấy danh sách _id của các khóa học thuộc về giáo viên này
   const courseIds = await Course.find({ teacherId }).distinct("_id");
 
   if (!courseIds || courseIds.length === 0) {
@@ -69,14 +89,24 @@ exports.getTeacherAnalytics = async (teacherId) => {
     };
   }
 
-  // 2. Tổng hợp doanh thu từ các đơn hàng thành công (status: 'paid')
-  const financialStats = await Order.aggregate([
-    {
-      $match: {
-        courseId: { $in: courseIds },
-        status: "paid",
-      },
-    },
+  const match = { courseId: { $in: courseIds }, status: "paid" };
+  const [financials, topCourses] = await Promise.all([
+    aggregateFinancials(match),
+    aggregateTopCourses(match),
+  ]);
+
+  return {
+    financials,
+    topCourses,
+  };
+};
+
+/**
+ * Helper: Aggregate financial stats from Orders
+ */
+const aggregateFinancials = async (matchCondition) => {
+  const stats = await Order.aggregate([
+    { $match: matchCondition },
     {
       $group: {
         _id: null,
@@ -88,22 +118,22 @@ exports.getTeacherAnalytics = async (teacherId) => {
     },
   ]);
 
-  const financials = financialStats[0] || {
+  const result = stats[0] || {
     totalOrders: 0,
     totalGrossRevenue: 0,
     totalPlatformFee: 0,
     totalTeacherRevenue: 0,
   };
-  delete financials._id;
+  delete result._id;
+  return result;
+};
 
-  // 3. Top 5 khóa học bán chạy nhất của giáo viên
-  const topCourses = await Order.aggregate([
-    {
-      $match: {
-        courseId: { $in: courseIds },
-        status: "paid",
-      },
-    },
+/**
+ * Helper: Aggregate top 5 courses based on sales
+ */
+const aggregateTopCourses = async (matchCondition, limit = 5) => {
+  return await Order.aggregate([
+    { $match: matchCondition },
     {
       $group: {
         _id: "$courseId",
@@ -112,7 +142,7 @@ exports.getTeacherAnalytics = async (teacherId) => {
       },
     },
     { $sort: { salesCount: -1 } },
-    { $limit: 5 },
+    { $limit: limit },
     {
       $lookup: {
         from: "courses",
@@ -133,10 +163,23 @@ exports.getTeacherAnalytics = async (teacherId) => {
       },
     },
   ]);
+};
 
+/**
+ * Helper: Get user and course growth statistics
+ */
+const getGrowthStats = async () => {
+  const [totalUsers, totalTeachers, totalCourses, publishedCourses] = await Promise.all([
+    User.countDocuments(),
+    User.countDocuments({ role: "teacher" }),
+    Course.countDocuments(),
+    Course.countDocuments({ status: "published" }),
+  ]);
   return {
-    financials,
-    topCourses,
+    totalUsers,
+    totalTeachers,
+    totalCourses,
+    publishedCourses,
   };
 };
 
