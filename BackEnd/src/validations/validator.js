@@ -157,6 +157,113 @@ const cardUpdateSchema = Joi.object({
 
 //End Validate Card
 
+// Validate Course
+const courseCreateSchema = Joi.object({
+  title: Joi.string().required().trim().messages({
+    "string.empty": "Tiêu đề khóa học không được để trống.",
+    "any.required": "Tiêu đề khóa học không được để trống.",
+  }),
+  price: Joi.number().min(0).required().messages({
+    "number.base": "Giá khóa học phải là số.",
+    "number.min": "Giá khóa học không được âm.",
+    "any.required": "Giá khóa học là bắt buộc.",
+  }),
+  description: Joi.string().allow("").optional(),
+  thumbnailUrl: Joi.string().uri().allow("").optional(),
+  introVideoUrl: Joi.string().uri().allow("").optional(),
+  category: Joi.string().allow("").optional(),
+  level: Joi.string().valid("beginner", "intermediate", "advanced").optional(),
+  tags: Joi.array().items(Joi.string()).optional(),
+  discountPrice: Joi.number().min(0).allow(null).optional(),
+  currency: Joi.string().allow("").optional(),
+});
+// End Validate Course
+
+// Validate Lesson
+const lessonCreateSchema = Joi.object({
+  title: Joi.string().required().trim().messages({
+    "string.empty": "Tiêu đề bài học không được để trống.",
+    "any.required": "Tiêu đề bài học không được để trống.",
+  }),
+  description: Joi.string().allow("").optional(),
+  orderIndex: Joi.number().integer().min(0).optional(),
+  type: Joi.string()
+    .valid("video", "flashcard", "quiz", "reading", "mixed")
+    .optional()
+    .messages({
+      "any.only": "Loại bài học không hợp lệ.",
+    }),
+  videoUrl: Joi.string().uri().allow("").optional(),
+  videoDuration: Joi.number().min(0).optional(),
+  flashcardSetId: Joi.string()
+    .regex(/^[0-9a-fA-F]{24}$/)
+    .allow(null, "")
+    .optional()
+    .messages({ "string.pattern.base": "flashcardSetId không hợp lệ." }),
+  attachments: Joi.array()
+    .items(
+      Joi.object({
+        name: Joi.string().required(),
+        url: Joi.string().uri().required(),
+      })
+    )
+    .optional(),
+  isFree: Joi.boolean().optional(),
+  isActive: Joi.boolean().optional(),
+});
+
+const lessonUpdateSchema = Joi.object({
+  title: Joi.string().trim().optional(),
+  description: Joi.string().allow("").optional(),
+  orderIndex: Joi.number().integer().min(0).optional(),
+  type: Joi.string()
+    .valid("video", "flashcard", "quiz", "reading", "mixed")
+    .optional()
+    .messages({
+      "any.only": "Loại bài học không hợp lệ.",
+    }),
+  videoUrl: Joi.string().uri().allow("").optional(),
+  videoDuration: Joi.number().min(0).optional(),
+  flashcardSetId: Joi.string()
+    .regex(/^[0-9a-fA-F]{24}$/)
+    .allow(null, "")
+    .optional()
+    .messages({ "string.pattern.base": "flashcardSetId không hợp lệ." }),
+  attachments: Joi.array()
+    .items(
+      Joi.object({
+        name: Joi.string().required(),
+        url: Joi.string().uri().required(),
+      })
+    )
+    .optional(),
+  isFree: Joi.boolean().optional(),
+  isActive: Joi.boolean().optional(),
+}).min(1).messages({
+  "object.min": "Vui lòng cung cấp ít nhất một trường hợp lệ để cập nhật.",
+});
+// End Validate Lesson
+
+// Validate Course Moderation (Admin/Manager)
+const courseModerationSchema = Joi.object({
+  status: Joi.string()
+    .valid("published", "rejected")
+    .required()
+    .messages({
+      "any.only": 'Trạng thái chỉ được phép là "published" hoặc "rejected".',
+      "any.required": "Trạng thái phê duyệt là bắt buộc.",
+    }),
+  reviewNote: Joi.string().allow("").optional(),
+}).custom((value, helpers) => {
+  if (value.status === "rejected" && !value.reviewNote) {
+    return helpers.error("any.invalid");
+  }
+  return value;
+}).messages({
+  "any.invalid": "Lý do từ chối (reviewNote) là bắt buộc khi từ chối khóa học.",
+});
+// End Validate Course Moderation
+
 // Validate StudySession
 const studySessionStartSchema = Joi.object({
   setId: Joi.string().regex(/^[0-9a-fA-F]{24}$/).required().messages({
@@ -194,6 +301,10 @@ const validateCardCreate = validate(cardCreateSchema);
 const validateCardUpdate = validate(cardUpdateSchema);
 const validateStudySessionStart = validate(studySessionStartSchema);
 const validateSessionAnswerCreate = validate(sessionAnswerCreateSchema);
+const validateCourseCreate = validate(courseCreateSchema);
+const validateLessonCreate = validate(lessonCreateSchema);
+const validateLessonUpdate = validate(lessonUpdateSchema);
+const validateCourseModeration = validate(courseModerationSchema);
 
 module.exports = {
   validateLogin,
@@ -209,5 +320,9 @@ module.exports = {
   validateCardUpdate,
   validateStudySessionStart,
   validateSessionAnswerCreate,
+  validateCourseCreate,
+  validateLessonCreate,
+  validateLessonUpdate,
+  validateCourseModeration,
 };
 

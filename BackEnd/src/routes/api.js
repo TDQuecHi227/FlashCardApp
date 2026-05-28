@@ -3,15 +3,20 @@ const router = express.Router();
 const multer = require("multer");
 const upload = multer({ dest: "uploads/" });
 const { verifyToken, parseTokenOptional, authorizeRole } = require("../middleware/authMiddleware");
-const { 
-  validateProfileUpdate, 
-  validateFlashcardSetCreate, 
+const {
+  validateProfileUpdate,
+  validateFlashcardSetCreate,
   validateFlashcardSetUpdate,
   validateCardCreate,
   validateCardUpdate,
   validateStudySessionStart,
-  validateSessionAnswerCreate
+  validateSessionAnswerCreate,
+  validateCourseCreate,
+  validateLessonCreate,
+  validateLessonUpdate,
+  validateCourseModeration,
 } = require("../validations/validator");
+
 const profileController = require("../controllers/profileController");
 const homeController = require("../controllers/homeController");
 const courseController = require("../controllers/courseController");
@@ -19,6 +24,7 @@ const flashcardSetController = require("../controllers/flashcardSetController");
 const cardController = require("../controllers/cardController");
 const studySessionController = require("../controllers/studySessionController");
 const analyticsController = require("../controllers/analyticsController");
+const lessonController = require("../controllers/lessonController");
 
 
 const initAPI = (app) => {
@@ -52,6 +58,21 @@ const initAPI = (app) => {
     authorizeRole("admin", "manager"),
     analyticsController.getAdminAnalytics,
   );
+  // GET /api/v1/admin/courses/pending — Admin/Manager lấy danh sách khóa học chờ duyệt
+  router.get(
+    "/admin/courses/pending",
+    verifyToken,
+    authorizeRole("admin", "manager"),
+    courseController.getPendingCourses,
+  );
+  // PATCH /api/v1/admin/courses/:id/moderation — Admin/Manager phê duyệt hoặc từ chối khóa học
+  router.patch(
+    "/admin/courses/:id/moderation",
+    verifyToken,
+    authorizeRole("admin", "manager"),
+    validateCourseModeration,
+    courseController.moderateCourse,
+  );
   router.put(
     "/user/profile",
     verifyToken,
@@ -75,6 +96,23 @@ const initAPI = (app) => {
   router.get("/home", homeController.getHomePage);
   router.get("/courses", courseController.getAllCourses);
   router.get("/courses/:id", courseController.getCourseDetail);
+  // POST /api/v1/courses — Teacher tạo khóa học mới (bản nháp)
+  router.post("/courses", verifyToken, authorizeRole("teacher"), validateCourseCreate, courseController.createCourse);
+  // PUT /api/v1/courses/:id/submit — Teacher gửi khóa học chờ phê duyệt
+  router.put("/courses/:id/submit", verifyToken, authorizeRole("teacher"), courseController.submitCourse);
+
+  // Api Lesson
+  // POST /api/v1/courses/:courseId/lessons — Teacher thêm bài học mới
+  router.post("/courses/:courseId/lessons", verifyToken, authorizeRole("teacher"), validateLessonCreate, lessonController.createLesson);
+  // GET /api/v1/courses/:courseId/lessons — Lấy danh sách bài học (public)
+  router.get("/courses/:courseId/lessons", lessonController.getLessonsByCourse);
+  // GET /api/v1/lessons/:id — Xem chi tiết bài học (public)
+  router.get("/lessons/:id", lessonController.getLessonDetail);
+  // PUT /api/v1/lessons/:id — Teacher cập nhật bài học
+  router.put("/lessons/:id", verifyToken, authorizeRole("teacher"), validateLessonUpdate, lessonController.updateLesson);
+  // DELETE /api/v1/lessons/:id — Teacher xóa bài học
+  router.delete("/lessons/:id", verifyToken, authorizeRole("teacher"), lessonController.deleteLesson);
+  // End Api Lesson
 
   // Api FlashCardSet
   //Create FlashCardSet
@@ -112,7 +150,7 @@ const initAPI = (app) => {
   router.post("/study-sessions/:sessionId/answers", verifyToken, validateSessionAnswerCreate, studySessionController.saveAnswer);
   router.post("/study-sessions/:sessionId/complete", verifyToken, studySessionController.completeSession);
   // End Api StudySession
-  
+
   return app.use("/api/v1", router);
 };
 module.exports = initAPI;
