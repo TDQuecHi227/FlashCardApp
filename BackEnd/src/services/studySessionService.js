@@ -111,7 +111,7 @@ exports.saveSessionAnswer = async (userId, sessionId, answerData) => {
         interval = Math.round(interval * easeFactor);
       }
       consecutiveCorrect += 1;
-      cardProgress.status = 'review';
+      cardProgress.status = 'memorized';
     } else {
       consecutiveCorrect = 0;
       interval = 1;
@@ -212,10 +212,19 @@ exports.completeStudySession = async (userId, sessionId) => {
   });
 
   if (historyIndex >= 0) {
-    streak.studyHistory[historyIndex].cardsStudied += session.cardsStudied;
+    if (session.sessionType === 'flashcard') {
+      streak.studyHistory[historyIndex].cardsStudied += session.cardsStudied;
+    } else {
+      streak.studyHistory[historyIndex].correctAnswers += session.correctAnswers;
+    }
     streak.studyHistory[historyIndex].setsStudied += 1;
   } else {
-    streak.studyHistory.unshift({ date: today, cardsStudied: session.cardsStudied, setsStudied: 1 });
+    streak.studyHistory.unshift({ 
+      date: today, 
+      cardsStudied: session.sessionType === 'flashcard' ? session.cardsStudied : 0, 
+      correctAnswers: session.sessionType !== 'flashcard' ? session.correctAnswers : 0,
+      setsStudied: 1 
+    });
   }
 
   await streak.save();

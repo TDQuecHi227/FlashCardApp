@@ -35,6 +35,7 @@ const userStreakSchema = new mongoose.Schema(
         {
           date: { type: Date, required: true },
           cardsStudied: { type: Number, default: 0 },
+          correctAnswers: { type: Number, default: 0 },
           setsStudied: { type: Number, default: 0 },
         },
       ],

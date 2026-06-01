@@ -4,16 +4,12 @@ const { StudySession } = require("../models/StudySession");
 const Course = require("../models/Course");
 const Order = require("../models/Order");
 const User = require("../models/User");
+const CardProgress = require("../models/CardProgress");
 
 exports.getUserAnalytics = async (userId) => {
   // Tổng hợp từ UserStudyProgress
-  const progresses = await UserStudyProgress.find({ userId });
-  let totalLearned = 0;
-  let totalMemorized = 0;
-  progresses.forEach(p => {
-    totalLearned += p.totalLearned || 0;
-    totalMemorized += p.totalMemorized || 0;
-  });
+  const totalLearned = await CardProgress.countDocuments({ userId, status: { $ne: 'new' } });
+  const totalMemorized = await CardProgress.countDocuments({ userId, status: 'memorized' });
 
   // Streak và Heatmap
   const streak = await UserStreak.findOne({ userId });
@@ -40,6 +36,17 @@ exports.getUserAnalytics = async (userId) => {
   else if (totalLearned > 500) estimatedLevel = "B1";
   else if (totalLearned > 200) estimatedLevel = "A2";
 
+  // Tìm thống kê của ngày hôm nay
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayEntry = studyHistory.find(h => {
+    const hDate = new Date(h.date);
+    hDate.setHours(0, 0, 0, 0);
+    return hDate.getTime() === today.getTime();
+  });
+  const todayLearned = todayEntry ? (todayEntry.cardsStudied || 0) : 0;
+  const todayRemembered = todayEntry ? (todayEntry.correctAnswers || 0) : 0;
+
   return {
     overview: {
       totalLearned,
@@ -48,7 +55,9 @@ exports.getUserAnalytics = async (userId) => {
       longestStreak,
       totalDaysStudied,
       accuracy: parseFloat(accuracy),
-      estimatedLevel
+      estimatedLevel,
+      todayLearned,
+      todayRemembered
     },
     studyHistory
   };
