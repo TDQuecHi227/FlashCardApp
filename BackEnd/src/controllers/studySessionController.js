@@ -52,3 +52,13 @@ exports.getDailyPlan = async (req, res) => {
     res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: error.message });
   }
 };
+
+exports.getAllReviewCards = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const cards = await studySessionService.getAllReviewCards(userId);
+    res.status(httpStatus.OK).json({ cards });
+  } catch (error) {
+    res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: error.message });
+  }
+};

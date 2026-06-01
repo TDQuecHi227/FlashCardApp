@@ -284,3 +284,17 @@ exports.getDailyPlan = async (userId, setId) => {
     }
   };
 };
+
+exports.getAllReviewCards = async (userId) => {
+  // Lấy tất cả CardProgress của user mà status khác 'memorized' và khác 'new'
+  const reviewCardProgresses = await CardProgress.find({
+    userId,
+    status: { $in: ["learning", "review"] }
+  }).populate("cardId").lean();
+
+  const reviewCards = reviewCardProgresses
+    .map(cp => cp.cardId)
+    .filter(c => c !== null); // Loại bỏ card bị xóa
+
+  return reviewCards;
+};

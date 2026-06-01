@@ -107,6 +107,7 @@ const initAPI = (app) => {
   // End Api Card
 
   // Api StudySession
+  router.get("/study-sessions/review-cards", verifyToken, studySessionController.getAllReviewCards);
   router.get("/study-sessions/daily-plan/:setId", verifyToken, studySessionController.getDailyPlan);
   router.post("/study-sessions/start", verifyToken, validateStudySessionStart, studySessionController.startSession);
   router.post("/study-sessions/:sessionId/answers", verifyToken, validateSessionAnswerCreate, studySessionController.saveAnswer);
