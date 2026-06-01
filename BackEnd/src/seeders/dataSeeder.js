@@ -70,7 +70,6 @@ const seedAll = async () => {
       },
     ]);
     const teachers = users.filter(u => u.role === "teacher");
-    const students = users.filter(u => u.role === "user");
     console.log(`✅ Seeded ${users.length} Users (1 admin, 2 teachers, 3 students)`);
 
     // ═══════════════ 2. COURSES (15 khóa: 5 promo, 5 bestseller, 5 newest) ═══════════════
@@ -297,9 +296,6 @@ const seedAll = async () => {
 
     // ═══════════════ 5. LESSONS (3 bài/khóa) ═══════════════
     let lessonsData = [];
-    const lessonNames = [
-      ["Giới thiệu khoá học", "Luyện tập cơ bản", "Bài kiểm tra cuối khoá"],
-    ];
     courses.forEach((course, ci) => {
       for (let i = 0; i < 3; i++) {
         lessonsData.push({
@@ -317,129 +313,7 @@ const seedAll = async () => {
     const lessons = await Lesson.insertMany(lessonsData);
     console.log(`✅ Seeded ${lessons.length} Lessons`);
 
-    // ═══════════════ 6. ENROLLMENTS ═══════════════
-    const enrollments = await Enrollment.insertMany([
-      { userId: students[0]._id, courseId: courses[0]._id, status: "active", progressPercent: 60, lessonsCompleted: 2, lastAccessedAt: now, rating: 5, review: "Khóa học rất hay!", reviewedAt: now },
-      { userId: students[0]._id, courseId: courses[2]._id, status: "active", progressPercent: 30, lessonsCompleted: 1, lastAccessedAt: now },
-      { userId: students[1]._id, courseId: courses[1]._id, status: "active", progressPercent: 80, lessonsCompleted: 2, lastAccessedAt: now, rating: 4, review: "Giáo viên dạy dễ hiểu", reviewedAt: now },
-      { userId: students[1]._id, courseId: courses[3]._id, status: "active", progressPercent: 50, lessonsCompleted: 1, lastAccessedAt: now },
-      { userId: students[2]._id, courseId: courses[2]._id, status: "active", progressPercent: 100, lessonsCompleted: 3, lastAccessedAt: now, completedAt: now, rating: 5, review: "Tuyệt vời!", reviewedAt: now },
-      { userId: students[2]._id, courseId: courses[4]._id, status: "active", progressPercent: 10, lessonsCompleted: 0, lastAccessedAt: now },
-    ]);
-    console.log(`✅ Seeded ${enrollments.length} Enrollments`);
-
-    // ═══════════════ 7. ORDERS ═══════════════
-    const orders = await Order.insertMany(
-      enrollments.map((enr, i) => {
-        const course = courses.find(c => c._id.equals(enr.courseId));
-        const finalPrice = course.discountPrice || course.price;
-        return {
-          userId: enr.userId, courseId: enr.courseId,
-          originalPrice: course.price, discountPrice: course.discountPrice,
-          finalPrice, platformFee: Math.round(finalPrice * 0.3), teacherRevenue: Math.round(finalPrice * 0.7),
-          status: "paid", paymentMethod: i % 2 === 0 ? "vnpay" : "momo",
-          paymentGatewayId: `PAY${Date.now()}${i}`, paidAt: now,
-        };
-      })
-    );
-    console.log(`✅ Seeded ${orders.length} Orders`);
-
-    // ═══════════════ 8. REVENUE ═══════════════
-    const totalGross = orders.reduce((sum, o) => sum + o.finalPrice, 0);
-    const totalPlatform = orders.reduce((sum, o) => sum + o.platformFee, 0);
-    const totalTeacher = orders.reduce((sum, o) => sum + o.teacherRevenue, 0);
-    await Revenue.insertMany([
-      { period: "monthly", periodKey: "2026-05", scope: "platform", totalOrders: orders.length, totalGrossRevenue: totalGross, totalPlatformFee: totalPlatform, totalTeacherPayout: totalTeacher, netRevenue: totalGross },
-      { period: "monthly", periodKey: "2026-05", scope: "teacher", teacherId: teachers[0]._id, totalOrders: 3, totalGrossRevenue: Math.round(totalGross * 0.5), totalPlatformFee: Math.round(totalPlatform * 0.5), totalTeacherPayout: Math.round(totalTeacher * 0.5), netRevenue: Math.round(totalGross * 0.5) },
-      { period: "monthly", periodKey: "2026-05", scope: "teacher", teacherId: teachers[1]._id, totalOrders: 3, totalGrossRevenue: Math.round(totalGross * 0.5), totalPlatformFee: Math.round(totalPlatform * 0.5), totalTeacherPayout: Math.round(totalTeacher * 0.5), netRevenue: Math.round(totalGross * 0.5) },
-    ]);
-    console.log("✅ Seeded 3 Revenues");
-
-    // ═══════════════ 9. USER STUDY PROGRESS ═══════════════
-    const progresses = await UserStudyProgress.insertMany(
-      students.map((s, i) => ({
-        userId: s._id, setId: sets[i]._id,
-        totalLearned: i === 0 ? 0 : 3 + i,
-        totalMemorized: i === 0 ? 0 : 1 + i,
-        newWordsToday: i === 0 ? 0 : 2,
-        lastStudiedAt: i === 0 ? null : now,
-      }))
-    );
-    console.log(`✅ Seeded ${progresses.length} UserStudyProgresses`);
-
-    // ═══════════════ 10. STUDY SESSIONS ═══════════════
-    // Chỉ seed phiên học cho sinh viên thứ 2 trở đi để sinh viên 1 (minh.le) sạch lịch sử học
-    const sessions = await StudySession.insertMany(
-      students.filter((s, i) => i > 0).map((s, i) => {
-        const progIndex = i + 1; // Bỏ qua student 0
-        return {
-          userId: s._id, progressId: progresses[progIndex]._id, setId: sets[progIndex]._id,
-          startTime: new Date(now.getTime() - 3600000), endTime: now,
-          cardsStudied: 5, newCardsLearned: 3, correctAnswers: 4,
-          sessionType: "flashcard", isCompleted: true,
-        };
-      })
-    );
-    console.log(`✅ Seeded ${sessions.length} StudySessions`);
-
-    // ═══════════════ 11. SESSION ANSWERS ═══════════════
-    let answersData = [];
-    sessions.forEach((session, si) => {
-      const cardStartIndex = (si + 1) * 5; // Bỏ qua 5 thẻ đầu tiên của bộ 0 (của student 0)
-      for (let i = 0; i < 5; i++) {
-        answersData.push({
-          sessionId: session._id,
-          cardId: cards[cardStartIndex + i]._id,
-          questionType: "flashcard",
-          userAnswer: "", isCorrect: i < 4, skipped: false,
-          difficulty: i === 0 ? "easy" : i === 1 ? "good" : i === 2 ? "hard" : "again",
-          timeSpentMs: 2000 + i * 500,
-        });
-      }
-    });
-    if (answersData.length > 0) {
-      await SessionAnswer.insertMany(answersData);
-    }
-    console.log(`✅ Seeded ${answersData.length} SessionAnswers`);
-
-    // ═══════════════ 12. CARD PROGRESS ═══════════════
-    let cardProgData = [];
-    students.forEach((s, si) => {
-      if (si === 0) return; // Bỏ qua không tạo tiến độ học cho student 0
-      for (let i = 0; i < 5; i++) {
-        cardProgData.push({
-          userId: s._id, cardId: cards[si * 5 + i]._id, progressId: progresses[si]._id,
-          status: i < 2 ? "memorized" : i < 4 ? "review" : "learning",
-          difficulty: i === 0 ? "easy" : i === 1 ? "good" : i === 2 ? "hard" : "again",
-          reviewCount: 3 - Math.min(i, 2), consecutiveCorrect: i < 3 ? 3 : 1,
-          interval: i < 2 ? 7 : 1, easeFactor: 2.5,
-          nextReviewAt: new Date(now.getTime() + (i + 1) * 86400000),
-          firstLearnedAt: new Date(now.getTime() - 5 * 86400000),
-          lastReviewedAt: now,
-        });
-      }
-    });
-    if (cardProgData.length > 0) {
-      await CardProgress.insertMany(cardProgData);
-    }
-    console.log(`✅ Seeded ${cardProgData.length} CardProgresses`);
-
-    // ═══════════════ 13. USER STREAKS ═══════════════
-    const streakHistory = Array.from({ length: 7 }, (_, i) => ({
-      date: new Date(now.getTime() - i * 86400000),
-      cardsStudied: 5 + Math.floor(Math.random() * 10),
-      setsStudied: 1,
-    }));
-    await UserStreak.insertMany(
-      students.map((s, i) => ({
-        userId: s._id, currentStreak: 5 + i * 2, longestStreak: 10 + i * 3,
-        lastStudyDate: now, totalDaysStudied: 15 + i * 5, totalCardsAllTime: 50 + i * 20,
-        studyHistory: streakHistory,
-      }))
-    );
-    console.log("✅ Seeded 3 UserStreaks");
-
-    console.log("\n🎉 MASTER SEED HOÀN TẤT! Tất cả dữ liệu đã được tạo thành công.");
+    console.log("\n🎉 MASTER SEED HOÀN TẤT! Tất cả dữ liệu hiển thị đã được tạo thành công.");
     mongoose.connection.close();
     process.exit();
   } catch (error) {
