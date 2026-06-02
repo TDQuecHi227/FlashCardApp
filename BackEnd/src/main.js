@@ -10,9 +10,11 @@ import connectDB from "./config/configdb";
 import authRoutes from "./routes/authRoutes";
 import initAPI from "./routes/api";
 import initUploadRoutes from "./routes/uploadRoutes";
+const { startReminderJob } = require("./jobs/reminderJob");
 const app = express();
 const PORT = process.env.PORT || 8081;
 connectDB();
+startReminderJob();
 
 // Cấu hình CORS để cho phép frontend gọi API và gửi cookie
 app.use(

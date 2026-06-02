@@ -35,6 +35,7 @@ const userStreakSchema = new mongoose.Schema(
         {
           date: { type: Date, required: true },
           cardsStudied: { type: Number, default: 0 },
+          correctAnswers: { type: Number, default: 0 },
           setsStudied: { type: Number, default: 0 },
         },
       ],
@@ -59,13 +60,12 @@ const userStreakSchema = new mongoose.Schema(
 );
 
 // Chỉ giữ 90 ngày gần nhất trong studyHistory trước khi save
-userStreakSchema.pre("save", function (next) {
+userStreakSchema.pre("save", async function () {
   if (this.studyHistory && this.studyHistory.length > 90) {
     this.studyHistory = this.studyHistory
       .sort((a, b) => b.date - a.date)
       .slice(0, 90);
   }
-  next();
 });
 
 const UserStreak = mongoose.model("UserStreak", userStreakSchema);

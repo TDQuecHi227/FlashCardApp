@@ -118,6 +118,8 @@ const sessionAnswerSchema = new mongoose.Schema(
         "listen_fill",
         "listen_choose",
         "type_answer",
+        "true_false",
+        "quiz"
       ],
       required: true,
     },
@@ -142,7 +144,7 @@ const sessionAnswerSchema = new mongoose.Schema(
     // Đánh giá độ khó (chỉ dùng cho loại "flashcard")
     difficulty: {
       type: String,
-      enum: ["easy", "medium", "hard", null],
+      enum: ["again", "hard", "good", "easy", null],
       default: null,
     },
 

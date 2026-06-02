@@ -27,7 +27,7 @@ export const apiCall = async (endpoint, options = {}) => {
 };
 
 export const getHomeData = async () => {
-  return await apiCall("/home");
+  return await apiCall("/api/v1/home");
 };
 
 export const getCourseById = async (id) => {
@@ -36,5 +36,5 @@ export const getCourseById = async (id) => {
 
 export const getCourses = async (params = {}) => {
   const query = new URLSearchParams(params).toString();
-  return await apiCall(`/courses?${query}`);
+  return await apiCall(`/api/v1/courses?${query}`);
 };

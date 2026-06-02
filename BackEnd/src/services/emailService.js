@@ -51,4 +51,30 @@ const sendOtpEmail = async (to, otp, type = "reset") => {
   }
 };
 
-module.exports = { sendOtpEmail };
+const sendReminderEmail = async (to, username, cardsToReviewCount) => {
+  const mailOptions = {
+    from: `"Flashcard App" <${process.env.EMAIL_USER}>`,
+    to,
+    subject: "📚 Nhắc nhở ôn tập từ vựng",
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto; padding: 24px; border: 1px solid #e0e0e0; border-radius: 8px;">
+        <h2 style="color: #4F46E5; text-align: center;">Đến giờ học rồi!</h2>
+        <p style="color: #333; line-height: 1.5;">Chào <strong>${username}</strong>,</p>
+        <p style="color: #333; line-height: 1.5;">Hôm nay bạn có <span style="font-size: 18px; font-weight: bold; color: #E11D48;">${cardsToReviewCount}</span> từ vựng đang chờ được ôn tập.</p>
+        <p style="color: #333; line-height: 1.5;">Hãy vào ứng dụng để tiếp tục chuỗi ngày học chăm chỉ của bạn nhé!</p>
+        <div style="text-align: center; margin: 32px 0;">
+          <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}" style="background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Vào học ngay</a>
+        </div>
+      </div>
+    `,
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+    console.log(`Reminder sent to ${to}`);
+  } catch (error) {
+    console.error("Error sending reminder email:", error);
+  }
+};
+
+module.exports = { sendOtpEmail, sendReminderEmail };

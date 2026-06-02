@@ -56,21 +56,20 @@ const seedAll = async () => {
       {
         username: "levanminh", email: "minh.le@gmail.com", password: hashedPassword,
         role: "user", isVerified: true,
-        profile: { fullName: "Lê Văn Minh", bio: "Sinh viên năm 3 CNTT", phoneNumber: "0901234567" },
+        profile: { fullName: "Lê Văn Minh", bio: "Sinh viên năm 3 CNTT", phoneNumber: "0901234567", learningGoal: "TOEIC", level: "A2" },
       },
       {
         username: "phamthilan", email: "lan.pham@gmail.com", password: hashedPassword,
         role: "user", isVerified: true,
-        profile: { fullName: "Phạm Thị Lan", bio: "Nhân viên văn phòng", phoneNumber: "0912345678" },
+        profile: { fullName: "Phạm Thị Lan", bio: "Nhân viên văn phòng", phoneNumber: "0912345678", learningGoal: "Giao tiếp", level: "B1" },
       },
       {
         username: "hoangducnam", email: "nam.hoang@gmail.com", password: hashedPassword,
         role: "user", isVerified: true,
-        profile: { fullName: "Hoàng Đức Nam", bio: "Kỹ sư phần mềm", phoneNumber: "0923456789" },
+        profile: { fullName: "Hoàng Đức Nam", bio: "Kỹ sư phần mềm", phoneNumber: "0923456789", learningGoal: "Công việc", level: "B2" },
       },
     ]);
     const teachers = users.filter(u => u.role === "teacher");
-    const students = users.filter(u => u.role === "user");
     console.log(`✅ Seeded ${users.length} Users (1 admin, 2 teachers, 3 students)`);
 
     // ═══════════════ 2. COURSES (15 khóa: 5 promo, 5 bestseller, 5 newest) ═══════════════
@@ -247,11 +246,11 @@ const seedAll = async () => {
     const cardTemplates = [
       // Set 0: IELTS Academic
       [
-        { term: "ubiquitous", pronunciation: "/juːˈbɪk.wɪ.təs/", partOfSpeech: "adjective", definition: "present everywhere", definitionVi: "có mặt ở khắp nơi", exampleSentence: "Smartphones are ubiquitous in modern life." },
-        { term: "mitigate", pronunciation: "/ˈmɪt.ɪ.ɡeɪt/", partOfSpeech: "verb", definition: "to reduce the severity of", definitionVi: "giảm nhẹ", exampleSentence: "We need to mitigate the effects of climate change." },
-        { term: "paradigm", pronunciation: "/ˈpær.ə.daɪm/", partOfSpeech: "noun", definition: "a typical example or model", definitionVi: "mô hình, khuôn mẫu", exampleSentence: "This discovery shifted the paradigm of modern physics." },
-        { term: "pragmatic", pronunciation: "/præɡˈmæt.ɪk/", partOfSpeech: "adjective", definition: "dealing with things practically", definitionVi: "thực dụng, thực tế", exampleSentence: "We need a pragmatic approach to this problem." },
-        { term: "resilient", pronunciation: "/rɪˈzɪl.i.ənt/", partOfSpeech: "adjective", definition: "able to recover quickly", definitionVi: "kiên cường, bền bỉ", exampleSentence: "Children are often more resilient than adults." },
+        { term: "ubiquitous", pronunciation: "/juːˈbɪk.wɪ.təs/", partOfSpeech: "adjective", definition: "present everywhere", definitionVi: "có mặt ở khắp nơi", exampleSentence: "Smartphones are ubiquitous in modern life.", collocations: ["ubiquitous presence", "become ubiquitous"], relatedWords: ["omnipresent", "universal"], note: "Thường dùng trong IELTS Writing Task 2" },
+        { term: "mitigate", pronunciation: "/ˈmɪt.ɪ.ɡeɪt/", partOfSpeech: "verb", definition: "to reduce the severity of", definitionVi: "giảm nhẹ", exampleSentence: "We need to mitigate the effects of climate change.", collocations: ["mitigate the effects", "mitigate risk"], relatedWords: ["alleviate", "reduce"], note: "Hay gặp trong chủ đề Environment" },
+        { term: "paradigm", pronunciation: "/ˈpær.ə.daɪm/", partOfSpeech: "noun", definition: "a typical example or model", definitionVi: "mô hình, khuôn mẫu", exampleSentence: "This discovery shifted the paradigm of modern physics.", collocations: ["paradigm shift", "new paradigm"], relatedWords: ["model", "pattern"], note: "Từ vựng trình độ C1" },
+        { term: "pragmatic", pronunciation: "/præɡˈmæt.ɪk/", partOfSpeech: "adjective", definition: "dealing with things practically", definitionVi: "thực dụng, thực tế", exampleSentence: "We need a pragmatic approach to this problem.", collocations: ["pragmatic approach", "pragmatic solution"], relatedWords: ["practical", "realistic"], note: "Dùng khen ngợi cách giải quyết vấn đề" },
+        { term: "resilient", pronunciation: "/rɪˈzɪl.i.ənt/", partOfSpeech: "adjective", definition: "able to recover quickly", definitionVi: "kiên cường, bền bỉ", exampleSentence: "Children are often more resilient than adults.", collocations: ["highly resilient", "resilient economy"], relatedWords: ["tough", "strong"], note: "Miêu tả tính cách con người hoặc nền kinh tế" },
       ],
       // Set 1: IPA
       [
@@ -297,9 +296,6 @@ const seedAll = async () => {
 
     // ═══════════════ 5. LESSONS (3 bài/khóa) ═══════════════
     let lessonsData = [];
-    const lessonNames = [
-      ["Giới thiệu khoá học", "Luyện tập cơ bản", "Bài kiểm tra cuối khoá"],
-    ];
     courses.forEach((course, ci) => {
       for (let i = 0; i < 3; i++) {
         lessonsData.push({
@@ -317,117 +313,7 @@ const seedAll = async () => {
     const lessons = await Lesson.insertMany(lessonsData);
     console.log(`✅ Seeded ${lessons.length} Lessons`);
 
-    // ═══════════════ 6. ENROLLMENTS ═══════════════
-    const enrollments = await Enrollment.insertMany([
-      { userId: students[0]._id, courseId: courses[0]._id, status: "active", progressPercent: 60, lessonsCompleted: 2, lastAccessedAt: now, rating: 5, review: "Khóa học rất hay!", reviewedAt: now },
-      { userId: students[0]._id, courseId: courses[2]._id, status: "active", progressPercent: 30, lessonsCompleted: 1, lastAccessedAt: now },
-      { userId: students[1]._id, courseId: courses[1]._id, status: "active", progressPercent: 80, lessonsCompleted: 2, lastAccessedAt: now, rating: 4, review: "Giáo viên dạy dễ hiểu", reviewedAt: now },
-      { userId: students[1]._id, courseId: courses[3]._id, status: "active", progressPercent: 50, lessonsCompleted: 1, lastAccessedAt: now },
-      { userId: students[2]._id, courseId: courses[2]._id, status: "active", progressPercent: 100, lessonsCompleted: 3, lastAccessedAt: now, completedAt: now, rating: 5, review: "Tuyệt vời!", reviewedAt: now },
-      { userId: students[2]._id, courseId: courses[4]._id, status: "active", progressPercent: 10, lessonsCompleted: 0, lastAccessedAt: now },
-    ]);
-    console.log(`✅ Seeded ${enrollments.length} Enrollments`);
-
-    // ═══════════════ 7. ORDERS ═══════════════
-    const orders = await Order.insertMany(
-      enrollments.map((enr, i) => {
-        const course = courses.find(c => c._id.equals(enr.courseId));
-        const finalPrice = course.discountPrice || course.price;
-        return {
-          userId: enr.userId, courseId: enr.courseId,
-          originalPrice: course.price, discountPrice: course.discountPrice,
-          finalPrice, platformFee: Math.round(finalPrice * 0.3), teacherRevenue: Math.round(finalPrice * 0.7),
-          status: "paid", paymentMethod: i % 2 === 0 ? "vnpay" : "momo",
-          paymentGatewayId: `PAY${Date.now()}${i}`, paidAt: now,
-        };
-      })
-    );
-    console.log(`✅ Seeded ${orders.length} Orders`);
-
-    // ═══════════════ 8. REVENUE ═══════════════
-    const totalGross = orders.reduce((sum, o) => sum + o.finalPrice, 0);
-    const totalPlatform = orders.reduce((sum, o) => sum + o.platformFee, 0);
-    const totalTeacher = orders.reduce((sum, o) => sum + o.teacherRevenue, 0);
-    await Revenue.insertMany([
-      { period: "monthly", periodKey: "2026-05", scope: "platform", totalOrders: orders.length, totalGrossRevenue: totalGross, totalPlatformFee: totalPlatform, totalTeacherPayout: totalTeacher, netRevenue: totalGross },
-      { period: "monthly", periodKey: "2026-05", scope: "teacher", teacherId: teachers[0]._id, totalOrders: 3, totalGrossRevenue: Math.round(totalGross * 0.5), totalPlatformFee: Math.round(totalPlatform * 0.5), totalTeacherPayout: Math.round(totalTeacher * 0.5), netRevenue: Math.round(totalGross * 0.5) },
-      { period: "monthly", periodKey: "2026-05", scope: "teacher", teacherId: teachers[1]._id, totalOrders: 3, totalGrossRevenue: Math.round(totalGross * 0.5), totalPlatformFee: Math.round(totalPlatform * 0.5), totalTeacherPayout: Math.round(totalTeacher * 0.5), netRevenue: Math.round(totalGross * 0.5) },
-    ]);
-    console.log("✅ Seeded 3 Revenues");
-
-    // ═══════════════ 9. USER STUDY PROGRESS ═══════════════
-    const progresses = await UserStudyProgress.insertMany(
-      students.map((s, i) => ({
-        userId: s._id, setId: sets[i]._id,
-        totalLearned: 3 + i, totalMemorized: 1 + i, newWordsToday: 2,
-        lastStudiedAt: now,
-      }))
-    );
-    console.log(`✅ Seeded ${progresses.length} UserStudyProgresses`);
-
-    // ═══════════════ 10. STUDY SESSIONS ═══════════════
-    const sessions = await StudySession.insertMany(
-      students.map((s, i) => ({
-        userId: s._id, progressId: progresses[i]._id, setId: sets[i]._id,
-        startTime: new Date(now.getTime() - 3600000), endTime: now,
-        cardsStudied: 5, newCardsLearned: 3, correctAnswers: 4,
-        sessionType: "flashcard", isCompleted: true,
-      }))
-    );
-    console.log(`✅ Seeded ${sessions.length} StudySessions`);
-
-    // ═══════════════ 11. SESSION ANSWERS ═══════════════
-    let answersData = [];
-    sessions.forEach((session, si) => {
-      for (let i = 0; i < 5; i++) {
-        answersData.push({
-          sessionId: session._id,
-          cardId: cards[si * 5 + i]._id,
-          questionType: "flashcard",
-          userAnswer: "", isCorrect: i < 4, skipped: false,
-          difficulty: i < 2 ? "easy" : i < 4 ? "medium" : "hard",
-          timeSpentMs: 2000 + i * 500,
-        });
-      }
-    });
-    await SessionAnswer.insertMany(answersData);
-    console.log(`✅ Seeded ${answersData.length} SessionAnswers`);
-
-    // ═══════════════ 12. CARD PROGRESS ═══════════════
-    let cardProgData = [];
-    students.forEach((s, si) => {
-      for (let i = 0; i < 5; i++) {
-        cardProgData.push({
-          userId: s._id, cardId: cards[si * 5 + i]._id, progressId: progresses[si]._id,
-          status: i < 2 ? "memorized" : i < 4 ? "review" : "learning",
-          difficulty: i < 2 ? "easy" : "medium",
-          reviewCount: 3 - Math.min(i, 2), consecutiveCorrect: i < 3 ? 3 : 1,
-          interval: i < 2 ? 7 : 1, easeFactor: 2.5,
-          nextReviewAt: new Date(now.getTime() + (i + 1) * 86400000),
-          firstLearnedAt: new Date(now.getTime() - 5 * 86400000),
-          lastReviewedAt: now,
-        });
-      }
-    });
-    await CardProgress.insertMany(cardProgData);
-    console.log(`✅ Seeded ${cardProgData.length} CardProgresses`);
-
-    // ═══════════════ 13. USER STREAKS ═══════════════
-    const streakHistory = Array.from({ length: 7 }, (_, i) => ({
-      date: new Date(now.getTime() - i * 86400000),
-      cardsStudied: 5 + Math.floor(Math.random() * 10),
-      setsStudied: 1,
-    }));
-    await UserStreak.insertMany(
-      students.map((s, i) => ({
-        userId: s._id, currentStreak: 5 + i * 2, longestStreak: 10 + i * 3,
-        lastStudyDate: now, totalDaysStudied: 15 + i * 5, totalCardsAllTime: 50 + i * 20,
-        studyHistory: streakHistory,
-      }))
-    );
-    console.log("✅ Seeded 3 UserStreaks");
-
-    console.log("\n🎉 MASTER SEED HOÀN TẤT! Tất cả dữ liệu đã được tạo thành công.");
+    console.log("\n🎉 MASTER SEED HOÀN TẤT! Tất cả dữ liệu hiển thị đã được tạo thành công.");
     mongoose.connection.close();
     process.exit();
   } catch (error) {

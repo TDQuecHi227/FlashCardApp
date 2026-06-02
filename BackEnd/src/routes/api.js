@@ -1,19 +1,56 @@
 const express = require("express");
 const router = express.Router();
-const { verifyToken, authorizeRole } = require("../middleware/authMiddleware");
-const { validateProfileUpdate } = require("../validations/validator");
+const multer = require("multer");
+const upload = multer({ dest: "uploads/" });
+const { verifyToken, parseTokenOptional, authorizeRole } = require("../middleware/authMiddleware");
+const { 
+  validateProfileUpdate, 
+  validateFlashcardSetCreate, 
+  validateFlashcardSetUpdate,
+  validateCardCreate,
+  validateCardUpdate,
+  validateStudySessionStart,
+  validateSessionAnswerCreate
+} = require("../validations/validator");
 const profileController = require("../controllers/profileController");
 const homeController = require("../controllers/homeController");
 const courseController = require("../controllers/courseController");
+const flashcardSetController = require("../controllers/flashcardSetController");
+const cardController = require("../controllers/cardController");
+const studySessionController = require("../controllers/studySessionController");
+const analyticsController = require("../controllers/analyticsController");
+
+
 const initAPI = (app) => {
   router.get("/", (req, res) => {
     return res.send("Homepage");
+  });
+  router.get("/test-study", (req, res) => {
+    return res.render("test-study.ejs");
   });
   router.get(
     "/user/profile",
     verifyToken,
     authorizeRole("user"),
     profileController.userProfile,
+  );
+  router.get(
+    "/user/analytics",
+    verifyToken,
+    authorizeRole("user"),
+    analyticsController.getUserAnalytics,
+  );
+  router.get(
+    "/teacher/analytics",
+    verifyToken,
+    authorizeRole("teacher"),
+    analyticsController.getTeacherAnalytics,
+  );
+  router.get(
+    "/admin/analytics",
+    verifyToken,
+    authorizeRole("admin", "manager"),
+    analyticsController.getAdminAnalytics,
   );
   router.put(
     "/user/profile",
@@ -38,6 +75,47 @@ const initAPI = (app) => {
   router.get("/home", homeController.getHomePage);
   router.get("/courses", courseController.getAllCourses);
   router.get("/courses/:id", courseController.getCourseDetail);
-  return app.use("/", router);
+
+  // Api FlashCardSet
+  //Create FlashCardSet
+  router.post("/flashcard-sets", verifyToken, validateFlashcardSetCreate, flashcardSetController.createFlashCardSet);
+  //Get All FlashCardSets
+  router.get("/flashcard-sets", parseTokenOptional, flashcardSetController.getAllFlashCardSets);
+  //Get FlashCardSet By Id
+  router.get("/flashcard-sets/:id", parseTokenOptional, flashcardSetController.getFlashCardSetById);
+  //Update FlashCardSet
+  router.put("/flashcard-sets/:id", verifyToken, validateFlashcardSetUpdate, flashcardSetController.updateFlashCardSet);
+  //Delete FlashCardSet
+  router.delete("/flashcard-sets/:id", verifyToken, flashcardSetController.deleteFlashCardSet);
+  // Import CSV
+  router.post("/flashcard-sets/:id/import", verifyToken, upload.single("file"), flashcardSetController.importCards);
+  // Export CSV
+  router.get("/flashcard-sets/:id/export", verifyToken, flashcardSetController.exportCards);
+  // End Api FlashCardSet
+
+  // Api Card
+  // Create Card inside Set
+  router.post("/flashcard-sets/:setId/cards", verifyToken, validateCardCreate, cardController.createCard);
+  // Get Cards of Set
+  router.get("/flashcard-sets/:setId/cards", parseTokenOptional, cardController.getCardsBySetId);
+  // Get Card Detail
+  router.get("/cards/:id", parseTokenOptional, cardController.getCardDetail);
+  // Update Card
+  router.put("/cards/:id", verifyToken, validateCardUpdate, cardController.updateCard);
+  // Delete Card
+  router.delete("/cards/:id", verifyToken, cardController.deleteCard);
+  // End Api Card
+
+  // Api StudySession
+  router.get("/study-sessions/review-cards", verifyToken, studySessionController.getAllReviewCards);
+  router.get("/study-sessions/daily-plan/:setId", verifyToken, studySessionController.getDailyPlan);
+  router.post("/study-sessions/start", verifyToken, validateStudySessionStart, studySessionController.startSession);
+  router.post("/study-sessions/:sessionId/answers", verifyToken, validateSessionAnswerCreate, studySessionController.saveAnswer);
+  router.post("/study-sessions/:sessionId/complete", verifyToken, studySessionController.completeSession);
+  // End Api StudySession
+  
+  return app.use("/api/v1", router);
 };
 module.exports = initAPI;
+
+
