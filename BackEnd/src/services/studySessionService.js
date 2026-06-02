@@ -212,17 +212,14 @@ exports.completeStudySession = async (userId, sessionId) => {
   });
 
   if (historyIndex >= 0) {
-    if (session.sessionType === 'flashcard') {
-      streak.studyHistory[historyIndex].cardsStudied += session.cardsStudied;
-    } else {
-      streak.studyHistory[historyIndex].correctAnswers += session.correctAnswers;
-    }
+    streak.studyHistory[historyIndex].cardsStudied += session.cardsStudied;
+    streak.studyHistory[historyIndex].correctAnswers += session.correctAnswers;
     streak.studyHistory[historyIndex].setsStudied += 1;
   } else {
     streak.studyHistory.unshift({ 
       date: today, 
-      cardsStudied: session.sessionType === 'flashcard' ? session.cardsStudied : 0, 
-      correctAnswers: session.sessionType !== 'flashcard' ? session.correctAnswers : 0,
+      cardsStudied: session.cardsStudied, 
+      correctAnswers: session.correctAnswers,
       setsStudied: 1 
     });
   }
