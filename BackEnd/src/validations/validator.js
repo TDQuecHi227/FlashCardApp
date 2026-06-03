@@ -221,6 +221,19 @@ const sessionAnswerCreateSchema = Joi.object({
   timeSpentMs: Joi.number().optional(),
 });
 
+const fcmTokenSchema = Joi.object({
+  userId: Joi.string()
+    .regex(/^[0-9a-fA-F]{24}$/)
+    .required()
+    .messages({
+      "string.pattern.base": "User ID không hợp lệ.",
+      "any.required": "User ID là bắt buộc.",
+    }),
+  token: Joi.string().required().messages({
+    "any.required": "Token là bắt buộc.",
+  }),
+});
+
 const validateLogin = validate(loginSchema);
 const validateProfileUpdate = validate(profileUpdateSchema);
 const validateForgotPassword = validate(forgotPasswordSchema);
@@ -234,6 +247,7 @@ const validateCardCreate = validate(cardCreateSchema);
 const validateCardUpdate = validate(cardUpdateSchema);
 const validateStudySessionStart = validate(studySessionStartSchema);
 const validateSessionAnswerCreate = validate(sessionAnswerCreateSchema);
+const validateFcmToken = validate(fcmTokenSchema);
 
 module.exports = {
   validateLogin,
@@ -249,4 +263,5 @@ module.exports = {
   validateCardUpdate,
   validateStudySessionStart,
   validateSessionAnswerCreate,
+  validateFcmToken,
 };

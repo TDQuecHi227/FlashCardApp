@@ -10,7 +10,8 @@ const {
   validateCardCreate,
   validateCardUpdate,
   validateStudySessionStart,
-  validateSessionAnswerCreate
+  validateSessionAnswerCreate,
+  validateFcmToken
 } = require("../validations/validator");
 const profileController = require("../controllers/profileController");
 const homeController = require("../controllers/homeController");
@@ -19,6 +20,7 @@ const flashcardSetController = require("../controllers/flashcardSetController");
 const cardController = require("../controllers/cardController");
 const studySessionController = require("../controllers/studySessionController");
 const analyticsController = require("../controllers/analyticsController");
+const notificationController = require("../controllers/notificationController");
 
 
 const initAPI = (app) => {
@@ -113,6 +115,11 @@ const initAPI = (app) => {
   router.post("/study-sessions/:sessionId/answers", verifyToken, validateSessionAnswerCreate, studySessionController.saveAnswer);
   router.post("/study-sessions/:sessionId/complete", verifyToken, studySessionController.completeSession);
   // End Api StudySession
+
+  // Api Notification
+  router.post("/fcm-token", notificationController.saveFcmToken);
+  router.get("/test-fcm/:userId", notificationController.sendTestNotification);
+  // End Api Notification
   
   return app.use("/api/v1", router);
 };
