@@ -7,6 +7,8 @@ const buildProfileResponse = (user) => ({
   email: user.email,
   role: user.role,
   profile: user.profile,
+  streak: user.streak,
+  studyProgress: user.studyProgress,
   createdAt: user.createdAt,
   updatedAt: user.updatedAt,
 });

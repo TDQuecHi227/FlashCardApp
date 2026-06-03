@@ -1,4 +1,7 @@
+const mongoose = require("mongoose");
 const User = require("../models/User");
+const UserStreak = require("../models/UserStreak");
+const UserStudyProgress = require("../models/UserStudyProgress");
 
 const profileFields = ["fullName", "avatarUrl", "bio", "phoneNumber", "learningGoal", "level"];
 
@@ -14,15 +17,39 @@ const normalizeProfilePayload = (payload) => {
 };
 
 const getUserProfile = async (userId) => {
-  const user = await User.findById(userId).select(
-    "username email role profile createdAt updatedAt",
-  );
+  const [user, streak, progressSummary] = await Promise.all([
+    User.findById(userId).select("username email role profile createdAt updatedAt"),
+    UserStreak.findOne({ userId }),
+    UserStudyProgress.aggregate([
+      { $match: { userId: new mongoose.Types.ObjectId(userId) } },
+      {
+        $group: {
+          _id: null,
+          totalLearned: { $sum: "$totalLearned" },
+          totalMemorized: { $sum: "$totalMemorized" },
+        },
+      },
+    ]),
+  ]);
 
   if (!user) {
     throw new Error("USER_NOT_FOUND");
   }
 
-  return user;
+  const userObj = user.toObject();
+  userObj.streak = streak || {
+    currentStreak: 0,
+    longestStreak: 0,
+    totalDaysStudied: 0,
+    totalCardsAllTime: 0,
+  };
+
+  userObj.studyProgress = progressSummary[0] || {
+    totalLearned: 0,
+    totalMemorized: 0,
+  };
+
+  return userObj;
 };
 
 const updateUserProfile = async (userId, payload) => {
@@ -38,17 +65,13 @@ const updateUserProfile = async (userId, payload) => {
     updatePayload[`profile.${key}`] = profileData[key];
   }
 
-  const user = await User.findByIdAndUpdate(
-    userId,
-    { $set: updatePayload },
-    { returnDocument: "after", runValidators: true },
-  ).select("username email role profile createdAt updatedAt");
+  const user = await User.findByIdAndUpdate(userId, { $set: updatePayload }, { runValidators: true });
 
   if (!user) {
     throw new Error("USER_NOT_FOUND");
   }
 
-  return user;
+  return getUserProfile(userId);
 };
 
 module.exports = {
