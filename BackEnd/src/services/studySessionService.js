@@ -21,6 +21,39 @@ exports.startStudySession = async (userId, { setId, sessionType }) => {
     startTime: Date.now(),
   });
 
+  // Cập nhật Streak ngay khi bắt đầu (nếu là ngày mới)
+  let streak = await UserStreak.findOne({ userId });
+  if (!streak) {
+    streak = new UserStreak({ userId });
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  if (streak.lastStudyDate) {
+    const lastDate = new Date(streak.lastStudyDate);
+    lastDate.setHours(0, 0, 0, 0);
+    const diffTime = Math.abs(today.getTime() - lastDate.getTime());
+    const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays === 1) {
+      streak.currentStreak += 1;
+      streak.longestStreak = Math.max(streak.currentStreak, streak.longestStreak);
+    } else if (diffDays > 1) {
+      streak.currentStreak = 1;
+    }
+  } else {
+    streak.currentStreak = 1;
+    streak.longestStreak = 1;
+  }
+
+  if (!streak.lastStudyDate || streak.lastStudyDate.getTime() !== today.getTime()) {
+    streak.totalDaysStudied += 1;
+  }
+
+  streak.lastStudyDate = today;
+  await streak.save();
+
   return session;
 };
 
@@ -171,37 +204,18 @@ exports.completeStudySession = async (userId, sessionId) => {
     await progress.save();
   }
 
-  // Cập nhật Streak & Heatmap (UserStreak)
+  // Cập nhật Heatmap và Stats (UserStreak)
   let streak = await UserStreak.findOne({ userId });
   if (!streak) {
     streak = new UserStreak({ userId });
+    streak.lastStudyDate = new Date();
+    streak.currentStreak = 1;
+    streak.longestStreak = 1;
+    streak.totalDaysStudied = 1;
   }
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-
-  if (streak.lastStudyDate) {
-    const lastDate = new Date(streak.lastStudyDate);
-    lastDate.setHours(0, 0, 0, 0);
-    const diffTime = Math.abs(today.getTime() - lastDate.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 1) {
-      streak.currentStreak += 1;
-      streak.longestStreak = Math.max(streak.currentStreak, streak.longestStreak);
-    } else if (diffDays > 1) {
-      streak.currentStreak = 1;
-    }
-  } else {
-    streak.currentStreak = 1;
-    streak.longestStreak = 1;
-  }
-
-  if (!streak.lastStudyDate || streak.lastStudyDate.getTime() !== today.getTime()) {
-    streak.totalDaysStudied += 1;
-  }
-
-  streak.lastStudyDate = today;
   streak.totalCardsAllTime += session.cardsStudied;
 
   // Cập nhật studyHistory
@@ -244,6 +258,26 @@ exports.getDailyPlan = async (userId, setId) => {
     progress.newWordsToday = 0;
     progress.dailyResetAt = todayStart;
     await progress.save();
+
+    // Reset 30% thẻ đã thuộc sang ôn tập (chỉ lấy random 30%, làm tròn lên)
+    const memorizedCards = await CardProgress.find({ 
+      userId, 
+      progressId: progress._id, 
+      status: 'memorized' 
+    });
+
+    if (memorizedCards.length > 0) {
+      const numToReview = Math.ceil(memorizedCards.length * 0.3);
+      // Xáo trộn ngẫu nhiên (Fisher-Yates hoặc sort Math.random)
+      const shuffled = memorizedCards.sort(() => 0.5 - Math.random());
+      const selected = shuffled.slice(0, numToReview);
+      const selectedIds = selected.map(c => c._id);
+      
+      await CardProgress.updateMany(
+        { _id: { $in: selectedIds } },
+        { $set: { status: 'review' } }
+      );
+    }
   }
 
   // 3. Lấy danh sách thẻ cần ôn (Review Cards)
