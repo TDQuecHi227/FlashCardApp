@@ -70,6 +70,10 @@ const userSchema = new mongoose.Schema(
       revenueShare: { type: Number, default: 0.7 }, // 70% doanh thu về GV, 30% platform
       isApproved: { type: Boolean, default: false }, // admin duyệt trước khi bán được
     },
+    lastLogin: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
