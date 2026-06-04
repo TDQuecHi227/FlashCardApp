@@ -26,5 +26,3 @@ dist-ssr
 
 .env
 .env.*
-
-BackEnd/src/config/firebase-service-account.json
