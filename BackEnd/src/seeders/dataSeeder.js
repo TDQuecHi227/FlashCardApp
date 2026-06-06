@@ -16,6 +16,9 @@ const UserStreak = require("../models/UserStreak");
 const UserStudyProgress = require("../models/UserStudyProgress");
 const connectDB = require("../config/configdb");
 
+// IMPORT DỮ LIỆU TỪ FILE FLASHCARD_SEED_DATA.JS
+const { allSets } = require("./flashcard_seed_data");
+
 const seedAll = async () => {
   try {
     console.log("⏳ Bắt đầu kết nối Database...");
@@ -72,10 +75,10 @@ const seedAll = async () => {
     const teachers = users.filter(u => u.role === "teacher");
     console.log(`✅ Seeded ${users.length} Users (1 admin, 2 teachers, 3 students)`);
 
-    // ═══════════════ 2. COURSES (15 khóa: 5 promo, 5 bestseller, 5 newest) ═══════════════
+    // ═══════════════ 2. COURSES (15 khóa) ═══════════════
     const now = new Date();
     const courses = await Course.insertMany([
-      // --- Nhóm KHUYẾN MÃI (5 khóa: có discountPrice, enroll thấp, ngày cũ) ---
+      // --- Nhóm KHUYẾN MÃI (5 khóa) ---
       {
         teacherId: teachers[0]._id, title: "IELTS Speaking – Chinh phục Band 7.0",
         description: "Khóa học luyện Speaking IELTS từ cơ bản đến nâng cao, cam kết đầu ra Band 7.0.",
@@ -127,7 +130,7 @@ const seedAll = async () => {
         images: [],
       },
 
-      // --- Nhóm BÁN CHẠY (5 khóa: không discount, enroll cao, ngày trung bình) ---
+      // --- Nhóm BÁN CHẠY (5 khóa) ---
       {
         teacherId: teachers[0]._id, title: "Hack Não 1500 Từ Vựng Tiếng Anh",
         description: "Phương pháp ghi nhớ từ vựng bằng hình ảnh và âm thanh, nhớ lâu gấp 5 lần.",
@@ -179,7 +182,7 @@ const seedAll = async () => {
         images: [],
       },
 
-      // --- Nhóm MỚI NHẤT (5 khóa: không discount, enroll thấp, ngày mới) ---
+      // --- Nhóm MỚI NHẤT (5 khóa) ---
       {
         teacherId: teachers[0]._id, title: "Phát Âm Chuẩn Bản Xứ Trong 30 Ngày",
         description: "Luyện phát âm IPA chuẩn Anh-Mỹ với giáo viên bản ngữ.",
@@ -232,67 +235,39 @@ const seedAll = async () => {
     ]);
     console.log(`✅ Seeded ${courses.length} Courses (5 promo, 5 bestseller, 5 newest)`);
 
-    // ═══════════════ 3. FLASHCARD SETS ═══════════════
-    const sets = await FlashcardSet.insertMany([
-      { createdBy: teachers[0]._id, title: "IELTS Academic Vocabulary", description: "200 từ vựng IELTS Academic thông dụng nhất", tags: ["ielts", "academic"], isPublic: true, totalCards: 5, enrollCount: 120 },
-      { createdBy: teachers[0]._id, title: "English Pronunciation – IPA", description: "Bảng phiên âm IPA đầy đủ với ví dụ", tags: ["pronunciation", "ipa"], isPublic: true, totalCards: 5, enrollCount: 85 },
-      { createdBy: teachers[1]._id, title: "TOEIC Part 5 – Grammar", description: "Ngữ pháp trọng tâm cho TOEIC Part 5", tags: ["toeic", "grammar"], isPublic: true, totalCards: 5, enrollCount: 200 },
-      { createdBy: teachers[1]._id, title: "Business English Essentials", description: "Từ vựng tiếng Anh thương mại cơ bản", tags: ["business", "office"], isPublic: true, totalCards: 5, enrollCount: 150 },
-      { createdBy: teachers[0]._id, title: "IT English – Developer Terms", description: "Thuật ngữ lập trình bằng tiếng Anh", tags: ["it", "developer"], isPublic: true, totalCards: 5, enrollCount: 60 },
-    ]);
-    console.log(`✅ Seeded ${sets.length} FlashcardSets`);
+    // ═══════════════ 3 & 4. FLASHCARD SETS & CARDS (DỮ LIỆU THAY THẾ TỪ FILE) ═══════════════
+    let seededSets = [];
+    let cardDocsToInsert = [];
 
-    // ═══════════════ 4. CARDS (5 cards / set) ═══════════════
-    const cardTemplates = [
-      // Set 0: IELTS Academic
-      [
-        { term: "ubiquitous", pronunciation: "/juːˈbɪk.wɪ.təs/", partOfSpeech: "adjective", definition: "present everywhere", definitionVi: "có mặt ở khắp nơi", exampleSentence: "Smartphones are ubiquitous in modern life.", collocations: ["ubiquitous presence", "become ubiquitous"], relatedWords: ["omnipresent", "universal"], note: "Thường dùng trong IELTS Writing Task 2" },
-        { term: "mitigate", pronunciation: "/ˈmɪt.ɪ.ɡeɪt/", partOfSpeech: "verb", definition: "to reduce the severity of", definitionVi: "giảm nhẹ", exampleSentence: "We need to mitigate the effects of climate change.", collocations: ["mitigate the effects", "mitigate risk"], relatedWords: ["alleviate", "reduce"], note: "Hay gặp trong chủ đề Environment" },
-        { term: "paradigm", pronunciation: "/ˈpær.ə.daɪm/", partOfSpeech: "noun", definition: "a typical example or model", definitionVi: "mô hình, khuôn mẫu", exampleSentence: "This discovery shifted the paradigm of modern physics.", collocations: ["paradigm shift", "new paradigm"], relatedWords: ["model", "pattern"], note: "Từ vựng trình độ C1" },
-        { term: "pragmatic", pronunciation: "/præɡˈmæt.ɪk/", partOfSpeech: "adjective", definition: "dealing with things practically", definitionVi: "thực dụng, thực tế", exampleSentence: "We need a pragmatic approach to this problem.", collocations: ["pragmatic approach", "pragmatic solution"], relatedWords: ["practical", "realistic"], note: "Dùng khen ngợi cách giải quyết vấn đề" },
-        { term: "resilient", pronunciation: "/rɪˈzɪl.i.ənt/", partOfSpeech: "adjective", definition: "able to recover quickly", definitionVi: "kiên cường, bền bỉ", exampleSentence: "Children are often more resilient than adults.", collocations: ["highly resilient", "resilient economy"], relatedWords: ["tough", "strong"], note: "Miêu tả tính cách con người hoặc nền kinh tế" },
-      ],
-      // Set 1: IPA
-      [
-        { term: "/iː/", definition: "long vowel ee", definitionVi: "nguyên âm dài /iː/", exampleSentence: "sheep, see, eat" },
-        { term: "/æ/", definition: "short vowel a", definitionVi: "nguyên âm ngắn /æ/", exampleSentence: "cat, hat, map" },
-        { term: "/θ/", definition: "voiceless th", definitionVi: "phụ âm th vô thanh", exampleSentence: "think, thank, three" },
-        { term: "/ð/", definition: "voiced th", definitionVi: "phụ âm th hữu thanh", exampleSentence: "this, that, the" },
-        { term: "/ʃ/", definition: "sh sound", definitionVi: "âm sh", exampleSentence: "she, ship, nation" },
-      ],
-      // Set 2: TOEIC Grammar
-      [
-        { term: "despite", partOfSpeech: "preposition", definition: "without being affected by", definitionVi: "mặc dù", exampleSentence: "Despite the rain, we went out." },
-        { term: "whereas", partOfSpeech: "conjunction", definition: "in contrast or comparison", definitionVi: "trong khi đó", exampleSentence: "He is tall, whereas his brother is short." },
-        { term: "moreover", partOfSpeech: "adverb", definition: "in addition, furthermore", definitionVi: "hơn nữa", exampleSentence: "The plan is simple. Moreover, it is effective." },
-        { term: "nevertheless", partOfSpeech: "adverb", definition: "in spite of that", definitionVi: "tuy nhiên", exampleSentence: "It was cold. Nevertheless, we went swimming." },
-        { term: "prior to", partOfSpeech: "preposition", definition: "before", definitionVi: "trước khi", exampleSentence: "Prior to the meeting, please review the report." },
-      ],
-      // Set 3: Business English
-      [
-        { term: "revenue", pronunciation: "/ˈrev.ən.juː/", partOfSpeech: "noun", definition: "income from business", definitionVi: "doanh thu", exampleSentence: "The company's revenue increased by 20%." },
-        { term: "deadline", pronunciation: "/ˈded.laɪn/", partOfSpeech: "noun", definition: "latest time to finish", definitionVi: "hạn chót", exampleSentence: "The deadline for the project is Friday." },
-        { term: "negotiate", pronunciation: "/nɪˈɡəʊ.ʃi.eɪt/", partOfSpeech: "verb", definition: "to discuss to reach agreement", definitionVi: "đàm phán", exampleSentence: "We need to negotiate a better deal." },
-        { term: "stakeholder", pronunciation: "/ˈsteɪkˌhəʊl.dər/", partOfSpeech: "noun", definition: "person with interest in business", definitionVi: "bên liên quan", exampleSentence: "All stakeholders must approve the plan." },
-        { term: "agenda", pronunciation: "/əˈdʒen.də/", partOfSpeech: "noun", definition: "list of items for meeting", definitionVi: "chương trình nghị sự", exampleSentence: "Let's review the agenda before the meeting." },
-      ],
-      // Set 4: IT English
-      [
-        { term: "repository", pronunciation: "/rɪˈpɒz.ɪ.tɔːr.i/", partOfSpeech: "noun", definition: "storage for source code", definitionVi: "kho lưu trữ mã nguồn", exampleSentence: "Push your code to the remote repository." },
-        { term: "deploy", pronunciation: "/dɪˈplɔɪ/", partOfSpeech: "verb", definition: "to release to production", definitionVi: "triển khai", exampleSentence: "We will deploy the new version tonight." },
-        { term: "debug", pronunciation: "/diːˈbʌɡ/", partOfSpeech: "verb", definition: "to find and fix errors", definitionVi: "gỡ lỗi", exampleSentence: "I spent hours debugging this function." },
-        { term: "refactor", pronunciation: "/riːˈfæk.tər/", partOfSpeech: "verb", definition: "to restructure existing code", definitionVi: "tái cấu trúc mã", exampleSentence: "We should refactor this module for better performance." },
-        { term: "API", pronunciation: "/ˌeɪ.piːˈaɪ/", partOfSpeech: "noun", definition: "Application Programming Interface", definitionVi: "Giao diện lập trình ứng dụng", exampleSentence: "This API returns JSON data." },
-      ],
-    ];
-    let allCardsData = [];
-    sets.forEach((set, si) => {
-      cardTemplates[si].forEach((card, ci) => {
-        allCardsData.push({ setId: set._id, ...card, orderIndex: ci });
+    for (let i = 0; i < allSets.length; i++) {
+      const setData = allSets[i];
+      const { cards: rawCards, ...setMeta } = setData;
+
+      // Phân chia giáo viên tạo bộ thẻ xen kẽ tương tự logic cũ
+      const creatorId = i % 2 === 0 ? teachers[0]._id : teachers[1]._id;
+
+      // Tạo FlashcardSet Document
+      const newSet = await FlashcardSet.create({
+        ...setMeta,
+        createdBy: creatorId,
+        totalCards: rawCards.length,
+        enrollCount: Math.floor(Math.random() * 150) + 50 // Giả lập lượt tham gia ngẫu nhiên
       });
-    });
-    const cards = await Card.insertMany(allCardsData);
-    console.log(`✅ Seeded ${cards.length} Cards`);
+
+      seededSets.push(newSet);
+
+      // Chuẩn bị danh sách Card cho bộ thẻ này
+      rawCards.forEach((card, index) => {
+        cardDocsToInsert.push({
+          setId: newSet._id,
+          ...card,
+          orderIndex: index
+        });
+      });
+    }
+
+    const cards = await Card.insertMany(cardDocsToInsert);
+    console.log(`✅ Seeded ${seededSets.length} FlashcardSets và ${cards.length} Cards từ file dữ liệu mẫu.`);
 
     // ═══════════════ 5. LESSONS (3 bài/khóa) ═══════════════
     let lessonsData = [];
@@ -304,7 +279,8 @@ const seedAll = async () => {
           description: `Nội dung bài ${i + 1} của khóa "${course.title}"`,
           orderIndex: i,
           type: i === 0 ? "video" : i === 1 ? "flashcard" : "quiz",
-          flashcardSetId: i === 1 ? sets[ci % sets.length]._id : null,
+          // Liên kết khóa học với vòng lặp tuần hoàn các bộ thẻ vừa tạo (tối đa index của seededSets là 4)
+          flashcardSetId: i === 1 ? seededSets[ci % seededSets.length]._id : null,
           videoDuration: i === 0 ? 1800 : 0,
           isFree: i === 0,
         });
