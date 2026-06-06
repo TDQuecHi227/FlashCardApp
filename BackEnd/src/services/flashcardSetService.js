@@ -26,7 +26,14 @@ const getFlashcardSets = async (queryFilters = {}, userId, userRole) => {
   let query = {};
 
   // 1. Phân quyền hiển thị (isPublic)
-  if (userRole === "admin" || userRole === "manager") {
+  if (queryFilters.mine === "true" && userId) {
+    // Chỉ lấy bộ thẻ do chính user đó tạo (kể cả private)
+    query.createdBy = userId;
+  } else if (queryFilters.createdBy) {
+    // Xem bộ thẻ public của một user cụ thể (theo userId)
+    query.createdBy = queryFilters.createdBy;
+    query.isPublic = true;
+  } else if (userRole === "admin" || userRole === "manager") {
     // Truy vấn tất cả bộ thẻ
     query = {};
   } else if (userId) {
@@ -65,6 +72,7 @@ const getFlashcardSets = async (queryFilters = {}, userId, userRole) => {
       };
     }
   }
+
 
   const [sets, totalSets] = await Promise.all([
     FlashcardSet.find(query)
