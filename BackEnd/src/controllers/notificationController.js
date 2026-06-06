@@ -1,5 +1,6 @@
 const notificationService = require("../services/notificationService");
 const UserNotificationToken = require("../models/UserNotificationToken");
+const Card = require("../models/Card");
 const admin = require("../config/firebase");
 const httpStatus = require("http-status").status || require("http-status");
 
@@ -23,34 +24,52 @@ const saveFcmToken = async (req, res) => {
 };
 
 /**
- * Send a test notification to a specific user
+ * Send a test notification to all users who have a UserNotificationToken in the system
  */
 const sendTestNotification = async (req, res) => {
   try {
-    const { userId } = req.params;
+    // 1. Lấy tất cả FCM token trong hệ thống
+    const tokenRecords = await UserNotificationToken.find({});
+    const fcmTokens = tokenRecords.map(record => record.fcmToken).filter(token => !!token);
 
-    const tokenRecord = await UserNotificationToken.findOne({ userId });
-
-    if (!tokenRecord) {
+    if (fcmTokens.length === 0) {
       return res.status(httpStatus.NOT_FOUND).json({
-        message: "Không tìm thấy Token cho người dùng này.",
+        message: "Không tìm thấy FCM Token nào trong hệ thống.",
       });
     }
 
+    // 2. Lấy một từ ngẫu nhiên từ database
+    const randomCards = await Card.aggregate([{ $sample: { size: 1 } }]);
+    
+    if (randomCards.length === 0) {
+      return res.status(httpStatus.NOT_FOUND).json({
+        message: "Không tìm thấy card nào trong hệ thống để gửi.",
+      });
+    }
+
+    const randomCard = randomCards[0];
+
+    // 3. Chuẩn bị thông báo
     const message = {
-      token: tokenRecord.fcmToken,
+      tokens: fcmTokens,
       data: {
-        word: "Persistent",
-        ipa: "/pəˈsɪs.tənt/",
-        meaning: "Kiên trì",
+        word: randomCard.term,
+        ipa: randomCard.pronunciation || "",
+        meaning: randomCard.definitionVi || randomCard.definition,
       },
     };
 
-    await admin.messaging().send(message);
+    // 4. Gửi thông báo đến tất cả các token (Multicast)
+    const response = await admin.messaging().sendEachForMulticast(message);
 
     return res.status(httpStatus.OK).json({
       success: true,
-      message: "Thông báo test đã được gửi thành công.",
+      message: `Đã gửi thông báo thành công tới ${response.successCount} thiết bị. Thất bại: ${response.failureCount}`,
+      data: {
+        word: randomCard.term,
+        ipa: randomCard.pronunciation,
+        meaning: randomCard.definitionVi || randomCard.definition,
+      }
     });
   } catch (error) {
     console.error("Send Test Notification Error:", error);
