@@ -95,6 +95,13 @@ exports.saveSessionAnswer = async (userId, sessionId, answerData) => {
   if (isFirstLearned) {
     cardProgress.firstLearnedAt = Date.now();
     session.newCardsLearned += 1;
+    
+    // Cập nhật ngay lập tức giới hạn từ mới trong ngày để tránh mất khi thoát giữa chừng
+    const progress = await UserStudyProgress.findById(session.progressId);
+    if (progress) {
+      progress.newWordsToday += 1;
+      await progress.save();
+    }
   }
 
   // Áp dụng thuật toán Spaced Repetition (SM-2 chuẩn)
@@ -148,7 +155,7 @@ exports.saveSessionAnswer = async (userId, sessionId, answerData) => {
     } else {
       consecutiveCorrect = 0;
       interval = 1;
-      cardProgress.status = 'learning';
+      cardProgress.status = 'review';
     }
   }
 
@@ -194,12 +201,11 @@ exports.completeStudySession = async (userId, sessionId) => {
   // Cập nhật UserStudyProgress
   const progress = await UserStudyProgress.findById(session.progressId);
   if (progress) {
-    const totalLearned = await CardProgress.countDocuments({ progressId: progress._id, status: { $ne: 'new' } });
+    const totalLearned = await CardProgress.countDocuments({ progressId: progress._id, status: { $in: ['review', 'memorized'] } });
     const totalMemorized = await CardProgress.countDocuments({ progressId: progress._id, status: 'memorized' });
     
     progress.totalLearned = totalLearned;
     progress.totalMemorized = totalMemorized;
-    progress.newWordsToday += session.newCardsLearned;
     progress.lastStudiedAt = Date.now();
     await progress.save();
   }
@@ -297,6 +303,9 @@ exports.getDailyPlan = async (userId, setId) => {
   // Lấy danh sách các thẻ trong Set chưa có trong CardProgress của User
   const allCardProgresses = await CardProgress.find({ userId, progressId: progress._id });
   const learnedCardIds = allCardProgresses.map(cp => String(cp.cardId));
+  const totalReviewing = allCardProgresses.filter(cp => cp.status === 'review').length;
+  const totalLearned = allCardProgresses.filter(cp => cp.status === 'review' || cp.status === 'memorized').length;
+  const totalMemorized = allCardProgresses.filter(cp => cp.status === 'memorized').length;
 
   const limitNew = Math.max(0, progress.dailyNewWordLimit - progress.newWordsToday);
   
@@ -311,8 +320,9 @@ exports.getDailyPlan = async (userId, setId) => {
 
   return {
     progress: {
-      totalLearned: progress.totalLearned,
-      totalMemorized: progress.totalMemorized,
+      totalLearned: totalLearned,
+      totalMemorized: totalMemorized,
+      totalReviewing: totalReviewing,
       newWordsToday: progress.newWordsToday,
       dailyNewWordLimit: progress.dailyNewWordLimit
     },
@@ -337,4 +347,62 @@ exports.getAllReviewCards = async (userId) => {
     .filter(c => c !== null); // Loại bỏ card bị xóa
 
   return reviewCards;
+};
+
+exports.getCardsStudiedToday = async (userId, setId) => {
+  const progress = await UserStudyProgress.findOne({ userId, setId });
+  if (!progress) {
+    return [];
+  }
+
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+
+  const cardProgresses = await CardProgress.find({
+    userId,
+    progressId: progress._id,
+    lastReviewedAt: { $gte: todayStart },
+    status: 'review'
+  }).populate("cardId").lean();
+
+  return cardProgresses
+    .map(cp => cp.cardId)
+    .filter(c => c !== null);
+};
+
+exports.getLearningCards = async (userId, setId) => {
+  const progress = await UserStudyProgress.findOne({ userId, setId });
+  
+  // Lấy các thẻ đang ở trạng thái 'learning' nhưng CHƯA ĐƯỢC HỌC TRONG HÔM NAY
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  
+  let learningCards = [];
+  let learnedCardIds = [];
+  
+  if (progress) {
+    const learningProgresses = await CardProgress.find({
+      userId,
+      progressId: progress._id,
+      status: 'learning',
+      $or: [
+        { lastReviewedAt: { $lt: todayStart } },
+        { lastReviewedAt: null }
+      ]
+    }).populate("cardId").lean();
+    
+    learningCards = learningProgresses.map(cp => cp.cardId).filter(c => c !== null);
+    
+    const allProgresses = await CardProgress.find({ userId, progressId: progress._id }, { cardId: 1 }).lean();
+    learnedCardIds = allProgresses.map(cp => String(cp.cardId));
+  }
+  
+  // Các thẻ mới (chưa có progress)
+  const newCards = await Card.find({
+    setId,
+    isActive: true,
+    _id: { $nin: learnedCardIds }
+  }).lean();
+  
+  return [...learningCards, ...newCards];
 };

@@ -142,14 +142,14 @@ const cardCreateSchema = Joi.object({
     "string.empty": "Mặt trước của thẻ không được để trống",
     "any.required": "Mặt trước của thẻ không được để trống",
   }),
-  definition: Joi.string().required().trim().messages({
-    "string.empty": "Mặt sau của thẻ không được để trống",
-    "any.required": "Mặt sau của thẻ không được để trống",
+  definitionVi: Joi.string().required().trim().messages({
+    "string.empty": "Nghĩa tiếng Việt không được để trống",
+    "any.required": "Nghĩa tiếng Việt không được để trống",
   }),
   pronunciation: Joi.string().optional().allow(""),
   partOfSpeech: Joi.string().optional().allow(""),
-  definitionVi: Joi.string().optional().allow(""),
   exampleSentence: Joi.string().optional().allow(""),
+  exampleSentenceVi: Joi.string().optional().allow(""),
   collocations: Joi.array().items(Joi.string()).optional(),
   relatedWords: Joi.array().items(Joi.string()).optional(),
   note: Joi.string().optional().allow(""),
@@ -161,11 +161,11 @@ const cardCreateSchema = Joi.object({
 
 const cardUpdateSchema = Joi.object({
   term: Joi.string().optional().trim(),
-  definition: Joi.string().optional().trim(),
   pronunciation: Joi.string().optional().allow(""),
   partOfSpeech: Joi.string().optional().allow(""),
-  definitionVi: Joi.string().optional().allow(""),
+  definitionVi: Joi.string().optional().trim(),
   exampleSentence: Joi.string().optional().allow(""),
+  exampleSentenceVi: Joi.string().optional().allow(""),
   collocations: Joi.array().items(Joi.string()).optional(),
   relatedWords: Joi.array().items(Joi.string()).optional(),
   note: Joi.string().optional().allow(""),

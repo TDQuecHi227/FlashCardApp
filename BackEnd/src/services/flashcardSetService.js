@@ -181,17 +181,19 @@ const importFlashcards = async (setId, filePath, userId, userRole) => {
       .on("data", (data) => {
         // Tự động nhận diện các cột phổ biến
         const term = data.term || data.Word || data.word;
-        const definition = data.definition || data.Meaning || data.meaning;
+        const definitionVi = data.definitionVi || data.definition || data.Meaning || data.meaning || data.meaningVi;
 
-        if (term && definition) {
+        if (term && definitionVi) {
           results.push({
             setId: set._id,
             term: term.trim(),
-            definition: definition.trim(),
+            definitionVi: definitionVi.trim(),
             pronunciation: data.pronunciation || "",
             partOfSpeech: data.partOfSpeech || "",
-            definitionVi: data.definitionVi || "",
             exampleSentence: data.exampleSentence || "",
+            exampleSentenceVi: data.exampleSentenceVi || "",
+            collocations: data.collocations ? data.collocations.split(",").map(c => c.trim()) : [],
+            relatedWords: data.relatedWords ? data.relatedWords.split(",").map(w => w.trim()) : [],
             note: data.note || "",
             isActive: true,
           });
@@ -222,11 +224,13 @@ const exportFlashcards = async (setId, userId, userRole) => {
   const cards = await Card.find({ setId });
   const fields = [
     "term",
-    "definition",
     "pronunciation",
     "partOfSpeech",
     "definitionVi",
     "exampleSentence",
+    "exampleSentenceVi",
+    "collocations",
+    "relatedWords",
     "note",
   ];
   const opts = { fields };
