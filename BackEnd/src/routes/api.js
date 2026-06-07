@@ -120,7 +120,7 @@ const initAPI = (app) => {
 
   // Api Notification
   router.post("/fcm-token", notificationController.saveFcmToken);
-  router.get("/test-fcm/:userId", notificationController.sendTestNotification);
+  router.get("/test-fcm", notificationController.sendTestNotification);
   // End Api Notification
   
   return app.use("/api/v1", router);
