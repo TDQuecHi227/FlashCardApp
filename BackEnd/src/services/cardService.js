@@ -22,7 +22,12 @@ const createCard = async (setId, cardData, userId, userRole) => {
     setId,
   });
 
-  return await card.save();
+  await card.save();
+
+  // Cập nhật cache totalCards trong FlashcardSet
+  await FlashcardSet.findByIdAndUpdate(setId, { $inc: { totalCards: 1 } });
+
+  return card;
 };
 
 /**
@@ -137,6 +142,10 @@ const deleteCard = async (cardId, userId, userRole) => {
   }
 
   await Card.deleteOne({ _id: cardId });
+
+  // Giảm cache totalCards trong FlashcardSet
+  await FlashcardSet.findByIdAndUpdate(card.setId, { $inc: { totalCards: -1 } });
+
   return { success: true };
 };
 

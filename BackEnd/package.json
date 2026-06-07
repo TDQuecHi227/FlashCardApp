@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node test-runner.js",
     "start": "node --exec babel-node ./src/main.js",
-    "dev": "nodemon --exec babel-node ./src/main.js"
+    "dev": "nodemon --exec babel-node ./src/main.js",
+    "seed": "babel-node src/seeders/dataSeeder.js"
   },
   "keywords": [],
   "author": "",

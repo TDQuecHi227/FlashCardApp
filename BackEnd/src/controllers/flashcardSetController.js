@@ -46,6 +46,7 @@ const getAllFlashCardSets = async (req, res) => {
             search: req.query.search || "",
             tag: req.query.tag || "",
             createdBy: req.query.createdBy || "",
+            mine: req.query.mine || "",
         };
 
         const result = await flashcardSetService.getFlashcardSets(

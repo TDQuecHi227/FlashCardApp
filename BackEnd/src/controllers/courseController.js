@@ -42,7 +42,87 @@ const getCourseDetail = async (req, res) => {
         });
     }
 };
+
+const createCourse = async (req, res) => {
+    try {
+        const teacherId = req.user.id;
+        const newCourse = await courseService.createCourse(req.body, teacherId);
+        return res.status(httpStatus.CREATED).json(newCourse);
+    } catch (error) {
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+            message: "Lỗi khi tạo khóa học.",
+            error: error.message,
+        });
+    }
+};
+
+const submitCourse = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+        const course = await courseService.submitCourseForApproval(id, userId);
+        return res.status(httpStatus.OK).json({
+            message: "Gửi yêu cầu phê duyệt thành công. Khóa học đang chờ admin xét duyệt.",
+            course,
+        });
+    } catch (error) {
+        if (error.message === "COURSE_NOT_FOUND") {
+            return res.status(httpStatus.NOT_FOUND).json({ message: "Không tìm thấy khóa học." });
+        }
+        if (error.message === "FORBIDDEN") {
+            return res.status(httpStatus.FORBIDDEN).json({ message: "Bạn không có quyền gửi duyệt khóa học này." });
+        }
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+            message: "Lỗi khi gửi yêu cầu phê duyệt.",
+            error: error.message,
+        });
+    }
+};
+
+const getPendingCourses = async (req, res) => {
+    try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const result = await courseService.getPendingCourses(page, limit);
+        return res.status(httpStatus.OK).json(result);
+    } catch (error) {
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+            message: "Lỗi khi lấy danh sách khóa học chờ duyệt.",
+            error: error.message,
+        });
+    }
+};
+
+const moderateCourse = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status, reviewNote } = req.body;
+        const course = await courseService.moderateCourse(id, { status, reviewNote });
+
+        const message = status === "published"
+            ? "Khóa học đã được phê duyệt và đăng bán thành công."
+            : "Khóa học đã bị từ chối. Giáo viên sẽ nhận được phản hồi để chỉnh sửa.";
+
+        return res.status(httpStatus.OK).json({ message, course });
+    } catch (error) {
+        if (error.message === "COURSE_NOT_FOUND") {
+            return res.status(httpStatus.NOT_FOUND).json({ message: "Không tìm thấy khóa học." });
+        }
+        if (error.message === "COURSE_NOT_PENDING") {
+            return res.status(httpStatus.BAD_REQUEST).json({ message: "Chỉ có thể phê duyệt khóa học đang ở trạng thái 'pending'." });
+        }
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+            message: "Lỗi khi phê duyệt khóa học.",
+            error: error.message,
+        });
+    }
+};
+
 module.exports = {
     getAllCourses,
-    getCourseDetail
+    getCourseDetail,
+    createCourse,
+    submitCourse,
+    getPendingCourses,
+    moderateCourse,
 }
