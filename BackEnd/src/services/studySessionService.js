@@ -222,7 +222,13 @@ exports.completeStudySession = async (userId, sessionId) => {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  streak.totalCardsAllTime += session.cardsStudied;
+  streak.totalCardsAllTime = progress.totalLearned;
+
+  // Tính chính xác số lượng thẻ (unique cards) đã học/ôn trong ngày hôm nay
+  const uniqueCardsToday = await CardProgress.countDocuments({
+    userId,
+    lastReviewedAt: { $gte: today }
+  });
 
   // Cập nhật studyHistory
   const historyIndex = streak.studyHistory.findIndex(h => {
@@ -232,13 +238,13 @@ exports.completeStudySession = async (userId, sessionId) => {
   });
 
   if (historyIndex >= 0) {
-    streak.studyHistory[historyIndex].cardsStudied += session.cardsStudied;
+    streak.studyHistory[historyIndex].cardsStudied = uniqueCardsToday;
     streak.studyHistory[historyIndex].correctAnswers += session.correctAnswers;
     streak.studyHistory[historyIndex].setsStudied += 1;
   } else {
     streak.studyHistory.unshift({ 
       date: today, 
-      cardsStudied: session.cardsStudied, 
+      cardsStudied: uniqueCardsToday, 
       correctAnswers: session.correctAnswers,
       setsStudied: 1 
     });
