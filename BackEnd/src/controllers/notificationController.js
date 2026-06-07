@@ -28,9 +28,9 @@ const saveFcmToken = async (req, res) => {
  */
 const sendTestNotification = async (req, res) => {
   try {
-    // 1. Lấy tất cả FCM token trong hệ thống
+    // 1. Lấy tất cả FCM token trong hệ thống (lọc trùng lặp)
     const tokenRecords = await UserNotificationToken.find({});
-    const fcmTokens = tokenRecords.map(record => record.fcmToken).filter(token => !!token);
+    const fcmTokens = [...new Set(tokenRecords.map(record => record.fcmToken).filter(token => !!token))];
 
     if (fcmTokens.length === 0) {
       return res.status(httpStatus.NOT_FOUND).json({

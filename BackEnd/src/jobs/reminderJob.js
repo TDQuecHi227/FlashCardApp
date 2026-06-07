@@ -52,9 +52,10 @@ const startReminderJob = () => {
       }
 
       // Gửi Push Notification (FCM) nếu có thiết bị
-      if (fcmTokensToNotify.length > 0) {
+      const uniqueFcmTokens = [...new Set(fcmTokensToNotify)];
+      if (uniqueFcmTokens.length > 0) {
         const message = {
-          tokens: fcmTokensToNotify,
+          tokens: uniqueFcmTokens,
           notification: {
             title: "Nhắc nhở học tập",
             body: "Đến giờ ôn bài rồi! Bạn có một số từ vựng cần ôn tập hôm nay.",
