@@ -2,6 +2,8 @@ const cron = require("node-cron");
 const CardProgress = require("../models/CardProgress");
 const User = require("../models/User");
 const emailService = require("../services/emailService");
+const UserNotificationToken = require("../models/UserNotificationToken");
+const admin = require("../config/firebase");
 
 const startReminderJob = () => {
   // Chạy vào 8h00 sáng mỗi ngày
@@ -28,6 +30,7 @@ const startReminderJob = () => {
       ]);
 
       let sentCount = 0;
+      let fcmTokensToNotify = [];
       for (const item of usersToRemind) {
         if (item.count > 0) {
           const user = await User.findById(item._id);
@@ -39,10 +42,33 @@ const startReminderJob = () => {
             );
             sentCount++;
           }
+
+          // Lấy FCM token của user để gửi Push Notification
+          const tokenDoc = await UserNotificationToken.findOne({ userId: item._id });
+          if (tokenDoc && tokenDoc.fcmToken) {
+            fcmTokensToNotify.push(tokenDoc.fcmToken);
+          }
+        }
+      }
+
+      // Gửi Push Notification (FCM) nếu có thiết bị
+      if (fcmTokensToNotify.length > 0) {
+        const message = {
+          tokens: fcmTokensToNotify,
+          notification: {
+            title: "Nhắc nhở học tập",
+            body: "Đến giờ ôn bài rồi! Bạn có một số từ vựng cần ôn tập hôm nay.",
+          },
+        };
+        try {
+          const response = await admin.messaging().sendEachForMulticast(message);
+          console.log(`FCM reminder sent. Success: ${response.successCount}, Failure: ${response.failureCount}`);
+        } catch (fcmError) {
+          console.error("FCM Send Error:", fcmError);
         }
       }
       
-      console.log(`Reminder job finished. Sent to ${sentCount} users.`);
+      console.log(`Reminder job finished. Emails sent to ${sentCount} users.`);
     } catch (error) {
       console.error("Error in reminder job:", error);
     }

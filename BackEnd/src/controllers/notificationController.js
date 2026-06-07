@@ -38,38 +38,22 @@ const sendTestNotification = async (req, res) => {
       });
     }
 
-    // 2. Lấy một từ ngẫu nhiên từ database
-    const randomCards = await Card.aggregate([{ $sample: { size: 1 } }]);
-    
-    if (randomCards.length === 0) {
-      return res.status(httpStatus.NOT_FOUND).json({
-        message: "Không tìm thấy card nào trong hệ thống để gửi.",
-      });
-    }
-
-    const randomCard = randomCards[0];
-
-    // 3. Chuẩn bị thông báo
+    // 2. Chuẩn bị thông báo nhắc nhở học tập
     const message = {
       tokens: fcmTokens,
-      data: {
-        word: randomCard.term,
-        ipa: randomCard.pronunciation || "",
-        meaning: randomCard.definitionVi || randomCard.definition,
+      notification: {
+        title: "Nhắc nhở học tập",
+        body: "Đến giờ ôn bài rồi! Bạn có một số từ vựng cần ôn tập hôm nay.",
       },
     };
 
-    // 4. Gửi thông báo đến tất cả các token (Multicast)
+    // 3. Gửi thông báo đến tất cả các token (Multicast)
     const response = await admin.messaging().sendEachForMulticast(message);
 
     return res.status(httpStatus.OK).json({
       success: true,
-      message: `Đã gửi thông báo thành công tới ${response.successCount} thiết bị. Thất bại: ${response.failureCount}`,
-      data: {
-        word: randomCard.term,
-        ipa: randomCard.pronunciation,
-        meaning: randomCard.definitionVi || randomCard.definition,
-      }
+      message: `Đã gửi thông báo nhắc học thành công tới ${response.successCount} thiết bị. Thất bại: ${response.failureCount}`,
+      data: message.notification
     });
   } catch (error) {
     console.error("Send Test Notification Error:", error);
