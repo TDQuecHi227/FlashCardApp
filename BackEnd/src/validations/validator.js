@@ -354,14 +354,11 @@ const validateCardCreate = validate(cardCreateSchema);
 const validateCardUpdate = validate(cardUpdateSchema);
 const validateStudySessionStart = validate(studySessionStartSchema);
 const validateSessionAnswerCreate = validate(sessionAnswerCreateSchema);
-<<<<<<< HEAD
 const validateCourseCreate = validate(courseCreateSchema);
 const validateLessonCreate = validate(lessonCreateSchema);
 const validateLessonUpdate = validate(lessonUpdateSchema);
 const validateCourseModeration = validate(courseModerationSchema);
-=======
 const validateFcmToken = validate(fcmTokenSchema);
->>>>>>> origin/develop
 
 module.exports = {
   validateLogin,
@@ -377,12 +374,9 @@ module.exports = {
   validateCardUpdate,
   validateStudySessionStart,
   validateSessionAnswerCreate,
-<<<<<<< HEAD
   validateCourseCreate,
   validateLessonCreate,
   validateLessonUpdate,
   validateCourseModeration,
-=======
   validateFcmToken,
->>>>>>> origin/develop
 };
