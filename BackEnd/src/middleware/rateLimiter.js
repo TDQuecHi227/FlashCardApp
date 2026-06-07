@@ -14,7 +14,7 @@ const loginLimiter = rateLimit({
 // Giới hạn request gửi OTP (tránh spam email)
 const forgotPasswordLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 20,
   handler: (req, res) => {
     res.status(httpStatus.TOO_MANY_REQUESTS).json({
       message: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau 15 phút.",
@@ -23,11 +23,12 @@ const forgotPasswordLimiter = rateLimit({
 });
 
 const registerLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 5,
+  windowMs: 5 * 60 * 1000, // 5 minutes
+  max: 20,
   handler: (req, res) => {
     res.status(httpStatus.TOO_MANY_REQUESTS).json({
-      message: "Quá nhiều yêu cầu đăng ký. Vui lòng thử lại sau 1 giờ.",
+      message:
+        "Quá nhiều yêu cầu đăng ký trong 5 phút. Vui lòng thử lại sau ít phút.",
     });
   },
 });
@@ -48,4 +49,3 @@ module.exports = {
   registerLimiter,
   otpLimiter,
 };
-

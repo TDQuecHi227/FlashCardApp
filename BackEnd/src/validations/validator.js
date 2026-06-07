@@ -2,9 +2,14 @@ const httpStatus = require("http-status").status || require("http-status");
 const Joi = require("joi");
 
 const validate = (schema) => (req, res, next) => {
-  const { error } = schema.validate(req.body, { abortEarly: false, allowUnknown: true });
+  const { error } = schema.validate(req.body, {
+    abortEarly: false,
+    allowUnknown: true,
+  });
   if (error) {
-    const errorMessage = error.details.map((detail) => detail.message).join(", ");
+    const errorMessage = error.details
+      .map((detail) => detail.message)
+      .join(", ");
     return res.status(httpStatus.BAD_REQUEST).json({ message: errorMessage });
   }
   next();
@@ -26,11 +31,15 @@ const profileUpdateSchema = Joi.object({
   avatarUrl: Joi.string().uri().optional(),
   bio: Joi.string().optional(),
   phoneNumber: Joi.string().optional(),
-  learningGoal: Joi.string().valid("IELTS", "TOEIC", "Giao tiếp", "Công việc", "Học tập", "Khác", "").optional(),
+  learningGoal: Joi.string()
+    .valid("IELTS", "TOEIC", "Giao tiếp", "Công việc", "Học tập", "Khác", "")
+    .optional(),
   level: Joi.string().valid("A1", "A2", "B1", "B2", "C1", "C2", "").optional(),
-}).min(1).messages({
-  "object.min": "Vui lòng cung cấp ít nhất một trường profile hợp lệ.",
-});
+})
+  .min(1)
+  .messages({
+    "object.min": "Vui lòng cung cấp ít nhất một trường profile hợp lệ.",
+  });
 
 const forgotPasswordSchema = Joi.object({
   email: Joi.string().email().required().messages({
@@ -40,19 +49,30 @@ const forgotPasswordSchema = Joi.object({
   }),
 });
 
+const otpFieldSchema = Joi.string()
+  .trim()
+  .length(6)
+  .pattern(/^\d{6}$/)
+  .messages({
+    "string.length": "OTP phải là 6 chữ số.",
+    "string.pattern.base": "OTP phải là 6 chữ số.",
+    "string.empty": "OTP phải là 6 chữ số.",
+    "any.required": "OTP phải là 6 chữ số.",
+  });
+
 const verifyOtpSchema = Joi.object({
   email: Joi.string().email().required().messages({
     "string.email": "Email không hợp lệ.",
     "string.empty": "Email không hợp lệ.",
     "any.required": "Email không hợp lệ.",
   }),
-  otp: Joi.string().length(6).pattern(/^\d{6}$/).required().messages({
-    "string.length": "OTP phải là 6 chữ số.",
-    "string.pattern.base": "OTP phải là 6 chữ số.",
-    "string.empty": "OTP phải là 6 chữ số.",
-    "any.required": "OTP phải là 6 chữ số.",
-  }),
-});
+  otp: otpFieldSchema.optional(),
+  otpCode: otpFieldSchema.optional(),
+})
+  .or("otp", "otpCode")
+  .messages({
+    "object.missing": "OTP phải là 6 chữ số.",
+  });
 
 const resetPasswordSchema = Joi.object({
   resetToken: Joi.string().required().messages({
@@ -88,13 +108,13 @@ const otpSchema = Joi.object({
     "string.empty": "Email và mã OTP không được để trống.",
     "any.required": "Email và mã OTP không được để trống.",
   }),
-  otpCode: Joi.string().length(6).pattern(/^\d{6}$/).required().messages({
-    "string.empty": "Email và mã OTP không được để trống.",
-    "any.required": "Email và mã OTP không được để trống.",
-    "string.length": "Mã OTP phải có 6 chữ số.",
-    "string.pattern.base": "Mã OTP phải có 6 chữ số.",
-  }),
-});
+  otp: otpFieldSchema.optional(),
+  otpCode: otpFieldSchema.optional(),
+})
+  .or("otp", "otpCode")
+  .messages({
+    "object.missing": "Mã OTP phải có 6 chữ số.",
+  });
 // Validate FlashCardSet
 const flashcardSetCreateSchema = Joi.object({
   title: Joi.string().required().trim().messages({
@@ -122,14 +142,14 @@ const cardCreateSchema = Joi.object({
     "string.empty": "Mặt trước của thẻ không được để trống",
     "any.required": "Mặt trước của thẻ không được để trống",
   }),
-  definition: Joi.string().required().trim().messages({
-    "string.empty": "Mặt sau của thẻ không được để trống",
-    "any.required": "Mặt sau của thẻ không được để trống",
+  definitionVi: Joi.string().required().trim().messages({
+    "string.empty": "Nghĩa tiếng Việt không được để trống",
+    "any.required": "Nghĩa tiếng Việt không được để trống",
   }),
   pronunciation: Joi.string().optional().allow(""),
   partOfSpeech: Joi.string().optional().allow(""),
-  definitionVi: Joi.string().optional().allow(""),
   exampleSentence: Joi.string().optional().allow(""),
+  exampleSentenceVi: Joi.string().optional().allow(""),
   collocations: Joi.array().items(Joi.string()).optional(),
   relatedWords: Joi.array().items(Joi.string()).optional(),
   note: Joi.string().optional().allow(""),
@@ -141,11 +161,11 @@ const cardCreateSchema = Joi.object({
 
 const cardUpdateSchema = Joi.object({
   term: Joi.string().optional().trim(),
-  definition: Joi.string().optional().trim(),
   pronunciation: Joi.string().optional().allow(""),
   partOfSpeech: Joi.string().optional().allow(""),
-  definitionVi: Joi.string().optional().allow(""),
+  definitionVi: Joi.string().optional().trim(),
   exampleSentence: Joi.string().optional().allow(""),
+  exampleSentenceVi: Joi.string().optional().allow(""),
   collocations: Joi.array().items(Joi.string()).optional(),
   relatedWords: Joi.array().items(Joi.string()).optional(),
   note: Joi.string().optional().allow(""),
@@ -266,26 +286,59 @@ const courseModerationSchema = Joi.object({
 
 // Validate StudySession
 const studySessionStartSchema = Joi.object({
-  setId: Joi.string().regex(/^[0-9a-fA-F]{24}$/).required().messages({
-    "string.pattern.base": "Set ID không hợp lệ.",
-    "string.empty": "Set ID không được để trống.",
-    "any.required": "Set ID không được để trống.",
-  }),
-  sessionType: Joi.string().valid("flashcard", "quiz", "listen_fill", "listen_choose", "mixed").default("flashcard").optional()
+  setId: Joi.string()
+    .regex(/^[0-9a-fA-F]{24}$/)
+    .required()
+    .messages({
+      "string.pattern.base": "Set ID không hợp lệ.",
+      "string.empty": "Set ID không được để trống.",
+      "any.required": "Set ID không được để trống.",
+    }),
+  sessionType: Joi.string()
+    .valid("flashcard", "quiz", "listen_fill", "listen_choose", "mixed")
+    .default("flashcard")
+    .optional(),
 });
 
 const sessionAnswerCreateSchema = Joi.object({
-  cardId: Joi.string().regex(/^[0-9a-fA-F]{24}$/).required().messages({
-    "string.pattern.base": "Card ID không hợp lệ.",
-    "string.empty": "Card ID không được để trống.",
-    "any.required": "Card ID không được để trống.",
-  }),
-  questionType: Joi.string().valid("flashcard", "multiple_choice", "listen_fill", "listen_choose", "type_answer").required(),
+  cardId: Joi.string()
+    .regex(/^[0-9a-fA-F]{24}$/)
+    .required()
+    .messages({
+      "string.pattern.base": "Card ID không hợp lệ.",
+      "string.empty": "Card ID không được để trống.",
+      "any.required": "Card ID không được để trống.",
+    }),
+  questionType: Joi.string()
+    .valid(
+      "flashcard",
+      "multiple_choice",
+      "listen_fill",
+      "listen_choose",
+      "type_answer",
+    )
+    .required(),
   userAnswer: Joi.string().allow("").optional(),
   isCorrect: Joi.boolean().optional(),
   skipped: Joi.boolean().optional(),
-  difficulty: Joi.string().valid("again", "hard", "good", "easy").allow(null).optional(),
-  timeSpentMs: Joi.number().optional()
+  difficulty: Joi.string()
+    .valid("again", "hard", "good", "easy")
+    .allow(null)
+    .optional(),
+  timeSpentMs: Joi.number().optional(),
+});
+
+const fcmTokenSchema = Joi.object({
+  userId: Joi.string()
+    .regex(/^[0-9a-fA-F]{24}$/)
+    .required()
+    .messages({
+      "string.pattern.base": "User ID không hợp lệ.",
+      "any.required": "User ID là bắt buộc.",
+    }),
+  token: Joi.string().required().messages({
+    "any.required": "Token là bắt buộc.",
+  }),
 });
 
 const validateLogin = validate(loginSchema);
@@ -301,10 +354,14 @@ const validateCardCreate = validate(cardCreateSchema);
 const validateCardUpdate = validate(cardUpdateSchema);
 const validateStudySessionStart = validate(studySessionStartSchema);
 const validateSessionAnswerCreate = validate(sessionAnswerCreateSchema);
+<<<<<<< HEAD
 const validateCourseCreate = validate(courseCreateSchema);
 const validateLessonCreate = validate(lessonCreateSchema);
 const validateLessonUpdate = validate(lessonUpdateSchema);
 const validateCourseModeration = validate(courseModerationSchema);
+=======
+const validateFcmToken = validate(fcmTokenSchema);
+>>>>>>> origin/develop
 
 module.exports = {
   validateLogin,
@@ -320,9 +377,12 @@ module.exports = {
   validateCardUpdate,
   validateStudySessionStart,
   validateSessionAnswerCreate,
+<<<<<<< HEAD
   validateCourseCreate,
   validateLessonCreate,
   validateLessonUpdate,
   validateCourseModeration,
+=======
+  validateFcmToken,
+>>>>>>> origin/develop
 };
-

@@ -27,21 +27,21 @@ const cardSchema = new mongoose.Schema(
       default: "",
     },
 
-    // Mặt sau: định nghĩa
-    definition: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    // Nghĩa tiếng Việt (nếu có)
+    // Nghĩa tiếng Việt
     definitionVi: {
       type: String,
-      default: "",
+      required: [true, "Nghĩa tiếng Việt không được để trống"],
+      trim: true,
     },
 
     // Câu ví dụ
     exampleSentence: {
+      type: String,
+      default: "",
+    },
+
+    // Dịch câu ví dụ sang tiếng Việt
+    exampleSentenceVi: {
       type: String,
       default: "",
     },

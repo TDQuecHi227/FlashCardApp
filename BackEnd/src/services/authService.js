@@ -25,6 +25,9 @@ const loginUser = async (identifier, password) => {
     throw new Error("UNAUTHORIZED");
   }
 
+  user.lastLogin = new Date();
+  await user.save();
+
   const payload = { id: user._id, role: user.role };
   const accessToken = jwt.sign(payload, process.env.JWT_SECRET, {
     expiresIn: "15m",
@@ -177,8 +180,10 @@ const loginWithGoogle = async (googleIdToken) => {
   } else if (!user.googleId) {
     user.googleId = googleId;
     user.isVerified = true;
-    await user.save();
   }
+
+  user.lastLogin = new Date();
+  await user.save();
 
   const tokenPayload = { id: user._id, role: user.role };
   const accessToken = jwt.sign(tokenPayload, process.env.JWT_SECRET, {

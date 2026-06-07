@@ -97,11 +97,14 @@ const updateCard = async (cardId, updateData, userId, userRole) => {
   // Cập nhật các trường dữ liệu
   const allowedFields = [
     "term",
-    "definition",
     "pronunciation",
     "partOfSpeech",
     "definitionVi",
     "exampleSentence",
+    "exampleSentenceVi",
+    "collocations",
+    "relatedWords",
+    "note",
     "imageUrl",
     "audioUrl",
     "orderIndex",

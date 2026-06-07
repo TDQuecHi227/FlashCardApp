@@ -52,3 +52,35 @@ exports.getDailyPlan = async (req, res) => {
     res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: error.message });
   }
 };
+
+exports.getAllReviewCards = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const cards = await studySessionService.getAllReviewCards(userId);
+    res.status(httpStatus.OK).json({ cards });
+  } catch (error) {
+    res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: error.message });
+  }
+};
+
+exports.getCardsStudiedToday = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { setId } = req.params;
+    const cards = await studySessionService.getCardsStudiedToday(userId, setId);
+    res.status(httpStatus.OK).json({ cards });
+  } catch (error) {
+    res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: error.message });
+  }
+};
+
+exports.getLearningCards = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { setId } = req.params;
+    const cards = await studySessionService.getLearningCards(userId, setId);
+    res.status(httpStatus.OK).json({ cards });
+  } catch (error) {
+    res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: error.message });
+  }
+};

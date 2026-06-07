@@ -118,6 +118,8 @@ const sessionAnswerSchema = new mongoose.Schema(
         "listen_fill",
         "listen_choose",
         "type_answer",
+        "true_false",
+        "quiz"
       ],
       required: true,
     },

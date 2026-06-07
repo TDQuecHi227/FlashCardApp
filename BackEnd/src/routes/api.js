@@ -11,10 +11,14 @@ const {
   validateCardUpdate,
   validateStudySessionStart,
   validateSessionAnswerCreate,
+<<<<<<< HEAD
   validateCourseCreate,
   validateLessonCreate,
   validateLessonUpdate,
   validateCourseModeration,
+=======
+  validateFcmToken
+>>>>>>> origin/develop
 } = require("../validations/validator");
 
 const profileController = require("../controllers/profileController");
@@ -24,7 +28,11 @@ const flashcardSetController = require("../controllers/flashcardSetController");
 const cardController = require("../controllers/cardController");
 const studySessionController = require("../controllers/studySessionController");
 const analyticsController = require("../controllers/analyticsController");
+<<<<<<< HEAD
 const lessonController = require("../controllers/lessonController");
+=======
+const notificationController = require("../controllers/notificationController");
+>>>>>>> origin/develop
 
 
 const initAPI = (app) => {
@@ -145,12 +153,23 @@ const initAPI = (app) => {
   // End Api Card
 
   // Api StudySession
+  router.get("/study-sessions/review-cards", verifyToken, studySessionController.getAllReviewCards);
   router.get("/study-sessions/daily-plan/:setId", verifyToken, studySessionController.getDailyPlan);
+  router.get("/study-sessions/studied-today/:setId", verifyToken, studySessionController.getCardsStudiedToday);
+  router.get("/study-sessions/learning-cards/:setId", verifyToken, studySessionController.getLearningCards);
   router.post("/study-sessions/start", verifyToken, validateStudySessionStart, studySessionController.startSession);
   router.post("/study-sessions/:sessionId/answers", verifyToken, validateSessionAnswerCreate, studySessionController.saveAnswer);
   router.post("/study-sessions/:sessionId/complete", verifyToken, studySessionController.completeSession);
   // End Api StudySession
 
+<<<<<<< HEAD
+=======
+  // Api Notification
+  router.post("/fcm-token", notificationController.saveFcmToken);
+  router.get("/test-fcm", notificationController.sendTestNotification);
+  // End Api Notification
+  
+>>>>>>> origin/develop
   return app.use("/api/v1", router);
 };
 module.exports = initAPI;
