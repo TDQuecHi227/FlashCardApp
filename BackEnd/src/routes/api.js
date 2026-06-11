@@ -15,7 +15,8 @@ const {
   validateLessonCreate,
   validateLessonUpdate,
   validateCourseModeration,
-  validateFcmToken
+  validateFcmToken,
+  validateOrderCreate
 } = require("../validations/validator");
 
 const profileController = require("../controllers/profileController");
@@ -27,6 +28,7 @@ const studySessionController = require("../controllers/studySessionController");
 const analyticsController = require("../controllers/analyticsController");
 const lessonController = require("../controllers/lessonController");
 const notificationController = require("../controllers/notificationController");
+const orderController = require("../controllers/orderController");
 
 
 const initAPI = (app) => {
@@ -160,6 +162,10 @@ const initAPI = (app) => {
   router.post("/fcm-token", notificationController.saveFcmToken);
   router.get("/test-fcm", notificationController.sendTestNotification);
   // End Api Notification
+
+  // Api Order
+  router.post("/orders", verifyToken, validateOrderCreate, orderController.createOrder);
+  // End Api Order
   
   return app.use("/api/v1", router);
 };

@@ -21,6 +21,7 @@ const login = async (req, res) => {
     return res.status(httpStatus.OK).json({
       message: "Đăng nhập thành công",
       redirect_url: authResult.redirect_url,
+      accessToken: authResult.accessToken,
     });
   } catch (error) {
     if (error.message === "UNAUTHORIZED") {

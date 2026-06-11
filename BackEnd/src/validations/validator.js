@@ -341,6 +341,22 @@ const fcmTokenSchema = Joi.object({
   }),
 });
 
+// Validate Order
+const orderCreateSchema = Joi.object({
+  courseId: Joi.string()
+    .regex(/^[0-9a-fA-F]{24}$/)
+    .required()
+    .messages({
+      "string.pattern.base": "Course ID không hợp lệ.",
+      "string.empty": "Course ID là bắt buộc.",
+      "any.required": "Course ID là bắt buộc.",
+    }),
+  paymentMethod: Joi.string()
+    .valid("momo", "vnpay")
+    .default("momo")
+    .optional(),
+});
+
 const validateLogin = validate(loginSchema);
 const validateProfileUpdate = validate(profileUpdateSchema);
 const validateForgotPassword = validate(forgotPasswordSchema);
@@ -359,6 +375,7 @@ const validateLessonCreate = validate(lessonCreateSchema);
 const validateLessonUpdate = validate(lessonUpdateSchema);
 const validateCourseModeration = validate(courseModerationSchema);
 const validateFcmToken = validate(fcmTokenSchema);
+const validateOrderCreate = validate(orderCreateSchema);
 
 module.exports = {
   validateLogin,
@@ -379,4 +396,5 @@ module.exports = {
   validateLessonUpdate,
   validateCourseModeration,
   validateFcmToken,
+  validateOrderCreate,
 };
