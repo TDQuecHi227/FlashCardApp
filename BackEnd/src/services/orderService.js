@@ -86,6 +86,13 @@ const processPayment = async (orderId, paymentStatus, transactionId = "") => {
       order.paymentGatewayId = transactionId;
       await order.save();
 
+      // 2. Tự động ghi danh (Enrollment) cho học viên
+      const existingEnrollment = await Enrollment.findOne({
+        userId: order.userId,
+        courseId: order.courseId,
+        status: "active",
+      });
+
       if (!existingEnrollment) {
         const newEnrollment = new Enrollment({
           userId: order.userId,
