@@ -1,12 +1,86 @@
 {
   "info": {
-    "name": "Order API Tests",
-    "description": "Postman collection để test tính năng tạo đơn hàng",
+    "name": "VNPay Order & Payment API Tests",
+    "description": "Bản rút gọn quy trình test logic Tạo đơn hàng (Order) và Webhooks (VNPay Return) cho hệ thống LearningEnglish.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "1. Create Order - Success",
+      "name": "0. Login User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Login request was successful\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "if (response.accessToken) {",
+              "    pm.collectionVariables.set(\"access_token\", response.accessToken);",
+              "    console.log(\"Saved access_token to collection variables: \" + response.accessToken);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"identifier\": \"{{identifier}}\",\n  \"password\": \"{{password}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "1. Create Order - Success (VNPay)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Order created successfully\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "pm.test(\"Order structure is valid\", function () {",
+              "    pm.expect(response).to.have.property(\"order\");",
+              "    pm.expect(response.order).to.have.property(\"_id\");",
+              "    pm.expect(response.order).to.have.property(\"status\", \"pending\");",
+              "    pm.expect(response.order).to.have.property(\"finalPrice\");",
+              "    pm.expect(response).to.have.property(\"payUrl\");",
+              "});",
+              "",
+              "if (response.order && response.order._id) {",
+              "    pm.collectionVariables.set(\"order_id\", response.order._id);",
+              "    console.log(\"Saved order_id for webhooks testing: \" + response.order._id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [
@@ -16,20 +90,18 @@
           },
           {
             "key": "Authorization",
-            "value": "Bearer {{YOUR_ACCESS_TOKEN}}"
+            "value": "Bearer {{access_token}}"
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"courseId\": \"{{COURSE_ID_HERE}}\",\n  \"paymentMethod\": \"momo\"\n}"
+          "raw": "{\n  \"courseId\": \"{{course_id}}\",\n  \"paymentMethod\": \"vnpay\"\n}"
         },
         "url": {
-          "raw": "http://localhost:8080/api/v1/orders",
-          "protocol": "http",
+          "raw": "{{baseUrl}}/api/v1/orders",
           "host": [
-            "localhost"
+            "{{baseUrl}}"
           ],
-          "port": "8080",
           "path": [
             "api",
             "v1",
@@ -37,49 +109,28 @@
           ]
         }
       },
-      "response": [
-        {
-          "name": "Success Response",
-          "originalRequest": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{YOUR_ACCESS_TOKEN}}"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"courseId\": \"{{COURSE_ID_HERE}}\",\n  \"paymentMethod\": \"momo\"\n}"
-            },
-            "url": {
-              "raw": "http://localhost:8080/api/v1/orders",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "8080",
-              "path": ["api", "v1", "orders"]
-            }
-          },
-          "status": "Created",
-          "code": 201,
-          "_postman_previewlanguage": "json",
-          "header": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "cookie": [],
-          "body": "{\n    \"message\": \"Tạo đơn hàng thành công\",\n    \"order\": {\n        \"userId\": \"64bfa1e2b58c730012345678\",\n        \"courseId\": \"64bfa2a1c58d73001234abcd\",\n        \"originalPrice\": 1000000,\n        \"discountPrice\": 800000,\n        \"finalPrice\": 800000,\n        \"platformFee\": 160000,\n        \"teacherRevenue\": 640000,\n        \"status\": \"pending\",\n        \"paymentMethod\": \"momo\",\n        \"_id\": \"64bfa3f1d58e73001234efgh\",\n        \"createdAt\": \"2026-06-11T01:30:00.000Z\",\n        \"updatedAt\": \"2026-06-11T01:30:00.000Z\",\n        \"__v\": 0\n    }\n}"
-        }
-      ]
+      "response": []
     },
     {
       "name": "2. Create Order - Already Owned",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Already owned returns bad request\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "pm.test(\"Error message is correct\", function () {",
+              "    pm.expect(response.message).to.eql(\"Bạn đã sở hữu khóa học này rồi!\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [
@@ -89,20 +140,18 @@
           },
           {
             "key": "Authorization",
-            "value": "Bearer {{YOUR_ACCESS_TOKEN}}"
+            "value": "Bearer {{access_token}}"
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"courseId\": \"{{OWNED_COURSE_ID_HERE}}\",\n  \"paymentMethod\": \"vnpay\"\n}"
+          "raw": "{\n  \"courseId\": \"{{owned_course_id}}\",\n  \"paymentMethod\": \"vnpay\"\n}"
         },
         "url": {
-          "raw": "http://localhost:8080/api/v1/orders",
-          "protocol": "http",
+          "raw": "{{baseUrl}}/api/v1/orders",
           "host": [
-            "localhost"
+            "{{baseUrl}}"
           ],
-          "port": "8080",
           "path": [
             "api",
             "v1",
@@ -110,49 +159,28 @@
           ]
         }
       },
-      "response": [
-        {
-          "name": "Bad Request Response",
-          "originalRequest": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{YOUR_ACCESS_TOKEN}}"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"courseId\": \"{{OWNED_COURSE_ID_HERE}}\",\n  \"paymentMethod\": \"vnpay\"\n}"
-            },
-            "url": {
-              "raw": "http://localhost:8080/api/v1/orders",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "8080",
-              "path": ["api", "v1", "orders"]
-            }
-          },
-          "status": "Bad Request",
-          "code": 400,
-          "_postman_previewlanguage": "json",
-          "header": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "cookie": [],
-          "body": "{\n    \"message\": \"Bạn đã sở hữu khóa học này rồi!\"\n}"
-        }
-      ]
+      "response": []
     },
     {
       "name": "3. Create Order - Course Not Found",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Not found course returns 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "const response = pm.response.json();",
+              "pm.test(\"Error message is correct\", function () {",
+              "    pm.expect(response.message).to.eql(\"Không tìm thấy khóa học.\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [
@@ -162,20 +190,18 @@
           },
           {
             "key": "Authorization",
-            "value": "Bearer {{YOUR_ACCESS_TOKEN}}"
+            "value": "Bearer {{access_token}}"
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"courseId\": \"64bfa2a1c58d730012349999\",\n  \"paymentMethod\": \"momo\"\n}"
+          "raw": "{\n  \"courseId\": \"64bfa2a1c58d730012349999\",\n  \"paymentMethod\": \"vnpay\"\n}"
         },
         "url": {
-          "raw": "http://localhost:8080/api/v1/orders",
-          "protocol": "http",
+          "raw": "{{baseUrl}}/api/v1/orders",
           "host": [
-            "localhost"
+            "{{baseUrl}}"
           ],
-          "port": "8080",
           "path": [
             "api",
             "v1",
@@ -183,46 +209,91 @@
           ]
         }
       },
-      "response": [
+      "response": []
+    },
+    {
+      "name": "4. VNPay Webhook (Return URL)",
+      "event": [
         {
-          "name": "Not Found Response",
-          "originalRequest": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{YOUR_ACCESS_TOKEN}}"
-              }
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Redirection or ok response received\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 302]);",
+              "});"
             ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"courseId\": \"64bfa2a1c58d730012349999\",\n  \"paymentMethod\": \"momo\"\n}"
-            },
-            "url": {
-              "raw": "http://localhost:8080/api/v1/orders",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "8080",
-              "path": ["api", "v1", "orders"]
-            }
-          },
-          "status": "Not Found",
-          "code": 404,
-          "_postman_previewlanguage": "json",
-          "header": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "cookie": [],
-          "body": "{\n    \"message\": \"Không tìm thấy khóa học.\"\n}"
+            "type": "text/javascript"
+          }
         }
-      ]
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/orders/vnpay_return?vnp_TxnRef={{order_id}}&vnp_ResponseCode=00&vnp_TransactionNo=VNPAY_99999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "orders",
+            "vnpay_return"
+          ],
+          "query": [
+            {
+              "key": "vnp_TxnRef",
+              "value": "{{order_id}}"
+            },
+            {
+              "key": "vnp_ResponseCode",
+              "value": "00"
+            },
+            {
+              "key": "vnp_TransactionNo",
+              "value": "VNPAY_99999"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "identifier",
+      "value": "student@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "course_id",
+      "value": "64bfa2a1c58d73001234abcd",
+      "type": "string"
+    },
+    {
+      "key": "owned_course_id",
+      "value": "64bfa2b2c58d730012345678",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
     }
   ]
 }

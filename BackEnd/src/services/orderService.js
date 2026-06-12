@@ -11,7 +11,7 @@ const createOrder = async (userId, { courseId, paymentMethod }) => {
       error.statusCode = 404;
       throw error;
     }
-    
+
     if (course.status !== "published") {
       const error = new Error("COURSE_NOT_PUBLISHED");
       error.statusCode = 400;
@@ -34,7 +34,7 @@ const createOrder = async (userId, { courseId, paymentMethod }) => {
     // 3. Tính toán giá & Ăn chia doanh thu
     const originalPrice = course.price;
     const discountPrice = course.discountPrice;
-    
+
     // finalPrice là discountPrice (nếu có), ngược lại là originalPrice
     const finalPrice = (discountPrice !== null && discountPrice !== undefined) ? discountPrice : originalPrice;
 
@@ -51,7 +51,7 @@ const createOrder = async (userId, { courseId, paymentMethod }) => {
       platformFee,
       teacherRevenue,
       status: "pending",
-      paymentMethod: paymentMethod || "momo",
+      paymentMethod: paymentMethod || "vnpay",
     });
 
     await newOrder.save();
@@ -64,6 +64,66 @@ const createOrder = async (userId, { courseId, paymentMethod }) => {
   }
 };
 
+const processPayment = async (orderId, paymentStatus, transactionId = "") => {
+  try {
+    const order = await Order.findById(orderId);
+    if (!order) {
+      const error = new Error("ORDER_NOT_FOUND");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    if (order.status === "paid") {
+      const error = new Error("Đơn hàng này đã được thanh toán trước đó!");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (paymentStatus === "success") {
+      // 1. Cập nhật trạng thái đơn hàng
+      order.status = "paid";
+      order.paidAt = new Date();
+      order.paymentGatewayId = transactionId;
+      await order.save();
+
+      if (!existingEnrollment) {
+        const newEnrollment = new Enrollment({
+          userId: order.userId,
+          courseId: order.courseId,
+          orderId: order._id,
+          status: "active",
+        });
+        await newEnrollment.save();
+      }
+
+      // 3. Cập nhật thống kê của Course (totalEnrollments, totalRevenue)
+      await Course.findByIdAndUpdate(order.courseId, {
+        $inc: {
+          totalEnrollments: 1,
+          totalRevenue: order.finalPrice,
+        },
+      });
+
+      return {
+        message: "Thanh toán thành công. Đã ghi danh vào khóa học!",
+        order,
+      };
+    } else {
+      // Nếu thanh toán thất bại
+      order.status = "failed";
+      await order.save();
+
+      const error = new Error("Thanh toán thất bại hoặc đã bị hủy.");
+      error.statusCode = 400;
+      throw error;
+    }
+  } catch (error) {
+    console.log("Error in orderService.processPayment: ", error);
+    throw error;
+  }
+};
+
 module.exports = {
   createOrder,
+  processPayment,
 };
