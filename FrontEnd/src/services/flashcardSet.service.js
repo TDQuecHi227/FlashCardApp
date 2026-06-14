@@ -22,5 +22,11 @@ export const flashcardSetService = {
   },
   deleteFlashcardSet: async (id) => {
     return await apiCall(`/api/v1/flashcard-sets/${id}`, { method: "DELETE" });
+  },
+  getCardsBySetId: async (setId) => {
+    return await apiCall(`/api/v1/flashcard-sets/${setId}/cards`, { method: "GET" });
+  },
+  getDailyPlan: async (setId) => {
+    return await apiCall(`/api/v1/study-sessions/daily-plan/${setId}`, { method: "GET" });
   }
 };
