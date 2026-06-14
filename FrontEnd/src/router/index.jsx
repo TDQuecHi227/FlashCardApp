@@ -8,6 +8,8 @@ import Login from '../pages/Auth/Login';
 import Register from '../pages/Auth/Register';
 import ForgotPassword from '../pages/Auth/ForgotPassword';
 import FlashcardList from '../pages/Flashcard/FlashcardList';
+import FlashcardDetail from '../pages/Flashcard/FlashcardDetail';
+import StudySession from '../pages/Flashcard/StudySession';
 
 export const router = createBrowserRouter([
   {
@@ -37,6 +39,14 @@ export const router = createBrowserRouter([
       {
         path: '/flashcards',
         element: <FlashcardList />,
+      },
+      {
+        path: '/flashcards/:id',
+        element: <FlashcardDetail />,
+      },
+      {
+        path: '/flashcards/:id/study',
+        element: <StudySession />,
       }
     ]
   },

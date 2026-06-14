@@ -217,12 +217,12 @@ const FlashcardList = () => {
                     <span className="text-sm font-semibold text-[#1f3f2d] bg-green-50 px-2 py-1 rounded-md">
                       {set.totalCards || 0} thuật ngữ
                     </span>
-                    <button className="text-[#1f3f2d] hover:bg-[#1f3f2d]/5 px-3 py-1.5 rounded-full text-sm font-bold transition-colors flex items-center gap-1">
+                    <Link to={`/flashcards/${set._id}`} className="text-[#1f3f2d] hover:bg-[#1f3f2d]/5 px-3 py-1.5 rounded-full text-sm font-bold transition-colors flex items-center gap-1">
                       Chi tiết
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                       </svg>
-                    </button>
+                    </Link>
                   </div>
                 </div>
               </div>
