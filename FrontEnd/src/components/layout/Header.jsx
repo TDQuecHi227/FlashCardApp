@@ -86,20 +86,12 @@ const Header = () => {
               Khóa học
             </Link>
             <Link 
-              to="/vocabulary" 
+              to="/flashcards" 
               className={`text-sm font-semibold transition-colors ${
-                location.pathname.startsWith('/vocabulary') ? 'text-[#1f3f2d] font-extrabold' : 'text-gray-500 hover:text-[#1f3f2d]'
+                location.pathname.startsWith('/flashcards') ? 'text-[#1f3f2d] font-extrabold' : 'text-gray-500 hover:text-[#1f3f2d]'
               }`}
             >
-              Từ vựng
-            </Link>
-            <Link 
-              to="/grammar" 
-              className={`text-sm font-semibold transition-colors ${
-                location.pathname.startsWith('/grammar') ? 'text-[#1f3f2d] font-extrabold' : 'text-gray-500 hover:text-[#1f3f2d]'
-              }`}
-            >
-              Ngữ pháp
+              Flashcard
             </Link>
             <Link 
               to="/about" 
