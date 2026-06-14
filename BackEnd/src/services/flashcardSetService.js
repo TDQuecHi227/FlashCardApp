@@ -26,7 +26,10 @@ const getFlashcardSets = async (queryFilters = {}, userId, userRole) => {
   let query = {};
 
   // 1. Phân quyền hiển thị (isPublic)
-  if (queryFilters.mine === "true" && userId) {
+  if (queryFilters.mine === "true") {
+    if (!userId) {
+      throw new Error("UNAUTHORIZED");
+    }
     // Chỉ lấy bộ thẻ do chính user đó tạo (kể cả private)
     query.createdBy = userId;
   } else if (queryFilters.createdBy) {

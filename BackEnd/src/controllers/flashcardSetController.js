@@ -56,6 +56,9 @@ const getAllFlashCardSets = async (req, res) => {
         );
         return res.status(httpStatus.OK).json(result);
     } catch (error) {
+        if (error.message === "UNAUTHORIZED") {
+            return res.status(httpStatus.UNAUTHORIZED).json({ message: "Bạn chưa đăng nhập hoặc phiên làm việc đã kết thúc." });
+        }
         return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
             message: "Lỗi khi tải danh sách bộ thẻ.",
             error: error.message,

@@ -7,6 +7,7 @@ import Profile from '../pages/User/Profile';
 import Login from '../pages/Auth/Login';
 import Register from '../pages/Auth/Register';
 import ForgotPassword from '../pages/Auth/ForgotPassword';
+import FlashcardList from '../pages/Flashcard/FlashcardList';
 
 export const router = createBrowserRouter([
   {
@@ -32,6 +33,10 @@ export const router = createBrowserRouter([
       {
         path: '/admin/profile',
         element: <Profile />,
+      },
+      {
+        path: '/flashcards',
+        element: <FlashcardList />,
       }
     ]
   },
