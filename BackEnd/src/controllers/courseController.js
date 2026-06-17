@@ -34,7 +34,26 @@ const getCourseDetail = async (req, res) => {
                 message: "Course not found"
             });
         }
-        return res.status(httpStatus.OK).json(course);
+
+        let isEnrolled = false;
+        let enrollment = null;
+        if (req.user && req.user.id) {
+            const Enrollment = require("../models/Enrollment");
+            enrollment = await Enrollment.findOne({
+                userId: req.user.id,
+                courseId: id,
+                status: "active"
+            });
+            if (enrollment) {
+                isEnrolled = true;
+            }
+        }
+
+        return res.status(httpStatus.OK).json({
+            ...course.toObject(),
+            isEnrolled,
+            enrollment
+        });
     } catch (error) {
         return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
             message: "Error in fetching course detail",
@@ -118,6 +137,19 @@ const moderateCourse = async (req, res) => {
     }
 };
 
+const getMyCourses = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const result = await courseService.getMyCourses(userId);
+        return res.status(httpStatus.OK).json(result);
+    } catch (error) {
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+            message: "Lỗi khi lấy danh sách khóa học của bạn.",
+            error: error.message,
+        });
+    }
+};
+
 module.exports = {
     getAllCourses,
     getCourseDetail,
@@ -125,4 +157,5 @@ module.exports = {
     submitCourse,
     getPendingCourses,
     moderateCourse,
+    getMyCourses,
 }

@@ -99,7 +99,8 @@ const initAPI = (app) => {
   );
   router.get("/home", homeController.getHomePage);
   router.get("/courses", courseController.getAllCourses);
-  router.get("/courses/:id", courseController.getCourseDetail);
+  router.get("/courses/my-courses", verifyToken, courseController.getMyCourses);
+  router.get("/courses/:id", parseTokenOptional, courseController.getCourseDetail);
   // POST /api/v1/courses — Teacher tạo khóa học mới (bản nháp)
   router.post("/courses", verifyToken, authorizeRole("teacher"), validateCourseCreate, courseController.createCourse);
   // PUT /api/v1/courses/:id/submit — Teacher gửi khóa học chờ phê duyệt
@@ -166,9 +167,10 @@ const initAPI = (app) => {
   // Api Order
   router.post("/orders", verifyToken, validateOrderCreate, orderController.createOrder);
   router.get("/orders/vnpay_return", orderController.handleVNPayReturn);
-  router.post("/orders/momo_ipn", orderController.handleMoMoIPN);
+  router.delete("/orders/:id", verifyToken, orderController.cancelOrder);
+  router.post("/orders/payment-callback", orderController.handlePaymentCallback);
   // End Api Order
-  
+
   return app.use("/api/v1", router);
 };
 module.exports = initAPI;

@@ -1,3 +1,5 @@
+const mongoose = require("mongoose");
+const Order = require("../models/Order");
 const orderService = require("../services/orderService");
 const paymentService = require("../services/paymentService");
 const httpStatus = require("http-status").status || require("http-status");
@@ -45,25 +47,98 @@ const createOrder = async (req, res) => {
   }
 };
 
-const handleVNPayReturn = async (req, res) => {
+const handleVNPayIPN = async (req, res) => {
   try {
+    const isValid = paymentService.verifyVNPayReturn({ ...req.query });
+    if (!isValid) {
+      return res.status(200).json({
+        RspCode: "97",
+        Message: "Checksum failed"
+      });
+    }
+
     const orderId = req.query.vnp_TxnRef;
     const responseCode = req.query.vnp_ResponseCode;
     const transactionId = req.query.vnp_TransactionNo;
+    const vnpAmount = Number(req.query.vnp_Amount);
 
-    // Trong thực tế cần verify chữ ký (vnp_SecureHash) ở đây trước
-    
+    // 1. Kiểm tra mã đơn hàng (vnp_TxnRef) tồn tại trong CSDL
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(200).json({
+        RspCode: "01",
+        Message: "Order not found"
+      });
+    }
+
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(200).json({
+        RspCode: "01",
+        Message: "Order not found"
+      });
+    }
+
+    // 2. Kiểm tra số tiền (vnp_Amount) trùng khớp với số tiền của đơn hàng
+    if (order.finalPrice * 100 !== vnpAmount) {
+      return res.status(200).json({
+        RspCode: "04",
+        Message: "Amount invalid"
+      });
+    }
+
+    // 3. Kiểm tra tình trạng giao dịch trước khi cập nhật (chỉ chấp nhận trạng thái pending)
+    if (order.status !== "pending") {
+      return res.status(200).json({
+        RspCode: "02",
+        Message: "This order has been updated to the payment status"
+      });
+    }
+
+    // 4. Tiến hành cập nhật trạng thái đơn hàng và cấp quyền ghi danh
     if (responseCode === "00") {
       await orderService.processPayment(orderId, "success", transactionId);
-      // Chuyển hướng về Frontend báo thành công
-      return res.redirect((process.env.FRONTEND_URL || "http://localhost:3000") + "/payment-success");
     } else {
       await orderService.processPayment(orderId, "failed", transactionId);
-      return res.redirect((process.env.FRONTEND_URL || "http://localhost:3000") + "/payment-failed");
     }
+
+    return res.status(200).json({
+      RspCode: "00",
+      Message: "Success"
+    });
+  } catch (error) {
+    console.error("Lỗi VNPay IPN:", error);
+    return res.status(200).json({
+      RspCode: "99",
+      Message: "Unknown Error"
+    });
+  }
+};
+const handleVNPayReturn = async (req, res) => {
+  try {
+    const isValid = paymentService.verifyVNPayReturn({ ...req.query });
+    const baseUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
+    const queryString = new URLSearchParams(req.query).toString();
+
+    if (!isValid) {
+      return res.redirect(`${baseUrl}/payment-failed?${queryString}`);
+    }
+
+    const orderId = req.query.vnp_TxnRef;
+    const transactionId = req.query.vnp_TransactionNo;
+    const responseCode = req.query.vnp_ResponseCode;
+
+    if (responseCode === "00") {
+      // Cập nhật trạng thái đơn hàng & ghi danh tại đây (hỗ trợ localhost & dự phòng)
+      await orderService.processPayment(orderId, "success", transactionId);
+      return res.redirect(`${baseUrl}/payment-success?${queryString}`);
+    }
+
+    await orderService.processPayment(orderId, "failed", transactionId);
+    return res.redirect(`${baseUrl}/payment-failed?${queryString}`);
   } catch (error) {
     console.error("Lỗi VNPay Return:", error);
-    return res.redirect((process.env.FRONTEND_URL || "http://localhost:3000") + "/payment-failed");
+    const baseUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
+    return res.redirect(`${baseUrl}/payment-failed`);
   }
 };
 
@@ -71,13 +146,13 @@ const handleMoMoIPN = async (req, res) => {
   try {
     // Trong thực tế cần verify chữ ký signature của MoMo
     const { orderId, resultCode, transId } = req.body;
-    
+
     if (resultCode === 0) {
       await orderService.processPayment(orderId, "success", transId);
     } else {
       await orderService.processPayment(orderId, "failed", transId);
     }
-    
+
     return res.status(200).json({ message: "Received IPN" });
   } catch (error) {
     console.error("Lỗi MoMo IPN:", error);
@@ -85,8 +160,53 @@ const handleMoMoIPN = async (req, res) => {
   }
 };
 
+const cancelOrder = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { id } = req.params;
+    const result = await orderService.cancelPendingOrder(id, userId);
+    return res.status(httpStatus.OK || 200).json(result);
+  } catch (error) {
+    if (error.message === "ORDER_NOT_FOUND_OR_NOT_PENDING") {
+      return res.status(httpStatus.NOT_FOUND || 404).json({ message: "Không tìm thấy đơn hàng chờ thanh toán này." });
+    }
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR || 500).json({
+      message: "Lỗi hệ thống khi hủy đơn hàng.",
+      error: error.message,
+    });
+  }
+};
+
+const handlePaymentCallback = async (req, res) => {
+  try {
+    const { orderId, status, paymentMethod, transactionId } = req.body;
+
+    if (!orderId) {
+      return res.status(httpStatus.BAD_REQUEST || 400).json({ message: "Thiếu orderId." });
+    }
+
+    const order = await orderService.processPayment(orderId, status, transactionId, paymentMethod);
+
+    return res.status(httpStatus.OK || 200).json({
+      message: "Xử lý callback thanh toán thành công.",
+      order
+    });
+  } catch (error) {
+    console.error("Lỗi khi xử lý payment callback:", error);
+    if (error.message === "ORDER_NOT_FOUND") {
+      return res.status(httpStatus.NOT_FOUND || 404).json({ message: "Không tìm thấy đơn hàng." });
+    }
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR || 500).json({
+      message: "Lỗi hệ thống khi xử lý callback.",
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   createOrder,
   handleVNPayReturn,
-  handleMoMoIPN
+  handleMoMoIPN,
+  cancelOrder,
+  handlePaymentCallback
 };

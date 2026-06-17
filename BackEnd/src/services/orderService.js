@@ -1,6 +1,8 @@
 const Course = require("../models/Course");
 const Enrollment = require("../models/Enrollment");
 const Order = require("../models/Order");
+const Revenue = require("../models/Revenue");
+const moment = require("moment");
 
 const createOrder = async (userId, { courseId, paymentMethod }) => {
   try {
@@ -63,69 +65,150 @@ const createOrder = async (userId, { courseId, paymentMethod }) => {
     throw error;
   }
 };
+const updateRevenueStats = async (order, course) => {
+  const date = order.paidAt || new Date();
+  const dailyKey = moment(date).format("YYYY-MM-DD");
+  const monthlyKey = moment(date).format("YYYY-MM");
 
-const processPayment = async (orderId, paymentStatus, transactionId = "") => {
+  const teacherId = course.teacherId;
+
+  const updateSingleStat = async (period, periodKey, scope, currentTeacherId = null) => {
+    const query = {
+      period,
+      periodKey,
+      scope,
+      teacherId: currentTeacherId
+    };
+
+    let rev = await Revenue.findOne(query);
+    if (!rev) {
+      rev = new Revenue({
+        ...query,
+        totalOrders: 0,
+        totalGrossRevenue: 0,
+        totalPlatformFee: 0,
+        totalTeacherPayout: 0,
+        totalRefunded: 0,
+        netRevenue: 0,
+        topCourses: []
+      });
+    }
+
+    rev.totalOrders += 1;
+    rev.totalGrossRevenue += order.finalPrice;
+    rev.totalPlatformFee += order.platformFee;
+    rev.totalTeacherPayout += order.teacherRevenue;
+    rev.netRevenue = rev.totalGrossRevenue - rev.totalRefunded;
+
+    const courseIndex = rev.topCourses.findIndex(tc => tc.courseId.toString() === course._id.toString());
+    if (courseIndex > -1) {
+      rev.topCourses[courseIndex].orders += 1;
+      rev.topCourses[courseIndex].revenue += order.finalPrice;
+    } else {
+      rev.topCourses.push({
+        courseId: course._id,
+        title: course.title,
+        orders: 1,
+        revenue: order.finalPrice
+      });
+    }
+
+    rev.topCourses.sort((a, b) => b.orders - a.orders);
+    if (rev.topCourses.length > 5) {
+      rev.topCourses = rev.topCourses.slice(0, 5);
+    }
+
+    await rev.save();
+  };
+
+  await Promise.all([
+    updateSingleStat("daily", dailyKey, "platform"),
+    updateSingleStat("monthly", monthlyKey, "platform"),
+    updateSingleStat("daily", dailyKey, "teacher", teacherId),
+    updateSingleStat("monthly", monthlyKey, "teacher", teacherId)
+  ]);
+};
+
+const processPayment = async (
+  orderId,
+  paymentStatus,
+  transactionId = "",
+  paymentMethod = ""
+) => {
+  const order = await Order.findById(orderId);
+
+  if (!order) {
+    const error = new Error("ORDER_NOT_FOUND");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (order.status === "paid") {
+    return order;
+  }
+
+  if (paymentStatus !== "success") {
+    if (order.status === "pending") {
+      order.status = "failed";
+      await order.save();
+    }
+
+    return order;
+  }
+
+  order.status = "paid";
+  order.paidAt = new Date();
+  order.paymentGatewayId = transactionId;
+  if (paymentMethod) {
+    order.paymentMethod = paymentMethod;
+  }
+
+  await order.save();
+
+  const existingEnrollment = await Enrollment.findOne({
+    userId: order.userId,
+    courseId: order.courseId,
+    status: "active",
+  });
+
+  if (!existingEnrollment) {
+    await Enrollment.create({
+      userId: order.userId,
+      courseId: order.courseId,
+      orderId: order._id,
+      status: "active",
+    });
+
+    const course = await Course.findById(order.courseId);
+    if (course) {
+      course.totalEnrollments += 1;
+      course.totalRevenue += order.finalPrice;
+      await course.save();
+
+      // Cập nhật thống kê doanh thu (Revenue)
+      try {
+        await updateRevenueStats(order, course);
+      } catch (revError) {
+        console.error("Lỗi khi cập nhật thống kê doanh thu: ", revError);
+      }
+    }
+  }
+
+  return order;
+};
+
+const cancelPendingOrder = async (orderId, userId) => {
   try {
-    const order = await Order.findById(orderId);
+    const order = await Order.findOne({ _id: orderId, userId, status: "pending" });
     if (!order) {
-      const error = new Error("ORDER_NOT_FOUND");
+      const error = new Error("ORDER_NOT_FOUND_OR_NOT_PENDING");
       error.statusCode = 404;
       throw error;
     }
-
-    if (order.status === "paid") {
-      const error = new Error("Đơn hàng này đã được thanh toán trước đó!");
-      error.statusCode = 400;
-      throw error;
-    }
-
-    if (paymentStatus === "success") {
-      // 1. Cập nhật trạng thái đơn hàng
-      order.status = "paid";
-      order.paidAt = new Date();
-      order.paymentGatewayId = transactionId;
-      await order.save();
-
-      // 2. Tự động ghi danh (Enrollment) cho học viên
-      const existingEnrollment = await Enrollment.findOne({
-        userId: order.userId,
-        courseId: order.courseId,
-        status: "active",
-      });
-
-      if (!existingEnrollment) {
-        const newEnrollment = new Enrollment({
-          userId: order.userId,
-          courseId: order.courseId,
-          orderId: order._id,
-          status: "active",
-        });
-        await newEnrollment.save();
-      }
-
-      // 3. Cập nhật thống kê của Course (totalEnrollments, totalRevenue)
-      await Course.findByIdAndUpdate(order.courseId, {
-        $inc: {
-          totalEnrollments: 1,
-          totalRevenue: order.finalPrice,
-        },
-      });
-
-      return {
-        message: "Thanh toán thành công. Đã ghi danh vào khóa học!",
-        order,
-      };
-    } else {
-      // Nếu thanh toán thất bại
-      order.status = "failed";
-      await order.save();
-
-      const error = new Error("Thanh toán thất bại hoặc đã bị hủy.");
-      error.statusCode = 400;
-      throw error;
-    }
+    await Order.deleteOne({ _id: orderId });
+    return { message: "Hủy đơn hàng thành công." };
   } catch (error) {
-    console.log("Error in orderService.processPayment: ", error);
+    console.log("Error in orderService.cancelPendingOrder: ", error);
     throw error;
   }
 };
@@ -133,4 +216,5 @@ const processPayment = async (orderId, paymentStatus, transactionId = "") => {
 module.exports = {
   createOrder,
   processPayment,
+  cancelPendingOrder,
 };
