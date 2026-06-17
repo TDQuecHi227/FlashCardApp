@@ -100,7 +100,7 @@ const initAPI = (app) => {
   router.get("/home", homeController.getHomePage);
   router.get("/courses", courseController.getAllCourses);
   router.get("/courses/my-courses", verifyToken, courseController.getMyCourses);
-  router.get("/courses/:id", courseController.getCourseDetail);
+  router.get("/courses/:id", parseTokenOptional, courseController.getCourseDetail);
   // POST /api/v1/courses — Teacher tạo khóa học mới (bản nháp)
   router.post("/courses", verifyToken, authorizeRole("teacher"), validateCourseCreate, courseController.createCourse);
   // PUT /api/v1/courses/:id/submit — Teacher gửi khóa học chờ phê duyệt

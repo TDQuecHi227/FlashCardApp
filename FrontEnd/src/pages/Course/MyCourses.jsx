@@ -203,7 +203,7 @@ const MyCourses = () => {
                 return (
                   <div key={course._id || course.enrollmentId} className="bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col h-full group">
                     {/* Thumbnail */}
-                    <div className="relative h-48 overflow-hidden bg-gray-900">
+                    <Link to={`/courses/${course._id}`} className="relative h-48 overflow-hidden bg-gray-900 block">
                       <img 
                         src={course.thumbnailUrl || "https://images.unsplash.com/photo-1513258496099-481620d4ce8d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"} 
                         alt={course.title} 
@@ -217,14 +217,16 @@ const MyCourses = () => {
                       <div className="absolute bottom-4 right-4 bg-black/60 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-1 rounded-md">
                         Cấp độ: {course.level === 'beginner' ? 'Cơ bản' : course.level === 'intermediate' ? 'Trung cấp' : course.level === 'advanced' ? 'Nâng cao' : 'Mọi cấp độ'}
                       </div>
-                    </div>
+                    </Link>
 
                     {/* Body Info */}
                     <div className="p-6 flex-1 flex flex-col justify-between">
                       <div>
-                        <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-[#2f6345] transition-colors line-clamp-2">
-                          {course.title}
-                        </h3>
+                        <Link to={`/courses/${course._id}`}>
+                          <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-[#2f6345] transition-colors line-clamp-2">
+                            {course.title}
+                          </h3>
+                        </Link>
                         <p className="text-xs text-gray-400 mb-6 font-medium">
                           Giảng viên: {course.teacherId?.username || "Chuyên gia EduLingo"}
                         </p>
@@ -295,11 +297,13 @@ const MyCourses = () => {
                   
                   {/* Left info: Course detail & Date */}
                   <div className="flex gap-4 sm:gap-6 items-start">
-                    <img 
-                      src={order.thumbnailUrl || "https://images.unsplash.com/photo-1513258496099-481620d4ce8d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"} 
-                      alt={order.title} 
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover bg-gray-100 flex-shrink-0"
-                    />
+                    <Link to={`/courses/${order._id}`}>
+                      <img 
+                        src={order.thumbnailUrl || "https://images.unsplash.com/photo-1513258496099-481620d4ce8d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"} 
+                        alt={order.title} 
+                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover bg-gray-100 flex-shrink-0 hover:opacity-90 transition-opacity"
+                      />
+                    </Link>
                     <div className="space-y-1">
                       <div className="flex flex-wrap gap-2 items-center">
                         <span className="px-2.5 py-0.5 text-[9px] font-black uppercase text-orange-700 bg-orange-50 rounded-full border border-orange-100">
@@ -309,9 +313,11 @@ const MyCourses = () => {
                           Đăng ký: {formatDate(order.createdAt)}
                         </span>
                       </div>
-                      <h3 className="text-base sm:text-lg font-bold text-gray-900 line-clamp-1">
-                        {order.title}
-                      </h3>
+                      <Link to={`/courses/${order._id}`}>
+                        <h3 className="text-base sm:text-lg font-bold text-gray-900 line-clamp-1 hover:text-[#2f6345] transition-colors">
+                          {order.title}
+                        </h3>
+                      </Link>
                       <p className="text-xs text-gray-500">
                         Giảng viên: {order.teacherId?.username || "EduLingo Expert"}
                       </p>
