@@ -129,12 +129,20 @@ const handleVNPayReturn = async (req, res) => {
 
     if (responseCode === "00") {
       // Cập nhật trạng thái đơn hàng & ghi danh tại đây (hỗ trợ localhost & dự phòng)
-      await orderService.processPayment(orderId, "success", transactionId);
-      return res.redirect(`${baseUrl}/payment-success?${queryString}`);
+      const order = await orderService.processPayment(orderId, "success", transactionId);
+      const params = new URLSearchParams(req.query);
+      if (order && order.courseId) {
+        params.append("courseId", order.courseId.toString());
+      }
+      return res.redirect(`${baseUrl}/payment-success?${params.toString()}`);
     }
 
-    await orderService.processPayment(orderId, "failed", transactionId);
-    return res.redirect(`${baseUrl}/payment-failed?${queryString}`);
+    const order = await orderService.processPayment(orderId, "failed", transactionId);
+    const params = new URLSearchParams(req.query);
+    if (order && order.courseId) {
+      params.append("courseId", order.courseId.toString());
+    }
+    return res.redirect(`${baseUrl}/payment-failed?${params.toString()}`);
   } catch (error) {
     console.error("Lỗi VNPay Return:", error);
     const baseUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");

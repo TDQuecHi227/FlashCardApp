@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyCourses, createOrder, deleteOrder } from '../../services/api';
+import { getMyCourses, deleteOrder } from '../../services/api';
 
 const MyCourses = () => {
   const [courses, setCourses] = useState({ paid: [], pending: [] });
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('paid'); // 'paid' or 'pending'
-  const [paymentModal, setPaymentModal] = useState({ isOpen: false, courseId: null, courseTitle: '', price: 0 });
-  const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
 
   const fetchMyCourses = async () => {
@@ -29,39 +27,6 @@ const MyCourses = () => {
   useEffect(() => {
     fetchMyCourses();
   }, []);
-
-  const handleOpenPayment = (courseId, courseTitle, price) => {
-    setPaymentModal({
-      isOpen: true,
-      courseId,
-      courseTitle,
-      price
-    });
-  };
-
-  const handleClosePayment = () => {
-    setPaymentModal({ isOpen: false, courseId: null, courseTitle: '', price: 0 });
-  };
-
-  const handlePayNow = async (paymentMethod) => {
-    if (!paymentModal.courseId) return;
-    setPaying(true);
-    try {
-      const res = await createOrder(paymentModal.courseId, paymentMethod);
-      if (res && res.payUrl) {
-        // Redirect to payment gateway URL (VNPay or MoMo)
-        window.location.href = res.payUrl;
-      } else {
-        alert("Không thể khởi tạo đường dẫn thanh toán. Vui lòng thử lại sau.");
-      }
-    } catch (err) {
-      console.error("Lỗi tạo đơn thanh toán:", err);
-      alert(err.message || "Đã xảy ra lỗi khi tạo đơn hàng.");
-    } finally {
-      setPaying(false);
-      handleClosePayment();
-    }
-  };
 
   const handleDeleteOrder = async (orderId) => {
     if (!window.confirm("Bạn có chắc chắn muốn hủy đăng ký khóa học này không?")) return;
@@ -349,12 +314,12 @@ const MyCourses = () => {
                       >
                         Hủy đăng ký
                       </button>
-                      <button
-                        onClick={() => handleOpenPayment(order._id, order.title, order.finalPrice)}
-                        className="px-6 py-3 bg-[#1f3f2d] hover:bg-[#152a1e] text-white text-sm font-bold rounded-2xl shadow-md transition-colors whitespace-nowrap cursor-pointer"
+                      <Link
+                        to={`/checkout/${order._id}`}
+                        className="px-6 py-3 bg-[#1f3f2d] hover:bg-[#152a1e] text-white text-sm font-bold rounded-2xl shadow-md transition-colors whitespace-nowrap text-center inline-block cursor-pointer"
                       >
                         Thanh toán ngay
-                      </button>
+                      </Link>
                     </div>
                   </div>
 
@@ -365,93 +330,6 @@ const MyCourses = () => {
         )}
 
       </div>
-
-      {/* ========================================================================= */}
-      {/* PAYMENT MODAL                                                             */}
-      {/* ========================================================================= */}
-      {paymentModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-gray-100 transform scale-100 transition-all duration-300">
-            
-            {/* Modal Header */}
-            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-              <h3 className="text-lg font-bold text-gray-900">Chọn phương thức thanh toán</h3>
-              <button 
-                onClick={handleClosePayment}
-                className="p-1 rounded-full hover:bg-gray-200 transition-colors text-gray-400 hover:text-gray-600"
-              >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="p-6 space-y-4">
-              <div className="bg-green-50/50 border border-green-100 rounded-2xl p-4">
-                <span className="text-xs text-[#1f3f2d] font-bold block uppercase tracking-wider mb-1">Khóa học</span>
-                <span className="text-sm font-bold text-gray-800 line-clamp-1">{paymentModal.courseTitle}</span>
-                <div className="mt-3 flex justify-between items-baseline">
-                  <span className="text-xs text-gray-400 font-semibold">Tổng số tiền:</span>
-                  <span className="text-lg font-black text-[#2f6345]">{paymentModal.price?.toLocaleString()}đ</span>
-                </div>
-              </div>
-
-              <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider pt-2">Cổng thanh toán</p>
-              
-              <div className="grid grid-cols-1 gap-3">
-                {/* VNPay Option */}
-                <button
-                  disabled={paying}
-                  onClick={() => handlePayNow('vnpay')}
-                  className="flex items-center justify-between p-4 bg-white hover:bg-gray-50 rounded-2xl border-2 border-gray-100 hover:border-[#1f3f2d]/30 transition-all group text-left active:scale-[0.99] disabled:opacity-50"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center font-bold text-blue-600 text-xs shadow-sm">
-                      VNP
-                    </div>
-                    <div>
-                      <span className="text-sm font-bold text-gray-800 block">Thanh toán qua VNPay</span>
-                      <span className="text-[11px] text-gray-400 font-medium">Hỗ trợ thẻ ATM nội địa & QR Code</span>
-                    </div>
-                  </div>
-                  <svg className="w-5 h-5 text-gray-400 group-hover:text-[#1f3f2d] transform group-hover:translate-x-0.5 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
-                  </svg>
-                </button>
-
-                {/* MoMo Option */}
-                <button
-                  disabled={paying}
-                  onClick={() => handlePayNow('momo')}
-                  className="flex items-center justify-between p-4 bg-white hover:bg-gray-50 rounded-2xl border-2 border-gray-100 hover:border-[#1f3f2d]/30 transition-all group text-left active:scale-[0.99] disabled:opacity-50"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-pink-50 flex items-center justify-center font-bold text-pink-600 text-xs shadow-sm">
-                      MOMO
-                    </div>
-                    <div>
-                      <span className="text-sm font-bold text-gray-800 block">Ví điện tử MoMo</span>
-                      <span className="text-[11px] text-gray-400 font-medium">Thanh toán nhanh bằng ứng dụng MoMo</span>
-                    </div>
-                  </div>
-                  <svg className="w-5 h-5 text-gray-400 group-hover:text-[#1f3f2d] transform group-hover:translate-x-0.5 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            {/* Modal Footer */}
-            {paying && (
-              <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-center gap-2 text-xs font-bold text-[#1f3f2d]">
-                <div className="w-4 h-4 border-2 border-[#1f3f2d] border-t-transparent rounded-full animate-spin"></div>
-                Đang chuyển hướng đến cổng thanh toán...
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

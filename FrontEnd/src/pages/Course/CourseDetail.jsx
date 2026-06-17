@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { getCourseById, getCourses, getLessonsByCourse, createOrder } from '../../services/api';
+import { getCourseById, getCourses, createOrder, getLessonsByCourse } from '../../services/api';
 import CourseCard from '../../components/common/CourseCard';
-import { 
-  ChevronDown, 
-  ChevronUp, 
-  PlayCircle, 
-  CheckCircle2, 
-  Lock, 
-  Star, 
-  Users, 
-  Clock, 
-  FileText, 
-  Award, 
-  Smartphone, 
+import {
+  ChevronDown,
+  ChevronUp,
+  PlayCircle,
+  CheckCircle2,
+  Lock,
+  Star,
+  Users,
+  Clock,
+  FileText,
+  Award,
+  Smartphone,
   HelpCircle,
   MessageSquare,
   BookOpen
@@ -26,14 +26,14 @@ const CourseDetail = () => {
   const [lessons, setLessons] = useState([]);
   const [relatedCourses, setRelatedCourses] = useState([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Marketplace Specific States
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [activeTabMarket, setActiveTabMarket] = useState('description');
   const [seatsLeft, setSeatsLeft] = useState(12);
   const [images, setImages] = useState([]);
-  
+
   // Student Specific States
   const [activeTabStudent, setActiveTabStudent] = useState('Nội dung');
   const [expandedSections, setExpandedSections] = useState([1]);
@@ -44,11 +44,11 @@ const CourseDetail = () => {
       try {
         const data = await getCourseById(id);
         setCourse(data);
-        
+
         const courseImages = data.images && data.images.length > 0
           ? data.images
           : [data.thumbnailUrl || "https://images.unsplash.com/photo-1513258496099-481620d4ce8d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"];
-        
+
         setImages(courseImages);
         setActiveImageIndex(0);
 
@@ -76,7 +76,7 @@ const CourseDetail = () => {
         setLoading(false);
       }
     };
-    
+
     fetchDetail();
     setSeatsLeft(Math.floor(Math.random() * 15) + 3);
   }, [id]);
@@ -89,17 +89,19 @@ const CourseDetail = () => {
     setActiveImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
 
-  const handleEnrollNow = async () => {
+  const handleAddToCart = async () => {
+    const isLoggedIn = localStorage.getItem('isLoggedIn');
+    if (isLoggedIn !== 'true') {
+      navigate('/login');
+      return;
+    }
     try {
-      const res = await createOrder(id, "vnpay");
-      if (res && res.payUrl) {
-        window.location.href = res.payUrl;
-      } else {
-        alert("Không thể khởi tạo thanh toán. Vui lòng đăng nhập.");
-      }
+      await createOrder(course._id, 'vnpay');
+      // Redirect to pending orders tab
+      navigate('/my-courses');
     } catch (err) {
-      console.error(err);
-      alert(err.message || "Đã xảy ra lỗi khi đăng ký khóa học.");
+      console.error("Lỗi thêm vào giỏ hàng:", err);
+      alert(err.message || "Không thể thêm vào giỏ hàng");
     }
   };
 
@@ -109,7 +111,6 @@ const CourseDetail = () => {
     );
   };
 
-  // Helper to map DB lessons into the student UI sectioned structure
   const groupLessonsToSections = () => {
     if (!lessons || lessons.length === 0) {
       // Fallback static list matching LE-71 template structure
@@ -242,7 +243,7 @@ const CourseDetail = () => {
   if (course.isEnrolled) {
     const studentSections = groupLessonsToSections();
     const progressPercent = course.enrollment?.progressPercent || 0;
-    
+
     // Find current active lesson to display on "Tiếp tục học"
     let activeLesson = null;
     for (const sec of studentSections) {
@@ -266,9 +267,9 @@ const CourseDetail = () => {
               <span>&gt;</span>
               <span className="text-emerald-100">Học trực tuyến</span>
             </div>
-            
+
             <h1 className="text-3xl md:text-4xl font-extrabold mb-6">{course.title}</h1>
-            
+
             <div className="flex flex-wrap items-center gap-6 mb-8">
               <div className="flex items-center gap-1 text-emerald-300">
                 <Star size={18} fill="currentColor" />
@@ -283,7 +284,7 @@ const CourseDetail = () => {
 
             <div className="flex items-center gap-4 mb-8">
               <div className="w-12 h-12 rounded-full border-2 border-emerald-400 bg-white/10 flex items-center justify-center font-bold text-white text-lg overflow-hidden">
-                {course.teacherId?.username?.substring(0,2).toUpperCase() || 'GV'}
+                {course.teacherId?.username?.substring(0, 2).toUpperCase() || 'GV'}
               </div>
               <div>
                 <p className="font-bold">{course.teacherId?.username || "Giảng viên EduLingo"}</p>
@@ -302,13 +303,13 @@ const CourseDetail = () => {
 
         {/* Content Grid */}
         <main className="max-w-6xl mx-auto px-8 py-10 grid grid-cols-1 lg:grid-cols-3 gap-12">
-          
+
           {/* Left Column: Course Info */}
           <div className="lg:col-span-2">
             {/* Tabs */}
             <div className="flex gap-8 border-b border-gray-200 mb-8">
               {['Nội dung', 'Bài tập', 'Kiểm tra', 'Q&A'].map(tab => (
-                <button 
+                <button
                   key={tab}
                   onClick={() => setActiveTabStudent(tab)}
                   className={`pb-4 text-sm font-bold transition-all ${activeTabStudent === tab ? 'text-[#10B981] border-b-2 border-[#10B981]' : 'text-gray-400 hover:text-gray-600'}`}
@@ -325,7 +326,7 @@ const CourseDetail = () => {
                 <div className="space-y-4">
                   {studentSections.map(section => (
                     <div key={section.id} className="border border-gray-100 rounded-xl overflow-hidden shadow-sm">
-                      <button 
+                      <button
                         onClick={() => toggleSection(section.id)}
                         className="w-full flex items-center justify-between p-4 bg-white hover:bg-gray-50 transition-colors cursor-pointer"
                       >
@@ -335,12 +336,12 @@ const CourseDetail = () => {
                         </div>
                         <span className="text-xs text-gray-500 font-medium">{section.duration}</span>
                       </button>
-                      
+
                       {expandedSections.includes(section.id) && (
                         <div className="divide-y divide-gray-50 bg-white">
                           {section.items.map(item => (
-                            <div 
-                              key={item.id} 
+                            <div
+                              key={item.id}
                               onClick={() => handleLessonClick(item)}
                               className="flex items-center justify-between p-4 pl-12 group hover:bg-[#F4FBF4] transition-colors cursor-pointer"
                             >
@@ -405,10 +406,10 @@ const CourseDetail = () => {
           <aside className="lg:col-span-1 space-y-6">
             <div className="bg-white rounded-2xl shadow-xl shadow-emerald-900/5 border border-gray-100 overflow-hidden sticky top-24">
               <div className="relative aspect-video group bg-gray-100">
-                <img 
-                  src={course.thumbnailUrl || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=600"} 
-                  className="w-full h-full object-cover" 
-                  alt="Preview" 
+                <img
+                  src={course.thumbnailUrl || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=600"}
+                  className="w-full h-full object-cover"
+                  alt="Preview"
                 />
                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                   <div className="w-16 h-16 bg-white/20 backdrop-blur-md border border-white/30 rounded-full flex items-center justify-center">
@@ -436,7 +437,7 @@ const CourseDetail = () => {
                   </div>
                 </div>
 
-                <button 
+                <button
                   onClick={() => activeLesson && handleLessonClick(activeLesson)}
                   className="w-full py-4 bg-[#10B981] hover:bg-[#0da271] text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                 >
@@ -480,14 +481,14 @@ const CourseDetail = () => {
   // =========================================================================
   // 2. PUBLIC MARKETPLACE VIEW (IF NOT ENROLLED/NOT PAID YET)
   // =========================================================================
-  const discountPercent = course.discountPrice > 0 
+  const discountPercent = course.discountPrice > 0
     ? Math.round(((course.price - course.discountPrice) / course.price) * 100)
     : 0;
 
   return (
     <div className="min-h-screen bg-gray-50/50 pt-28 pb-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Breadcrumbs */}
         <nav className="flex text-sm font-medium text-gray-500 mb-8 items-center gap-2">
           <Link to="/" className="hover:text-gray-900 transition-colors">Trang chủ</Link>
@@ -504,20 +505,20 @@ const CourseDetail = () => {
         {/* Product Grid */}
         <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden p-6 md:p-8 lg:p-12 mb-16">
           <div className="lg:grid lg:grid-cols-12 lg:gap-12 xl:gap-16">
-            
+
             {/* Left: Swiper Slider */}
             <div className="lg:col-span-6 mb-8 lg:mb-0">
               <div className="relative rounded-2xl overflow-hidden bg-gray-900 h-[300px] sm:h-[400px] md:h-[450px] shadow-lg group">
-                <img 
-                  src={images[activeImageIndex]} 
+                <img
+                  src={images[activeImageIndex]}
                   alt={`Slide ${activeImageIndex + 1}`}
                   className="w-full h-full object-cover transition-all duration-700 ease-in-out transform hover:scale-105"
                 />
-                
+
                 {/* Arrow Navigation */}
                 {images.length > 1 && (
                   <>
-                    <button 
+                    <button
                       onClick={handlePrevImage}
                       className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-gray-800 flex items-center justify-center shadow-lg transition-all transform hover:scale-105 active:scale-95 opacity-0 group-hover:opacity-100 cursor-pointer"
                     >
@@ -525,7 +526,7 @@ const CourseDetail = () => {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7" />
                       </svg>
                     </button>
-                    <button 
+                    <button
                       onClick={handleNextImage}
                       className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-gray-800 flex items-center justify-center shadow-lg transition-all transform hover:scale-105 active:scale-95 opacity-0 group-hover:opacity-100 cursor-pointer"
                     >
@@ -546,12 +547,11 @@ const CourseDetail = () => {
                 {/* Slides Dots Indicators */}
                 <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex space-x-1.5 bg-black/30 backdrop-blur-md px-3 py-1.5 rounded-full">
                   {images.map((_, idx) => (
-                    <button 
+                    <button
                       key={idx}
                       onClick={() => setActiveImageIndex(idx)}
-                      className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                        activeImageIndex === idx ? 'w-5 bg-white' : 'bg-white/50'
-                      }`}
+                      className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${activeImageIndex === idx ? 'w-5 bg-white' : 'bg-white/50'
+                        }`}
                     />
                   ))}
                 </div>
@@ -561,12 +561,11 @@ const CourseDetail = () => {
               {images.length > 1 && (
                 <div className="grid grid-cols-4 gap-3 mt-4">
                   {images.map((img, idx) => (
-                    <button 
+                    <button
                       key={idx}
                       onClick={() => setActiveImageIndex(idx)}
-                      className={`relative aspect-video rounded-xl overflow-hidden bg-gray-100 border-2 transition-all cursor-pointer ${
-                        activeImageIndex === idx ? 'border-[#2f6345] shadow-md ring-2 ring-green-100' : 'border-transparent hover:border-gray-200'
-                      }`}
+                      className={`relative aspect-video rounded-xl overflow-hidden bg-gray-100 border-2 transition-all cursor-pointer ${activeImageIndex === idx ? 'border-[#2f6345] shadow-md ring-2 ring-green-100' : 'border-transparent hover:border-gray-200'
+                        }`}
                     >
                       <img src={img} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
                     </button>
@@ -625,15 +624,15 @@ const CourseDetail = () => {
                     <div className="flex items-center gap-2">
                       <span className={`w-2.5 h-2.5 rounded-full ${seatsLeft <= 5 ? 'bg-red-500 animate-pulse' : 'bg-orange-500'}`} />
                       <span className="text-sm font-bold text-gray-800">
-                        {seatsLeft <= 5 
-                          ? `Gấp! Chỉ còn lại ${seatsLeft} chỗ trống` 
+                        {seatsLeft <= 5
+                          ? `Gấp! Chỉ còn lại ${seatsLeft} chỗ trống`
                           : `Tình trạng lớp học: Còn ${seatsLeft} chỗ`}
                       </span>
                     </div>
                     <span className="text-xs text-gray-400">Giới hạn học viên tối đa: 30</span>
                   </div>
                   <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-                    <div 
+                    <div
                       className={`h-full rounded-full transition-all duration-1000 ${seatsLeft <= 5 ? 'bg-red-500' : 'bg-orange-500'}`}
                       style={{ width: `${(seatsLeft / 30) * 100}%` }}
                     />
@@ -664,14 +663,14 @@ const CourseDetail = () => {
                   <div className="flex flex-col gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Số lượng tài khoản</span>
                     <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden w-32 bg-white">
-                      <button 
+                      <button
                         onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
                         className="w-10 h-10 flex items-center justify-center font-bold text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
                       >
                         -
                       </button>
                       <span className="flex-1 text-center font-bold text-gray-800">{quantity}</span>
-                      <button 
+                      <button
                         onClick={() => setQuantity(prev => Math.min(seatsLeft, prev + 1))}
                         className="w-10 h-10 flex items-center justify-center font-bold text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
                       >
@@ -679,15 +678,24 @@ const CourseDetail = () => {
                       </button>
                     </div>
                   </div>
-                  
+
                   <div className="flex-1 min-w-[200px] flex flex-col gap-2 pt-6 sm:pt-0">
                     <span className="text-xs text-right text-gray-400">Đăng ký lớp học theo nhóm nhận nhiều ưu đãi</span>
                     <div className="flex gap-3">
-                      <button 
-                        onClick={handleEnrollNow}
-                        className="flex-1 py-3 px-6 bg-[#1f3f2d] hover:bg-[#152a1e] text-white font-bold rounded-xl shadow-lg shadow-green-950/20 active:scale-98 transition-all cursor-pointer"
+                      <Link
+                        to={`/checkout/${course._id}`}
+                        className="flex-1 py-3 px-6 bg-[#1f3f2d] hover:bg-[#152a1e] text-white text-center font-bold rounded-xl shadow-lg shadow-green-950/20 active:scale-98 transition-all inline-block"
                       >
                         Đăng Ký Ngay
+                      </Link>
+                      <button
+                        onClick={handleAddToCart}
+                        className="p-3 bg-green-50 hover:bg-green-100 text-[#1f3f2d] rounded-xl border border-green-100 active:scale-98 transition-all"
+                        title="Thêm vào giỏ hàng (Chờ thanh toán)"
+                      >
+                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                        </svg>
                       </button>
                     </div>
                   </div>
@@ -701,33 +709,30 @@ const CourseDetail = () => {
         {/* Tabbed Info Section */}
         <div className="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden mb-16 p-6 md:p-8 lg:p-12">
           <div className="border-b border-gray-100 flex space-x-6 mb-8 overflow-x-auto pb-1">
-            <button 
+            <button
               onClick={() => setActiveTabMarket('description')}
-              className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap cursor-pointer ${
-                activeTabMarket === 'description' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
-              }`}
+              className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap cursor-pointer ${activeTabMarket === 'description' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
+                }`}
             >
               Mô tả khóa học
               {activeTabMarket === 'description' && (
                 <span className="absolute bottom-0 left-0 w-full h-1 bg-[#2f6345] rounded-full" />
               )}
             </button>
-            <button 
+            <button
               onClick={() => setActiveTabMarket('curriculum')}
-              className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap cursor-pointer ${
-                activeTabMarket === 'curriculum' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
-              }`}
+              className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap cursor-pointer ${activeTabMarket === 'curriculum' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
+                }`}
             >
               Lộ trình bài học ({lessons.length || 12} bài)
               {activeTabMarket === 'curriculum' && (
                 <span className="absolute bottom-0 left-0 w-full h-1 bg-[#2f6345] rounded-full" />
               )}
             </button>
-            <button 
+            <button
               onClick={() => setActiveTabMarket('teacher')}
-              className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap cursor-pointer ${
-                activeTabMarket === 'teacher' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
-              }`}
+              className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap cursor-pointer ${activeTabMarket === 'teacher' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
+                }`}
             >
               Giảng viên phụ trách
               {activeTabMarket === 'teacher' && (
