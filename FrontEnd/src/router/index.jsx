@@ -13,6 +13,7 @@ import FlashcardDetail from '../pages/Flashcard/FlashcardDetail';
 import StudySession from '../pages/Flashcard/StudySession';
 import PaymentSuccess from '../pages/Payment/PaymentSuccess';
 import PaymentFailed from '../pages/Payment/PaymentFailed';
+import Checkout from '../pages/Payment/Checkout';
 
 export const router = createBrowserRouter([
   {
@@ -63,6 +64,10 @@ export const router = createBrowserRouter([
         path: '/payment-failed',
         element: <PaymentFailed />,
       },
+      {
+        path: '/checkout/:courseId',
+        element: <Checkout />,
+      },
     ]
   },
   {
@@ -78,3 +83,6 @@ export const router = createBrowserRouter([
     element: <ForgotPassword />,
   }
 ]);
+
+// Force Vite HMR reload for stashed changes
+

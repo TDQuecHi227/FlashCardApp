@@ -6,6 +6,7 @@ const PaymentFailed = () => {
   
   const orderId = searchParams.get('vnp_TxnRef') || 'N/A';
   const responseCode = searchParams.get('vnp_ResponseCode') || 'N/A';
+  const courseId = searchParams.get('courseId');
 
   // Map response codes to clear explanations
   const getErrorMessage = (code) => {
@@ -70,7 +71,7 @@ const PaymentFailed = () => {
 
           <div className="flex flex-col space-y-3 pt-2">
             <Link 
-              to="/courses"
+              to={courseId ? `/checkout/${courseId}` : "/courses"}
               className="w-full bg-[#2f6345] hover:bg-[#1f3f2d] text-white text-center py-3.5 px-6 rounded-2xl font-semibold transition-all shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 flex items-center justify-center space-x-2"
             >
               <span>Thử thanh toán lại</span>

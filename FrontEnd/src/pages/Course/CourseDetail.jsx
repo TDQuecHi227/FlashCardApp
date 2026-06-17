@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { getCourseById, getCourses, getLessonsByCourse, createOrder } from '../../services/api';
+import { getCourseById, getCourses, createOrder, getLessonsByCourse } from '../../services/api';
 import CourseCard from '../../components/common/CourseCard';
 import {
   ChevronDown,
@@ -16,8 +16,7 @@ import {
   Smartphone,
   HelpCircle,
   MessageSquare,
-  BookOpen,
-  ShoppingCart
+  BookOpen
 } from 'lucide-react';
 
 const CourseDetail = () => {
@@ -91,40 +90,27 @@ const CourseDetail = () => {
   };
 
   const handleAddToCart = async () => {
-    try {
-      const res = await createOrder(id, "vnpay");
-      if (res && res.order) {
-        alert("Đã thêm khóa học vào danh sách chờ thanh toán (Giỏ hàng) thành công!");
-      } else {
-        alert("Không thể thêm vào giỏ hàng. Vui lòng đăng nhập.");
-      }
-    } catch (err) {
-      console.error(err);
-      alert(err.message || "Đã xảy ra lỗi khi thêm vào giỏ hàng.");
+    const isLoggedIn = localStorage.getItem('isLoggedIn');
+    if (isLoggedIn !== 'true') {
+      navigate('/login');
+      return;
     }
-  };
-
-  const handleEnrollNow = async () => {
     try {
-      const res = await createOrder(id, "vnpay");
-      if (res && res.payUrl) {
-        window.location.href = res.payUrl;
-      } else {
-        alert("Không thể khởi tạo thanh toán. Vui lòng đăng nhập.");
-      }
+      await createOrder(course._id, 'vnpay');
+      // Redirect to pending orders tab
+      navigate('/my-courses');
     } catch (err) {
-      console.error(err);
-      alert(err.message || "Đã xảy ra lỗi khi đăng ký khóa học.");
+      console.error("Lỗi thêm vào giỏ hàng:", err);
+      alert(err.message || "Không thể thêm vào giỏ hàng");
     }
   };
 
   const toggleSection = (sectionId) => {
-    setExpandedSections(prev =>
+    setExpandedSections(prev => 
       prev.includes(sectionId) ? prev.filter(s => s !== sectionId) : [...prev, sectionId]
     );
   };
 
-  // Helper to map DB lessons into the student UI sectioned structure
   const groupLessonsToSections = () => {
     if (!lessons || lessons.length === 0) {
       // Fallback static list matching LE-71 template structure
@@ -164,11 +150,11 @@ const CourseDetail = () => {
 
     const sections = [];
     const sectionSize = 5;
-
+    
     for (let i = 0; i < lessons.length; i += sectionSize) {
       const chunk = lessons.slice(i, i + sectionSize);
       const sectionNum = Math.floor(i / sectionSize) + 1;
-
+      
       let sectionTitle = `Section ${sectionNum}: `;
       if (sectionNum === 1) sectionTitle += "Giới thiệu & Kiến thức nền tảng";
       else if (sectionNum === 2) sectionTitle += "Trọng tâm & Luyện tập giao tiếp";
@@ -183,7 +169,7 @@ const CourseDetail = () => {
           // Determine status for mock classroom progression
           let status = 'locked';
           const totalIndex = i + index;
-
+          
           if (course?.enrollment) {
             const completedLessons = course.enrollment.lessonsCompleted || 0;
             if (totalIndex < completedLessons) {
@@ -216,7 +202,7 @@ const CourseDetail = () => {
       alert("Bài học này đang được khóa. Hãy hoàn thành các bài học trước để mở khóa.");
       return;
     }
-
+    
     if (item.type === 'flashcard' && item.flashcardSetId) {
       navigate(`/flashcards/${item.flashcardSetId}/study`);
     } else if (item.type === 'video') {
@@ -695,19 +681,21 @@ const CourseDetail = () => {
 
                   <div className="flex-1 min-w-[200px] flex flex-col gap-2 pt-6 sm:pt-0">
                     <span className="text-xs text-right text-gray-400">Đăng ký lớp học theo nhóm nhận nhiều ưu đãi</span>
-                    <div className="flex gap-3 w-full">
-                      <button 
-                        onClick={handleAddToCart}
-                        className="flex-1 py-3 px-6 bg-white hover:bg-gray-50 text-[#1f3f2d] border-2 border-[#1f3f2d] font-bold rounded-xl active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        <ShoppingCart size={18} />
-                        Thêm Vào Giỏ Hàng
-                      </button>
-                      <button 
-                        onClick={handleEnrollNow}
-                        className="flex-1 py-3 px-6 bg-[#1f3f2d] hover:bg-[#152a1e] text-white font-bold rounded-xl shadow-lg shadow-green-950/20 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    <div className="flex gap-3">
+                      <Link
+                        to={`/checkout/${course._id}`}
+                        className="flex-1 py-3 px-6 bg-[#1f3f2d] hover:bg-[#152a1e] text-white text-center font-bold rounded-xl shadow-lg shadow-green-950/20 active:scale-98 transition-all inline-block"
                       >
                         Đăng Ký Ngay
+                      </Link>
+                      <button
+                        onClick={handleAddToCart}
+                        className="p-3 bg-green-50 hover:bg-green-100 text-[#1f3f2d] rounded-xl border border-green-100 active:scale-98 transition-all"
+                        title="Thêm vào giỏ hàng (Chờ thanh toán)"
+                      >
+                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                        </svg>
                       </button>
                     </div>
                   </div>

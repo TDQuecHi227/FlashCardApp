@@ -9,6 +9,7 @@ const PaymentSuccess = () => {
   const amount = amountRaw ? parseInt(amountRaw) / 100 : 0;
   const transactionNo = searchParams.get('vnp_TransactionNo') || 'N/A';
   const bankCode = searchParams.get('vnp_BankCode') || 'N/A';
+  const courseId = searchParams.get('courseId');
   
   // Format vnp_PayDate (YYYYMMDDHHmmss) to DD/MM/YYYY HH:mm:ss
   const payDateRaw = searchParams.get('vnp_PayDate');
@@ -36,7 +37,7 @@ const PaymentSuccess = () => {
           
           {/* Animated Success Checkmark Ring */}
           <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mb-4 border-2 border-green-500/30 animate-pulse">
-            <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
+            <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center shadow-lg">
               <svg className="w-9.5 h-9.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
               </svg>
@@ -78,7 +79,7 @@ const PaymentSuccess = () => {
 
           <div className="flex flex-col space-y-3 pt-2">
             <Link 
-              to="/user/profile"
+              to={courseId ? `/courses/${courseId}` : "/user/profile"}
               className="w-full bg-[#2f6345] hover:bg-[#1f3f2d] text-white text-center py-3.5 px-6 rounded-2xl font-semibold transition-all shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 flex items-center justify-center space-x-2"
             >
               <span>Bắt đầu học ngay</span>
