@@ -213,8 +213,73 @@ const cancelPendingOrder = async (orderId, userId) => {
   }
 };
 
+const handlePaymentWebhook = async ({ orderId, paymentGatewayId, status }) => {
+  try {
+    const order = await Order.findById(orderId);
+    if (!order) {
+      const error = new Error("ORDER_NOT_FOUND");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    if (order.status !== "pending") {
+      const error = new Error("ORDER_NOT_PENDING");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (status === "success") {
+      order.status = "paid";
+      order.paidAt = new Date();
+      order.paymentGatewayId = paymentGatewayId || "";
+      await order.save();
+
+      // Tạo Enrollment nếu chưa có
+      const existingEnrollment = await Enrollment.findOne({
+        userId: order.userId,
+        courseId: order.courseId,
+        status: "active"
+      });
+
+      if (!existingEnrollment) {
+        await Enrollment.create({
+          userId: order.userId,
+          courseId: order.courseId,
+          orderId: order._id,
+          status: "active"
+        });
+
+        // Cập nhật thống kê của Course
+        const course = await Course.findById(order.courseId);
+        if (course) {
+          course.totalEnrollments += 1;
+          course.totalRevenue += order.finalPrice;
+          await course.save();
+
+          // Cập nhật thống kê doanh thu (Revenue)
+          try {
+            await updateRevenueStats(order, course);
+          } catch (revError) {
+            console.error("Lỗi khi cập nhật thống kê doanh thu: ", revError);
+          }
+        }
+      }
+    } else {
+      order.status = "failed";
+      await order.save();
+    }
+
+    return order;
+  } catch (error) {
+    console.error("Error in orderService.handlePaymentWebhook: ", error);
+    throw error;
+  }
+};
+
 module.exports = {
   createOrder,
   processPayment,
   cancelPendingOrder,
+  handlePaymentWebhook,
 };
+

@@ -352,8 +352,8 @@ const orderCreateSchema = Joi.object({
       "any.required": "Course ID là bắt buộc.",
     }),
   paymentMethod: Joi.string()
-    .valid("momo", "vnpay")
-    .default("momo")
+    .valid("vnpay")
+    .default("vnpay")
     .optional(),
 });
 
