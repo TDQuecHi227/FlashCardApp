@@ -120,7 +120,24 @@ const processPayment = async (
   return order;
 };
 
+const cancelPendingOrder = async (orderId, userId) => {
+  try {
+    const order = await Order.findOne({ _id: orderId, userId, status: "pending" });
+    if (!order) {
+      const error = new Error("ORDER_NOT_FOUND_OR_NOT_PENDING");
+      error.statusCode = 404;
+      throw error;
+    }
+    await Order.deleteOne({ _id: orderId });
+    return { message: "Hủy đơn hàng thành công." };
+  } catch (error) {
+    console.log("Error in orderService.cancelPendingOrder: ", error);
+    throw error;
+  }
+};
+
 module.exports = {
   createOrder,
   processPayment,
+  cancelPendingOrder,
 };

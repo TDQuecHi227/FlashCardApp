@@ -118,6 +118,19 @@ const moderateCourse = async (req, res) => {
     }
 };
 
+const getMyCourses = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const result = await courseService.getMyCourses(userId);
+        return res.status(httpStatus.OK).json(result);
+    } catch (error) {
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+            message: "Lỗi khi lấy danh sách khóa học của bạn.",
+            error: error.message,
+        });
+    }
+};
+
 module.exports = {
     getAllCourses,
     getCourseDetail,
@@ -125,4 +138,5 @@ module.exports = {
     submitCourse,
     getPendingCourses,
     moderateCourse,
+    getMyCourses,
 }

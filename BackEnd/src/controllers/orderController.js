@@ -123,11 +123,17 @@ const handleVNPayReturn = async (req, res) => {
       return res.redirect(`${baseUrl}/payment-failed?${queryString}`);
     }
 
+    const orderId = req.query.vnp_TxnRef;
+    const transactionId = req.query.vnp_TransactionNo;
     const responseCode = req.query.vnp_ResponseCode;
+
     if (responseCode === "00") {
+      // Cập nhật trạng thái đơn hàng & ghi danh tại đây (hỗ trợ localhost & dự phòng)
+      await orderService.processPayment(orderId, "success", transactionId);
       return res.redirect(`${baseUrl}/payment-success?${queryString}`);
     }
 
+    await orderService.processPayment(orderId, "failed", transactionId);
     return res.redirect(`${baseUrl}/payment-failed?${queryString}`);
   } catch (error) {
     console.error("Lỗi VNPay Return:", error);
@@ -154,8 +160,26 @@ const handleMoMoIPN = async (req, res) => {
   }
 };
 
+const cancelOrder = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { id } = req.params;
+    const result = await orderService.cancelPendingOrder(id, userId);
+    return res.status(httpStatus.OK || 200).json(result);
+  } catch (error) {
+    if (error.message === "ORDER_NOT_FOUND_OR_NOT_PENDING") {
+      return res.status(httpStatus.NOT_FOUND || 404).json({ message: "Không tìm thấy đơn hàng chờ thanh toán này." });
+    }
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR || 500).json({
+      message: "Lỗi hệ thống khi hủy đơn hàng.",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   createOrder,
   handleVNPayReturn,
-  handleMoMoIPN
+  handleMoMoIPN,
+  cancelOrder
 };

@@ -38,3 +38,20 @@ export const getCourses = async (params = {}) => {
   const query = new URLSearchParams(params).toString();
   return await apiCall(`/api/v1/courses?${query}`);
 };
+
+export const getMyCourses = async () => {
+  return await apiCall("/api/v1/courses/my-courses");
+};
+
+export const createOrder = async (courseId, paymentMethod = "vnpay") => {
+  return await apiCall("/api/v1/orders", {
+    method: "POST",
+    body: JSON.stringify({ courseId, paymentMethod }),
+  });
+};
+
+export const deleteOrder = async (orderId) => {
+  return await apiCall(`/api/v1/orders/${orderId}`, {
+    method: "DELETE",
+  });
+};

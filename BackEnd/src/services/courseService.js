@@ -1,4 +1,6 @@
 const Course = require("../models/Course.js");
+const Enrollment = require("../models/Enrollment.js");
+const Order = require("../models/Order.js");
 const getAllCourses = async (page = 1, limit = 9, filters = {}) => {
   try {
     const skip = (page - 1) * limit;
@@ -177,6 +179,84 @@ const moderateCourse = async (courseId, moderationData) => {
   }
 };
 
+const getMyCourses = async (userId) => {
+  try {
+    // 1. Lấy danh sách khóa học đã thanh toán (active enrollments)
+    const enrollments = await Enrollment.find({
+      userId,
+      status: "active"
+    }).populate({
+      path: "courseId",
+      populate: {
+        path: "teacherId",
+        select: "username email"
+      }
+    });
+
+    // 2. Lấy danh sách khóa học đang chờ thanh toán (pending orders)
+    const pendingOrders = await Order.find({
+      userId,
+      status: "pending"
+    }).populate({
+      path: "courseId",
+      populate: {
+        path: "teacherId",
+        select: "username email"
+      }
+    });
+
+    // Map dữ liệu sạch để trả về frontend (khóa học đã thanh toán)
+    const paidCourses = enrollments
+      .filter(e => e.courseId) // Đảm bảo khóa học tồn tại
+      .map(e => ({
+        enrollmentId: e._id,
+        progressPercent: e.progressPercent,
+        lessonsCompleted: e.lessonsCompleted,
+        lastAccessedAt: e.lastAccessedAt,
+        ...e.courseId.toObject()
+      }));
+
+    // Tập hợp các ID khóa học đã thanh toán
+    const paidCourseIds = new Set(paidCourses.map(c => c._id.toString()));
+
+    // Lọc các đơn hàng chờ thanh toán: loại bỏ các khóa học đã thanh toán và loại bỏ đơn hàng trùng lặp (chỉ lấy đơn mới nhất)
+    const uniquePendingMap = new Map();
+    const sortedPendingOrders = [...pendingOrders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    for (const order of sortedPendingOrders) {
+      if (!order.courseId) continue;
+      
+      const courseIdStr = order.courseId._id.toString();
+      
+      // Bỏ qua nếu đã thanh toán
+      if (paidCourseIds.has(courseIdStr)) continue;
+
+      // Chỉ lấy đơn hàng mới nhất
+      if (!uniquePendingMap.has(courseIdStr)) {
+        uniquePendingMap.set(courseIdStr, {
+          orderId: order._id,
+          originalPrice: order.originalPrice,
+          discountPrice: order.discountPrice,
+          finalPrice: order.finalPrice,
+          paymentMethod: order.paymentMethod,
+          createdAt: order.createdAt,
+          ...order.courseId.toObject()
+        });
+      }
+    }
+
+    const pendingCourses = Array.from(uniquePendingMap.values());
+
+    return {
+      paid: paidCourses,
+      pending: pendingCourses
+    };
+  } catch (error) {
+    console.log("Error in courseService.getMyCourses: ", error);
+    throw error;
+  }
+};
+
 module.exports = {
   getAllCourses,
   getCourseById,
@@ -184,4 +264,5 @@ module.exports = {
   submitCourseForApproval,
   getPendingCourses,
   moderateCourse,
+  getMyCourses,
 };

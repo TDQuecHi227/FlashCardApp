@@ -3,6 +3,7 @@ import MainLayout from '../components/layout/MainLayout';
 import Home from '../pages/Home';
 import CourseList from '../pages/Course/CourseList';
 import CourseDetail from '../pages/Course/CourseDetail';
+import MyCourses from '../pages/Course/MyCourses';
 import Profile from '../pages/User/Profile';
 import Login from '../pages/Auth/Login';
 import Register from '../pages/Auth/Register';
@@ -29,6 +30,10 @@ export const router = createBrowserRouter([
       {
         path: '/courses',
         element: <CourseList />,
+      },
+      {
+        path: '/my-courses',
+        element: <MyCourses />,
       },
       {
         path: '/user/profile',

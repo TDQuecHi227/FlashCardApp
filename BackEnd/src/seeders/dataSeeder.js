@@ -25,7 +25,7 @@ const seedAll = async () => {
     await connectDB();
 
     // Xóa index cũ bị lỗi (nếu có)
-    try { await Course.collection.dropIndex("slug_1"); } catch (e) {}
+    try { await Course.collection.dropIndex("slug_1"); } catch (e) { }
 
     console.log("🗑️ Đang xóa toàn bộ dữ liệu cũ...");
     await Promise.all([
