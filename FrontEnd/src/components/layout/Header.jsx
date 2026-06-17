@@ -101,7 +101,7 @@ const Header = () => {
           <div className="hidden md:flex items-center space-x-4">
             {user ? (
               <div className="flex items-center gap-3">
-                <Link to="/my-courses" className="p-2 text-gray-500 hover:bg-gray-100 rounded-full transition-colors">
+                <Link to="/my-courses" state={{ activeTab: 'pending' }} className="p-2 text-gray-500 hover:bg-gray-100 rounded-full transition-colors">
                   <ShoppingCart size={20} />
                 </Link>
 

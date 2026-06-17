@@ -58,7 +58,7 @@ const orderSchema = new mongoose.Schema(
     // Thông tin cổng thanh toán
     paymentMethod: {
       type: String,
-      default: "", // "vnpay", "momo", "stripe"...
+      default: "", // "vnpay" ...
     },
     paymentGatewayId: {
       type: String,
