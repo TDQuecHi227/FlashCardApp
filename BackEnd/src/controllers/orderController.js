@@ -177,9 +177,36 @@ const cancelOrder = async (req, res) => {
   }
 };
 
+const handlePaymentCallback = async (req, res) => {
+  try {
+    const { orderId, status, paymentMethod, transactionId } = req.body;
+
+    if (!orderId) {
+      return res.status(httpStatus.BAD_REQUEST || 400).json({ message: "Thiếu orderId." });
+    }
+
+    const order = await orderService.processPayment(orderId, status, transactionId, paymentMethod);
+
+    return res.status(httpStatus.OK || 200).json({
+      message: "Xử lý callback thanh toán thành công.",
+      order
+    });
+  } catch (error) {
+    console.error("Lỗi khi xử lý payment callback:", error);
+    if (error.message === "ORDER_NOT_FOUND") {
+      return res.status(httpStatus.NOT_FOUND || 404).json({ message: "Không tìm thấy đơn hàng." });
+    }
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR || 500).json({
+      message: "Lỗi hệ thống khi xử lý callback.",
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   createOrder,
   handleVNPayReturn,
   handleMoMoIPN,
-  cancelOrder
+  cancelOrder,
+  handlePaymentCallback
 };
