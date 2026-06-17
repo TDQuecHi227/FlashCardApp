@@ -11,12 +11,7 @@ const createOrder = async (req, res) => {
 
     const order = await orderService.createOrder(userId, { courseId, paymentMethod });
 
-    let payUrl = "";
-    if (paymentMethod === "momo") {
-      payUrl = await paymentService.createMoMoUrl(order, req);
-    } else if (paymentMethod === "vnpay") {
-      payUrl = paymentService.createVNPayUrl(order, req);
-    }
+    let payUrl = payUrl = paymentService.createVNPayUrl(order, req);
 
     return res.status(httpStatus.CREATED || 201).json({
       message: "Tạo đơn hàng thành công",
@@ -142,24 +137,6 @@ const handleVNPayReturn = async (req, res) => {
   }
 };
 
-const handleMoMoIPN = async (req, res) => {
-  try {
-    // Trong thực tế cần verify chữ ký signature của MoMo
-    const { orderId, resultCode, transId } = req.body;
-
-    if (resultCode === 0) {
-      await orderService.processPayment(orderId, "success", transId);
-    } else {
-      await orderService.processPayment(orderId, "failed", transId);
-    }
-
-    return res.status(200).json({ message: "Received IPN" });
-  } catch (error) {
-    console.error("Lỗi MoMo IPN:", error);
-    return res.status(500).json({ message: "Error processing IPN" });
-  }
-};
-
 const cancelOrder = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -203,10 +180,48 @@ const handlePaymentCallback = async (req, res) => {
   }
 };
 
+const handleWebhook = async (req, res) => {
+  try {
+    const { orderId, paymentGatewayId, status } = req.body;
+
+    if (!orderId || !status) {
+      return res.status(httpStatus.BAD_REQUEST || 400).json({
+        message: "Thiếu thông tin orderId hoặc status."
+      });
+    }
+
+    const order = await orderService.handlePaymentWebhook({
+      orderId,
+      paymentGatewayId: paymentGatewayId || "",
+      status
+    });
+
+    return res.status(httpStatus.OK || 200).json({
+      message: "Cập nhật trạng thái thanh toán qua Webhook thành công.",
+      order
+    });
+  } catch (error) {
+    console.error("Error in orderController.handleWebhook:", error);
+
+    if (error.message === "ORDER_NOT_FOUND") {
+      return res.status(httpStatus.NOT_FOUND || 404).json({ message: "Không tìm thấy đơn hàng." });
+    }
+    if (error.message === "ORDER_NOT_PENDING") {
+      return res.status(httpStatus.BAD_REQUEST || 400).json({ message: "Đơn hàng không ở trạng thái chờ thanh toán." });
+    }
+
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR || 500).json({
+      message: "Lỗi hệ thống khi xử lý webhook.",
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   createOrder,
   handleVNPayReturn,
-  handleMoMoIPN,
   cancelOrder,
-  handlePaymentCallback
+  handlePaymentCallback,
+  handleWebhook
 };
+

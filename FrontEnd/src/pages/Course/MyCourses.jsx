@@ -49,7 +49,7 @@ const MyCourses = () => {
     try {
       const res = await createOrder(paymentModal.courseId, paymentMethod);
       if (res && res.payUrl) {
-        // Redirect to payment gateway URL (VNPay or MoMo)
+        // Redirect to payment gateway URL (VNPay)
         window.location.href = res.payUrl;
       } else {
         alert("Không thể khởi tạo đường dẫn thanh toán. Vui lòng thử lại sau.");
@@ -121,7 +121,7 @@ const MyCourses = () => {
   return (
     <div className="min-h-screen bg-gray-50/50 pt-28 pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Header Section */}
         <div className="bg-gradient-to-tr from-[#1f3f2d] to-[#3a7551] rounded-3xl p-8 md:p-12 shadow-xl shadow-green-950/10 mb-12 relative overflow-hidden">
           <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-64 h-64 bg-white/5 rounded-full blur-3xl pointer-events-none" />
@@ -140,11 +140,10 @@ const MyCourses = () => {
 
         {/* Tab Selection Controls */}
         <div className="border-b border-gray-200 flex space-x-8 mb-10 overflow-x-auto pb-1">
-          <button 
+          <button
             onClick={() => setActiveTab('paid')}
-            className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap flex items-center gap-2.5 ${
-              activeTab === 'paid' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
-            }`}
+            className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap flex items-center gap-2.5 ${activeTab === 'paid' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
+              }`}
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
@@ -154,11 +153,10 @@ const MyCourses = () => {
               <span className="absolute bottom-0 left-0 w-full h-1 bg-[#2f6345] rounded-full" />
             )}
           </button>
-          <button 
+          <button
             onClick={() => setActiveTab('pending')}
-            className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap flex items-center gap-2.5 ${
-              activeTab === 'pending' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
-            }`}
+            className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap flex items-center gap-2.5 ${activeTab === 'pending' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
+              }`}
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -204,10 +202,10 @@ const MyCourses = () => {
                   <div key={course._id || course.enrollmentId} className="bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col h-full group">
                     {/* Thumbnail */}
                     <Link to={`/courses/${course._id}`} className="relative h-48 overflow-hidden bg-gray-900 block">
-                      <img 
-                        src={course.thumbnailUrl || "https://images.unsplash.com/photo-1513258496099-481620d4ce8d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"} 
-                        alt={course.title} 
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80" 
+                      <img
+                        src={course.thumbnailUrl || "https://images.unsplash.com/photo-1513258496099-481620d4ce8d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"}
+                        alt={course.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80"
                       />
                       <div className="absolute top-4 left-4">
                         <span className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-blue-700 bg-blue-50/90 backdrop-blur-sm rounded-full border border-blue-100">
@@ -230,7 +228,7 @@ const MyCourses = () => {
                         <p className="text-xs text-gray-400 mb-6 font-medium">
                           Giảng viên: {course.teacherId?.username || "Chuyên gia EduLingo"}
                         </p>
-                        
+
                         {/* Progress Tracker */}
                         <div className="space-y-2 mb-6">
                           <div className="flex justify-between items-center text-xs font-bold text-gray-500">
@@ -238,7 +236,7 @@ const MyCourses = () => {
                             <span className="text-[#2f6345]">{progress}%</span>
                           </div>
                           <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-                            <div 
+                            <div
                               className="h-full bg-gradient-to-r from-[#1f3f2d] to-[#3a7551] rounded-full transition-all duration-500"
                               style={{ width: `${progress}%` }}
                             />
@@ -253,7 +251,7 @@ const MyCourses = () => {
                       </div>
 
                       {/* CTA Button */}
-                      <Link 
+                      <Link
                         to={`/courses/${course._id}`}
                         className="w-full text-center py-3 bg-[#1f3f2d] hover:bg-[#152a1e] text-white font-bold rounded-2xl shadow-md transition-colors flex items-center justify-center gap-2 hover:scale-[1.01]"
                       >
@@ -294,13 +292,13 @@ const MyCourses = () => {
             <div className="space-y-6 max-w-4xl mx-auto">
               {courses.pending.map((order) => (
                 <div key={order._id || order.orderId} className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8 flex flex-col md:flex-row gap-6 md:items-center justify-between hover:shadow-md transition-shadow">
-                  
+
                   {/* Left info: Course detail & Date */}
                   <div className="flex gap-4 sm:gap-6 items-start">
                     <Link to={`/courses/${order._id}`}>
-                      <img 
-                        src={order.thumbnailUrl || "https://images.unsplash.com/photo-1513258496099-481620d4ce8d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"} 
-                        alt={order.title} 
+                      <img
+                        src={order.thumbnailUrl || "https://images.unsplash.com/photo-1513258496099-481620d4ce8d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"}
+                        alt={order.title}
                         className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover bg-gray-100 flex-shrink-0 hover:opacity-90 transition-opacity"
                       />
                     </Link>
@@ -341,7 +339,7 @@ const MyCourses = () => {
                         </span>
                       )}
                     </div>
-                    
+
                     <div className="flex gap-3">
                       <button
                         onClick={() => handleDeleteOrder(order.orderId)}
@@ -372,11 +370,11 @@ const MyCourses = () => {
       {paymentModal.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-gray-100 transform scale-100 transition-all duration-300">
-            
+
             {/* Modal Header */}
             <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
               <h3 className="text-lg font-bold text-gray-900">Chọn phương thức thanh toán</h3>
-              <button 
+              <button
                 onClick={handleClosePayment}
                 className="p-1 rounded-full hover:bg-gray-200 transition-colors text-gray-400 hover:text-gray-600"
               >
@@ -398,7 +396,7 @@ const MyCourses = () => {
               </div>
 
               <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider pt-2">Cổng thanh toán</p>
-              
+
               <div className="grid grid-cols-1 gap-3">
                 {/* VNPay Option */}
                 <button
@@ -420,25 +418,6 @@ const MyCourses = () => {
                   </svg>
                 </button>
 
-                {/* MoMo Option */}
-                <button
-                  disabled={paying}
-                  onClick={() => handlePayNow('momo')}
-                  className="flex items-center justify-between p-4 bg-white hover:bg-gray-50 rounded-2xl border-2 border-gray-100 hover:border-[#1f3f2d]/30 transition-all group text-left active:scale-[0.99] disabled:opacity-50"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-pink-50 flex items-center justify-center font-bold text-pink-600 text-xs shadow-sm">
-                      MOMO
-                    </div>
-                    <div>
-                      <span className="text-sm font-bold text-gray-800 block">Ví điện tử MoMo</span>
-                      <span className="text-[11px] text-gray-400 font-medium">Thanh toán nhanh bằng ứng dụng MoMo</span>
-                    </div>
-                  </div>
-                  <svg className="w-5 h-5 text-gray-400 group-hover:text-[#1f3f2d] transform group-hover:translate-x-0.5 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 5l7 7-7 7" />
-                  </svg>
-                </button>
               </div>
             </div>
 

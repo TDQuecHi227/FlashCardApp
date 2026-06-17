@@ -166,6 +166,7 @@ const initAPI = (app) => {
 
   // Api Order
   router.post("/orders", verifyToken, validateOrderCreate, orderController.createOrder);
+  router.post("/orders/webhook", orderController.handleWebhook);
   router.get("/orders/vnpay_return", orderController.handleVNPayReturn);
   router.delete("/orders/:id", verifyToken, orderController.cancelOrder);
   router.post("/orders/payment-callback", orderController.handlePaymentCallback);
