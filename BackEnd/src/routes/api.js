@@ -166,9 +166,8 @@ const initAPI = (app) => {
   // Api Order
   router.post("/orders", verifyToken, validateOrderCreate, orderController.createOrder);
   router.get("/orders/vnpay_return", orderController.handleVNPayReturn);
-  router.post("/orders/momo_ipn", orderController.handleMoMoIPN);
   // End Api Order
-  
+
   return app.use("/api/v1", router);
 };
 module.exports = initAPI;

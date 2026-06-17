@@ -63,71 +63,61 @@ const createOrder = async (userId, { courseId, paymentMethod }) => {
     throw error;
   }
 };
+const processPayment = async (
+  orderId,
+  paymentStatus,
+  transactionId = ""
+) => {
+  const order = await Order.findById(orderId);
 
-const processPayment = async (orderId, paymentStatus, transactionId = "") => {
-  try {
-    const order = await Order.findById(orderId);
-    if (!order) {
-      const error = new Error("ORDER_NOT_FOUND");
-      error.statusCode = 404;
-      throw error;
-    }
-
-    if (order.status === "paid") {
-      const error = new Error("Đơn hàng này đã được thanh toán trước đó!");
-      error.statusCode = 400;
-      throw error;
-    }
-
-    if (paymentStatus === "success") {
-      // 1. Cập nhật trạng thái đơn hàng
-      order.status = "paid";
-      order.paidAt = new Date();
-      order.paymentGatewayId = transactionId;
-      await order.save();
-
-      // 2. Tự động ghi danh (Enrollment) cho học viên
-      const existingEnrollment = await Enrollment.findOne({
-        userId: order.userId,
-        courseId: order.courseId,
-        status: "active",
-      });
-
-      if (!existingEnrollment) {
-        const newEnrollment = new Enrollment({
-          userId: order.userId,
-          courseId: order.courseId,
-          orderId: order._id,
-          status: "active",
-        });
-        await newEnrollment.save();
-      }
-
-      // 3. Cập nhật thống kê của Course (totalEnrollments, totalRevenue)
-      await Course.findByIdAndUpdate(order.courseId, {
-        $inc: {
-          totalEnrollments: 1,
-          totalRevenue: order.finalPrice,
-        },
-      });
-
-      return {
-        message: "Thanh toán thành công. Đã ghi danh vào khóa học!",
-        order,
-      };
-    } else {
-      // Nếu thanh toán thất bại
-      order.status = "failed";
-      await order.save();
-
-      const error = new Error("Thanh toán thất bại hoặc đã bị hủy.");
-      error.statusCode = 400;
-      throw error;
-    }
-  } catch (error) {
-    console.log("Error in orderService.processPayment: ", error);
+  if (!order) {
+    const error = new Error("ORDER_NOT_FOUND");
+    error.statusCode = 404;
     throw error;
   }
+
+  if (order.status === "paid") {
+    return order;
+  }
+
+  if (paymentStatus !== "success") {
+    if (order.status === "pending") {
+      order.status = "failed";
+      await order.save();
+    }
+
+    return order;
+  }
+
+  order.status = "paid";
+  order.paidAt = new Date();
+  order.paymentGatewayId = transactionId;
+
+  await order.save();
+
+  const existingEnrollment = await Enrollment.findOne({
+    userId: order.userId,
+    courseId: order.courseId,
+    status: "active",
+  });
+
+  if (!existingEnrollment) {
+    await Enrollment.create({
+      userId: order.userId,
+      courseId: order.courseId,
+      orderId: order._id,
+      status: "active",
+    });
+
+    await Course.findByIdAndUpdate(order.courseId, {
+      $inc: {
+        totalEnrollments: 1,
+        totalRevenue: order.finalPrice,
+      },
+    });
+  }
+
+  return order;
 };
 
 module.exports = {

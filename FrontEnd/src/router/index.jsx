@@ -10,6 +10,8 @@ import ForgotPassword from '../pages/Auth/ForgotPassword';
 import FlashcardList from '../pages/Flashcard/FlashcardList';
 import FlashcardDetail from '../pages/Flashcard/FlashcardDetail';
 import StudySession from '../pages/Flashcard/StudySession';
+import PaymentSuccess from '../pages/Payment/PaymentSuccess';
+import PaymentFailed from '../pages/Payment/PaymentFailed';
 
 export const router = createBrowserRouter([
   {
@@ -47,7 +49,15 @@ export const router = createBrowserRouter([
       {
         path: '/flashcards/:id/study',
         element: <StudySession />,
-      }
+      },
+      {
+        path: '/payment-success',
+        element: <PaymentSuccess />,
+      },
+      {
+        path: '/payment-failed',
+        element: <PaymentFailed />,
+      },
     ]
   },
   {

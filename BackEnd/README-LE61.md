@@ -110,3 +110,22 @@ Khi trạng thái thanh toán là thành công (`paymentStatus === "success"`):
   ```
 
 
+
+POST /orders
+      |
+      v
+Tạo Order (pending)
+      |
+      v
+Trả về payUrl
+      |
+      v
+Khách thanh toán
+
+      +-------------------+
+      |                   |
+      v                   v
+VNPay IPN          VNPay Return
+      |                   |
+      v                   v
+Update DB          Redirect Frontend

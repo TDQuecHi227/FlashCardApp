@@ -19,6 +19,31 @@ function sortObject(obj) {
   return sorted;
 }
 
+const verifyVNPayReturn = (vnpParams) => {
+  const secureHash = vnpParams.vnp_SecureHash;
+
+  delete vnpParams.vnp_SecureHash;
+  delete vnpParams.vnp_SecureHashType;
+
+  const sortedParams = sortObject(vnpParams);
+
+  const signData = querystring.stringify(
+    sortedParams,
+    { encode: false }
+  );
+
+  const hmac = crypto.createHmac(
+    "sha512",
+    process.env.VNP_HASHSECRET
+  );
+
+  const signed = hmac
+    .update(Buffer.from(signData, "utf-8"))
+    .digest("hex");
+
+  return secureHash === signed;
+};
+
 const createVNPayUrl = (order, req) => {
   let date = new Date();
   let createDate = moment(date).format("YYYYMMDDHHmmss");
@@ -67,55 +92,8 @@ const createVNPayUrl = (order, req) => {
   return vnpUrl;
 };
 
-const createMoMoUrl = async (order, req) => {
-  const partnerCode = process.env.MOMO_PARTNER_CODE || "MOMOVIP";
-  const accessKey = process.env.MOMO_ACCESS_KEY || "TEST_ACCESS_KEY";
-  const secretKey = process.env.MOMO_SECRET_KEY || "TEST_SECRET_KEY";
-  const endpoint = process.env.MOMO_ENDPOINT || "https://test-payment.momo.vn/v2/gateway/api/create";
-  
-  const orderInfo = "Thanh toán khóa học qua MoMo";
-  const redirectUrl = process.env.MOMO_REDIRECT_URL || `http://${req.headers.host}/api/v1/orders/momo_return`;
-  const ipnUrl = process.env.MOMO_IPN_URL || `https://your-domain.com/api/v1/orders/momo_ipn`; 
-  
-  const amount = order.finalPrice.toString();
-  const orderId = order._id.toString();
-  const requestId = orderId;
-  const requestType = "captureWallet";
-  const extraData = ""; 
-
-  const rawSignature = `accessKey=${accessKey}&amount=${amount}&extraData=${extraData}&ipnUrl=${ipnUrl}&orderId=${orderId}&orderInfo=${orderInfo}&partnerCode=${partnerCode}&redirectUrl=${redirectUrl}&requestId=${requestId}&requestType=${requestType}`;
-  
-  const signature = crypto
-    .createHmac("sha256", secretKey)
-    .update(rawSignature)
-    .digest("hex");
-
-  const requestBody = {
-    partnerCode: partnerCode,
-    accessKey: accessKey,
-    requestId: requestId,
-    amount: amount,
-    orderId: orderId,
-    orderInfo: orderInfo,
-    redirectUrl: redirectUrl,
-    ipnUrl: ipnUrl,
-    extraData: extraData,
-    requestType: requestType,
-    signature: signature,
-    lang: "vi",
-  };
-
-  try {
-    const result = await axios.post(endpoint, requestBody);
-    return result.data.payUrl;
-  } catch (error) {
-    console.error("MoMo Error:", error.response?.data || error.message);
-    throw new Error("Lỗi khi tạo URL thanh toán MoMo");
-  }
-};
-
 module.exports = {
   createVNPayUrl,
-  createMoMoUrl,
-  sortObject
+  sortObject,
+  verifyVNPayReturn
 };
