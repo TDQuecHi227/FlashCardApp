@@ -129,3 +129,154 @@ VNPay IPN          VNPay Return
       |                   |
       v                   v
 Update DB          Redirect Frontend
+
+
+
+### Thông tin test với VNPAY (Sandbox):
+- Ngân hàng: NCB
+- Số thẻ: 9704198526191432198
+- Tên chủ thẻ: NGUYEN VAN A
+- Ngày phát hành: 07/15
+- Mật khẩu OTP: 123456
+
+
+### Luồng xử lý logic:
+Pha 1: Học viên tạo đơn hàng (Create Order)
+Frontend gửi yêu cầu: Khi học viên nhấn nút "Mua khóa học", Frontend gửi request POST /api/v1/orders chứa courseId và paymentMethod: "vnpay" lên Backend.
+Backend kiểm tra nghiệp vụ và lưu trữ:
+Endpoint /orders định tuyến tới hàm createOrder trong 
+
+orderController.js
+.
+Hệ thống kiểm tra khóa học có hợp lệ để bán không (trạng thái của Course phải là "published").
+Kiểm tra học viên đã sở hữu khóa học này từ trước chưa bằng cách tìm kiếm bản ghi status: "active" trong bảng Enrollment. Nếu có sẽ báo lỗi ngay.
+Lấy giá trị của khóa học tại thời điểm mua (finalPrice = discountPrice || originalPrice).
+Phân chia doanh thu trên sổ sách: Tính toán platformFee (20%) và teacherRevenue (80%).
+Tạo bản ghi đơn hàng mới trong Model 
+
+Order
+ với trạng thái mặc định là "pending".
+Tạo link thanh toán:
+Controller gọi hàm createVNPayUrl trong 
+
+paymentService.js
+ để ký mã hóa thông tin hóa đơn và tạo liên kết chuyển hướng thanh toán (payUrl).
+Trả về thông tin đơn hàng và payUrl cho Frontend.
+Pha 2: Thanh toán trên cổng VNPay
+Frontend nhận phản hồi, ngay lập tức điều hướng (redirect) trình duyệt của học viên sang trang cổng thanh toán của VNPay (payUrl).
+Học viên tiến hành quét mã QR ứng dụng ngân hàng hoặc nhập thông tin thẻ để thực hiện thanh toán số tiền đơn hàng.
+Pha 3: Xử lý kết quả thanh toán & Tự động ghi danh (Auto Enrollment)
+Sau khi học viên thao tác xong, VNPay sẽ chuyển hướng trình duyệt của người dùng quay trở lại đường dẫn callback của hệ thống: GET /api/v1/orders/vnpay_return.
+
+Xác thực giao dịch:
+Hàm handleVNPayReturn trong 
+
+orderController.js
+ nhận yêu cầu và gọi verifyVNPayReturn trong 
+
+paymentService.js
+ để so khớp chữ ký bảo mật (Secure Hash) chống chỉnh sửa dữ liệu.
+Cập nhật trạng thái và Phân quyền:
+Nếu kiểm tra thành công và mã phản hồi từ VNPay là "00" (Thành công):
+Gọi processPayment trong 
+
+orderService.js
+ để chuyển trạng thái Order sang "paid".
+Tự động tạo bản ghi ghi danh 
+
+Enrollment
+ mới ở trạng thái "active", chính thức cấp quyền cho học viên vào học.
+Cập nhật số lượng học viên (totalEnrollments) và tổng doanh thu bán lẻ (totalRevenue) cho khóa học.
+Cập nhật/tích lũy doanh thu của nền tảng (totalPlatformFee) và giáo viên (totalTeacherPayout) vào bảng thống kê 
+
+Revenue
+.
+Nếu thanh toán thất bại hoặc hủy:
+Cập nhật trạng thái Order sang "failed".
+Pha 4: Trả kết quả về giao diện người dùng
+Backend thực hiện chuyển hướng trình duyệt (redirect) về địa chỉ Frontend tương ứng cấu hình trong biến môi trường FRONTEND_URL (mặc định là http://localhost:5173):
+Thành công: Redirect về /payment-success kèm theo các thông số giao dịch để hiển thị màn hình chúc mừng.
+Thất bại: Redirect về /payment-failed để hiển thị thông báo lỗi và hướng dẫn thanh toán lại.
+
+
+### Luồng xử lý code:
+Pha 1: Tạo đơn hàng & Lấy Link thanh toán VNPay
+1. API Route nhận yêu cầu:
+Route: POST /api/v1/orders (được định nghĩa trong 
+
+api.js
+)
+Controller: createOrder trong 
+
+orderController.js
+Lấy userId từ token (req.user.id).
+Gọi orderService.createOrder(userId, { courseId, paymentMethod }) để xử lý logic tạo đơn.
+2. Xử lý nghiệp vụ tại Service:
+Hàm: createOrder trong 
+
+orderService.js
+Tìm kiếm khóa học qua Course.findById(courseId). Nếu không tồn tại hoặc chưa publish thì ném lỗi.
+Kiểm tra xem học viên đã sở hữu chưa qua Enrollment.findOne({ userId, courseId, status: "active" }). Nếu đã sở hữu thì ném lỗi.
+Tính toán giá bán (finalPrice = discountPrice || originalPrice), tính platformFee (20%) và teacherRevenue (80%).
+Khởi tạo và lưu đơn hàng với trạng thái status: "pending" vào MongoDB.
+3. Sinh URL thanh toán:
+Quay lại 
+
+orderController.js
+:
+Nếu paymentMethod === "vnpay", gọi paymentService.createVNPayUrl(order, req).
+Hàm: createVNPayUrl trong 
+
+paymentService.js
+Tạo các tham số cần thiết theo quy chuẩn VNPay (như vnp_TxnRef là ID đơn hàng, vnp_Amount bằng finalPrice * 100 để quy ra đơn vị đồng, vnp_ReturnUrl, v.v.).
+Sắp xếp các tham số theo bảng chữ cái.
+Tạo chữ ký bảo mật HMAC-SHA512 bằng vnp_HashSecret.
+Nối chữ ký bảo mật vào URL cơ sở để tạo link thanh toán đầy đủ (vnpUrl) và trả về cho Frontend.
+Pha 2: Nhận kết quả thanh toán từ VNPay (Callback/Return)
+Khi giao dịch trên cổng thanh toán kết thúc, VNPay sẽ chuyển hướng trình duyệt của học viên quay lại Backend.
+
+1. Nhận yêu cầu phản hồi:
+Route: GET /api/v1/orders/vnpay_return (được định nghĩa trong 
+
+api.js
+)
+Controller: handleVNPayReturn trong 
+
+orderController.js
+Gọi paymentService.verifyVNPayReturn(vnpParams) để kiểm tra tính toàn vẹn của chữ ký bảo mật được gửi kèm trong URL (vnp_SecureHash).
+Trích xuất các tham số: orderId (vnp_TxnRef), transactionId (vnp_TransactionNo), và mã trạng thái giao dịch (vnp_ResponseCode).
+2. Cập nhật dữ liệu & Ghi danh học tập:
+Nếu vnp_ResponseCode === "00" (Thanh toán thành công):
+Gọi orderService.processPayment(orderId, "success", transactionId).
+Nếu vnp_ResponseCode !== "00" (Thanh toán thất bại):
+Gọi orderService.processPayment(orderId, "failed", transactionId).
+Pha 3: Hàm cốt lõi xử lý trạng thái & doanh thu (orderService.processPayment)
+Mọi logic ghi nhận thanh toán và phân quyền được xử lý trong hàm processPayment tại 
+
+orderService.js
+:
+
+Kiểm tra trạng thái đơn hàng:
+Tìm đơn hàng trong DB qua Order.findById(orderId).
+Nếu trạng thái đơn hàng đã là "paid", bỏ qua để tránh xử lý trùng lặp.
+Trường hợp thanh toán thất bại:
+Cập nhật order.status = "failed", lưu lại đơn hàng và kết thúc.
+Trường hợp thanh toán thành công:
+Cập nhật order.status = "paid", order.paidAt = new Date(), order.paymentGatewayId = transactionId.
+Lưu thay đổi đơn hàng: await order.save().
+Cấp quyền ghi danh (Auto Enrollment):
+Tìm kiếm bản ghi ghi danh hiện tại: Enrollment.findOne({ userId, courseId, status: "active" }).
+Nếu chưa có, tạo bản ghi mới bằng Enrollment.create({ userId, courseId, orderId, status: "active" }).
+Cập nhật số liệu khóa học:
+Tăng số học viên ghi danh course.totalEnrollments += 1.
+Cộng dồn doanh thu course.totalRevenue += order.finalPrice.
+Cập nhật thống kê doanh thu hệ thống:
+Gọi hàm updateRevenueStats(order, course) để cộng dồn doanh thu tích lũy ngày/tháng cho nền tảng (platform) và cho giáo viên (teacher) vào bảng Revenue.
+Pha 4: Điều hướng người dùng về Client
+Tại cuối hàm handleVNPayReturn trong 
+
+orderController.js
+:
+Chuyển hướng trình duyệt của người dùng về giao diện Frontend (cấu hình trong FRONTEND_URL ở .env):
+Thành công: Redirect về FRONTEND_URL/payment-success?courseId=...
+Thất bại: Redirect về FRONTEND_URL/payment-failed?courseId=..

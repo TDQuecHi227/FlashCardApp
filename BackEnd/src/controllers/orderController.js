@@ -11,12 +11,7 @@ const createOrder = async (req, res) => {
 
     const order = await orderService.createOrder(userId, { courseId, paymentMethod });
 
-    let payUrl = "";
-    if (paymentMethod === "momo") {
-      payUrl = await paymentService.createMoMoUrl(order, req);
-    } else if (paymentMethod === "vnpay") {
-      payUrl = paymentService.createVNPayUrl(order, req);
-    }
+    let payUrl = paymentService.createVNPayUrl(order, req);
 
     return res.status(httpStatus.CREATED || 201).json({
       message: "Tạo đơn hàng thành công",
@@ -47,6 +42,12 @@ const createOrder = async (req, res) => {
   }
 };
 
+// Giao dịch tự động giữa Server VNPay vs Server BE 
+// Cơ chế gọi lại của VNPay: VNPay sẽ gọi liên tục vào 
+// API IPN này nhiều lần (hoặc định kỳ) cho đến khi Backend 
+// phản hồi xác nhận đã nhận thông tin thành công (RspCode: "00").
+// Điều này đảm bảo trạng thái đơn hàng luôn được cập nhật 100% bất
+// kể client gặp sự cố.
 const handleVNPayIPN = async (req, res) => {
   try {
     const isValid = paymentService.verifyVNPayReturn({ ...req.query });
@@ -150,24 +151,6 @@ const handleVNPayReturn = async (req, res) => {
   }
 };
 
-const handleMoMoIPN = async (req, res) => {
-  try {
-    // Trong thực tế cần verify chữ ký signature của MoMo
-    const { orderId, resultCode, transId } = req.body;
-
-    if (resultCode === 0) {
-      await orderService.processPayment(orderId, "success", transId);
-    } else {
-      await orderService.processPayment(orderId, "failed", transId);
-    }
-
-    return res.status(200).json({ message: "Received IPN" });
-  } catch (error) {
-    console.error("Lỗi MoMo IPN:", error);
-    return res.status(500).json({ message: "Error processing IPN" });
-  }
-};
-
 const cancelOrder = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -214,7 +197,6 @@ const handlePaymentCallback = async (req, res) => {
 module.exports = {
   createOrder,
   handleVNPayReturn,
-  handleMoMoIPN,
   cancelOrder,
   handlePaymentCallback
 };
