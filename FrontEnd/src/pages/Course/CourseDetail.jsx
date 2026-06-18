@@ -106,7 +106,7 @@ const CourseDetail = () => {
   };
 
   const toggleSection = (sectionId) => {
-    setExpandedSections(prev => 
+    setExpandedSections(prev =>
       prev.includes(sectionId) ? prev.filter(s => s !== sectionId) : [...prev, sectionId]
     );
   };
@@ -150,11 +150,11 @@ const CourseDetail = () => {
 
     const sections = [];
     const sectionSize = 5;
-    
+
     for (let i = 0; i < lessons.length; i += sectionSize) {
       const chunk = lessons.slice(i, i + sectionSize);
       const sectionNum = Math.floor(i / sectionSize) + 1;
-      
+
       let sectionTitle = `Section ${sectionNum}: `;
       if (sectionNum === 1) sectionTitle += "Giới thiệu & Kiến thức nền tảng";
       else if (sectionNum === 2) sectionTitle += "Trọng tâm & Luyện tập giao tiếp";
@@ -169,7 +169,7 @@ const CourseDetail = () => {
           // Determine status for mock classroom progression
           let status = 'locked';
           const totalIndex = i + index;
-          
+
           if (course?.enrollment) {
             const completedLessons = course.enrollment.lessonsCompleted || 0;
             if (totalIndex < completedLessons) {
@@ -202,7 +202,7 @@ const CourseDetail = () => {
       alert("Bài học này đang được khóa. Hãy hoàn thành các bài học trước để mở khóa.");
       return;
     }
-    
+
     if (item.type === 'flashcard' && item.flashcardSetId) {
       navigate(`/flashcards/${item.flashcardSetId}/study`);
     } else if (item.type === 'video') {

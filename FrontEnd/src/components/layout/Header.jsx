@@ -89,9 +89,9 @@ const Header = () => {
             <a href="#" className="text-sm font-semibold text-gray-500 hover:text-[#064E3B] px-5 py-2 rounded-full hover:bg-gray-50 transition-all">
               Khám phá
             </a>
-            <a href="#" className="text-sm font-semibold text-gray-500 hover:text-[#064E3B] px-5 py-2 rounded-full hover:bg-gray-50 transition-all">
+            <Link to="/achievements" className={getLinkClass('/achievements')}>
               Thành tích
-            </a>
+            </Link>
             <a href="#" className="text-sm font-semibold text-gray-500 hover:text-[#064E3B] px-5 py-2 rounded-full hover:bg-gray-50 transition-all">
               Cộng đồng
             </a>
