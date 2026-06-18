@@ -194,9 +194,48 @@ const handlePaymentCallback = async (req, res) => {
   }
 };
 
+const handleWebhook = async (req, res) => {
+  try {
+    const { orderId, paymentGatewayId, status } = req.body;
+
+    if (!orderId || !status) {
+      return res.status(httpStatus.BAD_REQUEST || 400).json({
+        message: "Thiếu thông tin orderId hoặc status."
+      });
+    }
+
+    const order = await orderService.handlePaymentWebhook({
+      orderId,
+      paymentGatewayId: paymentGatewayId || "",
+      status
+    });
+
+    return res.status(httpStatus.OK || 200).json({
+      message: "Cập nhật trạng thái thanh toán qua Webhook thành công.",
+      order
+    });
+  } catch (error) {
+    console.error("Error in orderController.handleWebhook:", error);
+
+    if (error.message === "ORDER_NOT_FOUND") {
+      return res.status(httpStatus.NOT_FOUND || 404).json({ message: "Không tìm thấy đơn hàng." });
+    }
+    if (error.message === "ORDER_NOT_PENDING") {
+      return res.status(httpStatus.BAD_REQUEST || 400).json({ message: "Đơn hàng không ở trạng thái chờ thanh toán." });
+    }
+
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR || 500).json({
+      message: "Lỗi hệ thống khi xử lý webhook.",
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   createOrder,
   handleVNPayReturn,
   cancelOrder,
-  handlePaymentCallback
+  handlePaymentCallback,
+  handleWebhook
 };
+
