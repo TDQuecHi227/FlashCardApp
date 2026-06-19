@@ -58,7 +58,7 @@ const Header = () => {
 
   const getLinkClass = (path) => {
     const isActive = location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
-    return isActive 
+    return isActive
       ? "text-sm font-bold text-white bg-[#064E3B] px-5 py-2 rounded-full transition-all"
       : "text-sm font-semibold text-gray-500 hover:text-[#064E3B] px-5 py-2 rounded-full hover:bg-gray-50 transition-all";
   };
@@ -86,9 +86,9 @@ const Header = () => {
             <Link to="/flashcards" className={getLinkClass('/flashcards')}>
               Flashcard
             </Link>
-            <a href="#" className="text-sm font-semibold text-gray-500 hover:text-[#064E3B] px-5 py-2 rounded-full hover:bg-gray-50 transition-all">
+            <Link to="/explore" className={getLinkClass('/explore')}>
               Khám phá
-            </a>
+            </Link>
             {user && (
               <Link to="/achievements" className={getLinkClass('/achievements')}>
                 Thành tích
@@ -115,7 +115,7 @@ const Header = () => {
                 <div className="h-6 w-px bg-gray-200 mx-1"></div>
 
                 <div className="relative" ref={dropdownRef}>
-                  <button 
+                  <button
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                     className="flex items-center gap-2 pl-2 hover:opacity-85 transition-opacity text-left cursor-pointer"
                   >
@@ -142,21 +142,21 @@ const Header = () => {
                         <p className="text-sm text-gray-900 font-bold truncate">{user.profile?.fullName || user.username}</p>
                         <p className="text-xs text-gray-500 truncate">{user.email}</p>
                       </div>
-                      <Link 
-                        to={user.role === 'admin' ? '/admin/profile' : '/user/profile'} 
+                      <Link
+                        to={user.role === 'admin' ? '/admin/profile' : '/user/profile'}
                         className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#064E3B] transition-colors font-semibold"
                         onClick={() => setIsDropdownOpen(false)}
                       >
                         Hồ sơ cá nhân
                       </Link>
-                      <Link 
-                        to="/my-courses" 
+                      <Link
+                        to="/my-courses"
                         className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#064E3B] transition-colors font-semibold"
                         onClick={() => setIsDropdownOpen(false)}
                       >
                         Khóa học của tôi
                       </Link>
-                      <button 
+                      <button
                         onClick={handleLogout}
                         className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors border-t border-gray-50 mt-1 font-bold cursor-pointer"
                       >
