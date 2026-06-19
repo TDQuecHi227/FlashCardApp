@@ -38,7 +38,9 @@ const loginUser = async (identifier, password) => {
     { expiresIn: "7d" },
   );
 
-  let redirect_url = user.role === "admin" ? "/admin/profile" : "/user/profile";
+  let redirect_url = user.role === "admin" ? "/admin/courses"
+    : user.role === "teacher" ? "/teacher/dashboard"
+      : "/user/profile";
 
   return { accessToken, refreshToken, redirect_url };
 };
@@ -195,7 +197,9 @@ const loginWithGoogle = async (googleIdToken) => {
     { expiresIn: "7d" },
   );
 
-  let redirect_url = user.role === "admin" ? "/admin/profile" : "/user/profile";
+  let redirect_url = user.role === "admin" ? "/admin/courses"
+    : user.role === "teacher" ? "/teacher/dashboard"
+      : "/user/profile";
 
   return { accessToken, refreshToken, redirect_url };
 };

@@ -50,10 +50,14 @@ const Login = () => {
 
       if (response.redirect_url) {
         localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('role', response.redirect_url.includes('admin') ? 'admin' : 'user');
+        const role = response.redirect_url.includes('admin') ? 'admin'
+          : response.redirect_url.includes('teacher') ? 'teacher'
+          : 'user';
+        localStorage.setItem('role', role);
+        navigate(response.redirect_url);
+      } else {
+        navigate('/');
       }
-
-      navigate('/');
     } catch (error) {
       setApiError(error.message || 'Đăng nhập thất bại. Vui lòng thử lại.');
     } finally {
@@ -65,13 +69,17 @@ const Login = () => {
     setApiError('');
     setIsLoading(true);
     try {
-      // credential chính là idToken mà Google trả về
       const response = await authService.googleLogin(credential);
       if (response.redirect_url) {
         localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('role', response.redirect_url.includes('admin') ? 'admin' : 'user');
+        const role = response.redirect_url.includes('admin') ? 'admin'
+          : response.redirect_url.includes('teacher') ? 'teacher'
+          : 'user';
+        localStorage.setItem('role', role);
+        navigate(response.redirect_url);
+      } else {
+        navigate('/');
       }
-      navigate('/');
     } catch (error) {
       setApiError(error.message || 'Đăng nhập Google thất bại. Vui lòng thử lại.');
     } finally {

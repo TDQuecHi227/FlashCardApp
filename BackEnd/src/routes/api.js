@@ -29,6 +29,7 @@ const analyticsController = require("../controllers/analyticsController");
 const lessonController = require("../controllers/lessonController");
 const notificationController = require("../controllers/notificationController");
 const orderController = require("../controllers/orderController");
+const teacherController = require("../controllers/teacherController");
 
 
 const initAPI = (app) => {
@@ -84,6 +85,38 @@ const initAPI = (app) => {
     validateProfileUpdate,
     profileController.updateProfile,
   );
+  // ============== TEACHER ROUTES ==============
+  router.get(
+    "/teacher/profile",
+    verifyToken,
+    authorizeRole("teacher"),
+    profileController.teacherProfile,
+  );
+  router.put(
+    "/teacher/profile",
+    verifyToken,
+    authorizeRole("teacher"),
+    validateProfileUpdate,
+    profileController.updateProfile,
+  );
+  router.get(
+    "/teacher/dashboard",
+    verifyToken,
+    authorizeRole("teacher"),
+    teacherController.getDashboard,
+  );
+  router.get(
+    "/teacher/courses",
+    verifyToken,
+    authorizeRole("teacher"),
+    teacherController.getTeacherCourses,
+  );
+  router.get(
+    "/teacher/analytics",
+    verifyToken,
+    authorizeRole("teacher"),
+    analyticsController.getTeacherAnalytics,
+  );
   router.get(
     "/admin/profile",
     verifyToken,
@@ -105,6 +138,10 @@ const initAPI = (app) => {
   router.post("/courses", verifyToken, authorizeRole("teacher"), validateCourseCreate, courseController.createCourse);
   // PUT /api/v1/courses/:id/submit — Teacher gửi khóa học chờ phê duyệt
   router.put("/courses/:id/submit", verifyToken, authorizeRole("teacher"), courseController.submitCourse);
+
+  // Admin Api for Courses
+  router.get("/admin/courses/pending", verifyToken, authorizeRole("admin"), courseController.getPendingCourses);
+  router.put("/admin/courses/:id/moderate", verifyToken, authorizeRole("admin"), courseController.moderateCourse);
 
   // Api Lesson
   // POST /api/v1/courses/:courseId/lessons — Teacher thêm bài học mới
