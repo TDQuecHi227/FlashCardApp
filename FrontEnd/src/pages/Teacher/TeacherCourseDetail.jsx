@@ -1,0 +1,369 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { 
+  Star, Users, Settings, Plus, Edit2, ChevronDown, ChevronRight,
+  Video, FileText, CheckCircle, LayoutList
+} from 'lucide-react';
+import AddLessonForm from './components/AddLessonForm';
+import AddAssignmentForm from './components/AddAssignmentForm';
+import AddQuizForm from './components/AddQuizForm';
+import { getCourseById, getLessonsByCourse, createLesson } from '../../services/api';
+
+const TeacherCourseDetail = () => {
+  const { id } = useParams();
+  const [activeTab, setActiveTab] = useState('lessons');
+  const [editingLesson, setEditingLesson] = useState(null);
+  const [expandedSections, setExpandedSections] = useState([]);
+  const [view, setView] = useState('list');
+  const [course, setCourse] = useState(null);
+  const [sections, setSections] = useState([]);
+  const [exercises, setExercises] = useState([]);
+  const [quizzes, setQuizzes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modalState, setModalState] = useState({ isOpen: false, value: '' });
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const courseRes = await getCourseById(id);
+      setCourse(courseRes);
+
+      const lessonsRes = await getLessonsByCourse(id);
+      const rawLessons = Array.isArray(lessonsRes) ? lessonsRes : (lessonsRes.data || []);
+      
+      // Parse flat lessons into sections based on `[SECTION]` prefix
+      const parsedSections = [];
+      const parsedExercises = [];
+      const parsedQuizzes = [];
+      let currentSection = null;
+      
+      rawLessons.forEach((lesson) => {
+        if (lesson.type === 'quiz') {
+          let desc = {};
+          try { desc = JSON.parse(lesson.description || '{}'); } catch (e) {}
+          
+          if (desc.isExercise !== false && desc.subType) {
+            parsedExercises.push(lesson);
+          } else {
+            parsedQuizzes.push(lesson);
+          }
+        }
+        
+        if (lesson.title.startsWith('[SECTION] ')) {
+          if (currentSection) parsedSections.push(currentSection);
+          currentSection = {
+            id: lesson._id,
+            title: lesson.title.replace('[SECTION] ', ''),
+            lessons: []
+          };
+        } else {
+          if (!currentSection) {
+            currentSection = { id: 'default', title: 'Chương 1', lessons: [] };
+          }
+          currentSection.lessons.push({
+            id: lesson._id,
+            title: lesson.title,
+            type: lesson.type,
+            duration: lesson.duration || '0:00'
+          });
+        }
+      });
+      if (currentSection) parsedSections.push(currentSection);
+      
+      setSections(parsedSections);
+      setExercises(parsedExercises);
+      setQuizzes(parsedQuizzes);
+      setExpandedSections(parsedSections.map(s => s.id));
+    } catch (error) {
+      console.error('Error fetching course data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [id, view]); // Reload when view changes to list
+
+  const toggleSection = (sectionId) => {
+    setExpandedSections(prev => 
+      prev.includes(sectionId) ? prev.filter(sId => sId !== sectionId) : [...prev, sectionId]
+    );
+  };
+
+  const handleAddSection = async () => {
+    if (!modalState.value.trim()) return;
+    try {
+      setLoading(true);
+      await createLesson(id, {
+        title: `[SECTION] ${modalState.value}`,
+        type: 'reading' // Used as a marker for sections
+      });
+      setModalState({ isOpen: false, value: '' });
+      fetchData();
+    } catch (err) {
+      alert(err.message || 'Lỗi khi thêm chương mới');
+      setLoading(false);
+    }
+  };
+
+  if (loading) return <div className="min-h-screen bg-[#f5f7f5] flex items-center justify-center text-gray-500 font-semibold">Đang tải dữ liệu khóa học...</div>;
+  if (!course) return <div className="min-h-screen bg-[#f5f7f5] flex items-center justify-center text-red-500 font-semibold">Không tìm thấy khóa học</div>;
+  return (
+    <div className="min-h-screen bg-[#f5f7f5]">
+      {/* Add Section Modal */}
+      {modalState.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 w-[400px] max-w-[90%]">
+            <h3 className="text-lg font-bold text-gray-900 mb-4">Thêm chương mới</h3>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Tiêu đề chương</label>
+                <input 
+                  type="text" autoFocus
+                  className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#1f3f2d]/20 focus:border-[#1f3f2d] outline-none"
+                  placeholder="Nhập tiêu đề tại đây..."
+                  value={modalState.value}
+                  onChange={(e) => setModalState({...modalState, value: e.target.value})}
+                  onKeyDown={(e) => { if(e.key === 'Enter') handleAddSection(); }}
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button onClick={() => setModalState({isOpen: false, value: ''})} className="px-4 py-2 text-sm font-bold text-gray-500 hover:bg-gray-100 rounded-xl transition-colors">Hủy</button>
+                <button onClick={handleAddSection} className="px-5 py-2 text-sm font-bold text-white bg-[#1f3f2d] hover:bg-[#152a1e] rounded-xl transition-colors shadow-sm">Thêm mới</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="bg-gradient-to-r from-[#e8f5ec] to-[#d1ead9] px-6 py-8 border-b border-green-100">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-sm text-green-700 mb-2 font-semibold">
+            <Link to="/teacher/courses" className="hover:underline">Khóa học của tôi</Link> <span>›</span> {course.title}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-extrabold text-[#1a2e21] mb-3">Chi tiết khóa học - {course.title}</h1>
+              <div className="flex items-center gap-4 text-sm font-semibold">
+                <span className="flex items-center gap-1 bg-white px-2 py-1 rounded-lg text-yellow-600 shadow-sm border border-yellow-100">
+                  <Star size={14} fill="currentColor" /> {course.averageRating || 0} <span className="text-gray-400 font-normal">({course.reviewsCount || 0} đánh giá)</span>
+                </span>
+                <span className="flex items-center gap-1 text-gray-600">
+                  <Users size={16} /> {course.enrolledCount || 0} Học viên
+                </span>
+                <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wide shadow-sm ${
+                  course.status === 'published' ? 'bg-[#10B981] text-white shadow-green-500/20' : 
+                  course.status === 'pending' ? 'bg-orange-500 text-white shadow-orange-500/20' : 
+                  'bg-gray-400 text-white shadow-gray-500/20'
+                }`}>
+                  {course.status === 'published' ? 'Đang bán' : course.status === 'pending' ? 'Chờ duyệt' : 'Bản nháp'}
+                </span>
+              </div>
+            </div>
+            <button className="flex items-center gap-2 px-5 py-2.5 bg-[#1f3f2d] text-white font-bold rounded-xl hover:bg-[#152a1e] transition-colors shadow-md">
+              <Settings size={16} /> Cài đặt khóa học
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        {/* Tabs */}
+        <div className="flex items-center gap-6 border-b border-gray-200 mb-6">
+          {[
+            { id: 'lessons', label: 'Bài giảng' },
+            { id: 'exercises', label: 'Bài tập' },
+            { id: 'quizzes', label: 'Bài kiểm tra' },
+            { id: 'stats', label: 'Thống kê' }
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`pb-3 text-sm font-bold transition-all relative ${
+                activeTab === tab.id ? 'text-[#1f3f2d]' : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              {tab.label}
+              {activeTab === tab.id && (
+                <div className="absolute bottom-0 left-0 w-full h-0.5 bg-[#1f3f2d] rounded-t-full"></div>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab Content */}
+        {view === 'add_lesson' && <AddLessonForm courseId={id} initialData={editingLesson} onCancel={() => { setView('list'); setEditingLesson(null); }} onSave={() => { setView('list'); setEditingLesson(null); fetchData(); }} />}
+        {view === 'add_assignment' && <AddAssignmentForm courseId={id} initialData={editingLesson} onCancel={() => { setView('list'); setEditingLesson(null); }} onSave={(tabStr) => { setView('list'); setEditingLesson(null); if(tabStr) setActiveTab(tabStr); fetchData(); }} />}
+        {view === 'add_quiz' && <AddQuizForm courseId={id} initialData={editingLesson} onCancel={() => { setView('list'); setEditingLesson(null); }} onSave={() => { setView('list'); setEditingLesson(null); setActiveTab('quizzes'); fetchData(); }} />}
+
+        {view === 'list' && activeTab === 'lessons' && (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-base font-bold text-gray-900">Cấu trúc nội dung</h2>
+              <button onClick={() => setModalState({ isOpen: true, value: '' })} className="flex items-center gap-1.5 px-4 py-2 bg-[#1f3f2d] text-white text-sm font-bold rounded-xl hover:bg-[#152a1e] transition-colors shadow-sm">
+                <Plus size={16} /> Thêm chương mới
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {sections.map(section => (
+                <div key={section.id} className="border border-gray-200 rounded-xl overflow-hidden transition-all hover:border-gray-300">
+                  <div className="flex items-center justify-between p-4 bg-gray-50 border-b border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="cursor-grab text-gray-400 hover:text-gray-600">⋮⋮</div>
+                      <div>
+                        <h3 className="font-bold text-gray-900 text-sm">{section.title}</h3>
+                        <p className="text-xs text-gray-500 mt-0.5">{section.lessons.length} bài học</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button className="p-1.5 text-gray-400 hover:text-[#1f3f2d] rounded transition-colors"><Edit2 size={16}/></button>
+                      <button 
+                        onClick={() => toggleSection(section.id)}
+                        className="p-1.5 text-gray-400 hover:text-[#1f3f2d] rounded transition-colors"
+                      >
+                        {expandedSections.includes(section.id) ? <ChevronDown size={18}/> : <ChevronRight size={18}/>}
+                      </button>
+                    </div>
+                  </div>
+                  
+                  {expandedSections.includes(section.id) && (
+                    <div className="divide-y divide-gray-50">
+                      {section.lessons.map(lesson => (
+                        <div key={lesson.id} className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors group">
+                          <div className="flex items-start gap-3">
+                            <div className={`mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                              lesson.type === 'video' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'
+                            }`}>
+                              {lesson.type === 'video' ? <Video size={16} /> : <FileText size={16} />}
+                            </div>
+                            <div>
+                              <p className="font-bold text-gray-900 text-sm leading-tight">{lesson.title}</p>
+                              <p className="text-xs text-gray-500 mt-0.5">
+                                {lesson.type === 'video' ? 'Video' : 'PDF'} • {lesson.duration}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button 
+                              onClick={() => {
+                                setEditingLesson(lesson);
+                                setView('add_lesson');
+                              }}
+                              className="p-1.5 text-gray-400 hover:text-[#1f3f2d] rounded"
+                            >
+                              <Edit2 size={14}/>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                      <div className="p-3 bg-white">
+                        <button onClick={() => setView('add_lesson')} className="flex items-center gap-2 text-sm font-bold text-[#10B981] hover:text-[#059669] transition-colors ml-12">
+                          <Plus size={14}/> Thêm bài giảng mới
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {view === 'list' && activeTab === 'exercises' && (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-base font-bold text-gray-900">Quản lý bài tập</h2>
+              <button onClick={() => setView('add_assignment')} className="flex items-center gap-1.5 px-4 py-2 bg-[#1f3f2d] text-white text-sm font-bold rounded-xl hover:bg-[#152a1e] transition-colors shadow-sm">
+                <Plus size={16} /> Thêm bài tập
+              </button>
+            </div>
+            {exercises.length === 0 ? (
+              <div className="text-center py-12 text-gray-500">Chưa có bài tập nào. Hãy bắt đầu tạo bài tập cho học viên.</div>
+            ) : (
+              <div className="space-y-3">
+                {exercises.map((ex, i) => (
+                  <div key={ex._id || i} className="flex items-center justify-between p-4 bg-gray-50 border border-gray-100 rounded-xl hover:border-gray-300 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-orange-100 text-orange-600 rounded-lg flex items-center justify-center">
+                        <FileText size={20} />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-900 text-sm">{ex.title}</h3>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {(() => {
+                            let desc = {};
+                            try { desc = JSON.parse(ex.description || '{}'); } catch(e) {}
+                            return desc.subType === 'quiz' ? 'Bài tập trắc nghiệm' : 'Bài tập tự luận';
+                          })()}
+                        </p>
+                      </div>
+                    </div>
+                    <button 
+                      onClick={() => {
+                        setEditingLesson(ex);
+                        setView('add_assignment');
+                      }}
+                      className="text-[#10B981] font-bold text-sm hover:underline"
+                    >
+                      Chỉnh sửa
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        
+        {view === 'list' && activeTab === 'quizzes' && (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-base font-bold text-gray-900">Quản lý bài kiểm tra</h2>
+              <button onClick={() => setView('add_quiz')} className="flex items-center gap-1.5 px-4 py-2 bg-[#1f3f2d] text-white text-sm font-bold rounded-xl hover:bg-[#152a1e] transition-colors shadow-sm">
+                <Plus size={16} /> Thêm bài kiểm tra
+              </button>
+            </div>
+            {quizzes.length === 0 ? (
+              <div className="text-center py-12 text-gray-500">Chưa có bài kiểm tra nào. Xây dựng đề thi thử ngay.</div>
+            ) : (
+              <div className="space-y-3">
+                {quizzes.map((quiz, i) => (
+                  <div key={quiz._id || i} className="flex items-center justify-between p-4 bg-gray-50 border border-gray-100 rounded-xl hover:border-gray-300 transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-purple-100 text-purple-600 rounded-lg flex items-center justify-center">
+                        <CheckCircle size={20} />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-900 text-sm">{quiz.title}</h3>
+                        <p className="text-xs text-gray-500 mt-0.5">Trắc nghiệm</p>
+                      </div>
+                    </div>
+                    <button 
+                      onClick={() => {
+                        setEditingLesson(quiz);
+                        setView('add_quiz');
+                      }}
+                      className="text-[#10B981] font-bold text-sm hover:underline"
+                    >
+                      Chỉnh sửa
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        
+        {view === 'list' && activeTab === 'stats' && (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center text-gray-500">
+            Tính năng thống kê chi tiết khóa học đang được phát triển.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default TeacherCourseDetail;

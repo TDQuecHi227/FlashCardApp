@@ -60,3 +60,67 @@ export const deleteOrder = async (orderId) => {
 export const getLessonsByCourse = async (courseId) => {
   return await apiCall(`/api/v1/courses/${courseId}/lessons`);
 };
+
+// ============== TEACHER APIs ==============
+export const getTeacherDashboard = async () => {
+  return await apiCall('/api/v1/teacher/dashboard');
+};
+
+export const getTeacherCourses = async (params = {}) => {
+  const query = new URLSearchParams(params).toString();
+  return await apiCall(`/api/v1/teacher/courses?${query}`);
+};
+
+export const createCourse = async (courseData) => {
+  return await apiCall('/api/v1/courses', {
+    method: 'POST',
+    body: JSON.stringify(courseData),
+  });
+};
+
+export const updateCourse = async (courseId, courseData) => {
+  return await apiCall(`/api/v1/courses/${courseId}`, {
+    method: 'PUT',
+    body: JSON.stringify(courseData),
+  });
+};
+
+export const submitCourse = async (courseId) => {
+  return await apiCall(`/api/v1/courses/${courseId}/submit`, {
+    method: 'PUT',
+  });
+};
+
+export const createLesson = async (courseId, lessonData) => {
+  return await apiCall(`/api/v1/courses/${courseId}/lessons`, {
+    method: 'POST',
+    body: JSON.stringify(lessonData),
+  });
+};
+
+export const updateLesson = async (lessonId, lessonData) => {
+  return await apiCall(`/api/v1/lessons/${lessonId}`, {
+    method: 'PUT',
+    body: JSON.stringify(lessonData),
+  });
+};
+
+export const deleteLesson = async (lessonId) => {
+  return await apiCall(`/api/v1/lessons/${lessonId}`, {
+    method: 'DELETE',
+  });
+};
+
+
+// ============== ADMIN APIs ==============
+export const getPendingCourses = async (params = {}) => {
+  const query = new URLSearchParams(params).toString();
+  return await apiCall(`/api/v1/admin/courses/pending?${query}`);
+};
+
+export const moderateCourse = async (courseId, moderationData) => {
+  return await apiCall(`/api/v1/admin/courses/${courseId}/moderate`, {
+    method: 'PUT',
+    body: JSON.stringify(moderationData),
+  });
+};

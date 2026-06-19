@@ -92,9 +92,11 @@ const updateProfile = async (req, res) => {
 
 const userProfile = getProfile;
 const adminProfile = getProfile;
+const teacherProfile = getProfile;
 
 module.exports = {
   userProfile,
   adminProfile,
+  teacherProfile,
   updateProfile,
 };

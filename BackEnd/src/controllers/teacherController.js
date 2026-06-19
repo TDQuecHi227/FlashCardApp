@@ -1,0 +1,243 @@
+const httpStatus = require("http-status").status;
+const analyticsService = require("../services/analyticsService");
+const Course = require("../models/Course");
+const Order = require("../models/Order");
+const Enrollment = require("../models/Enrollment");
+const mongoose = require("mongoose");
+
+/**
+ * GET /api/v1/teacher/dashboard
+ * Lấy tổng hợp analytics cho teacher dashboard
+ */
+const getDashboard = async (req, res) => {
+  try {
+    const teacherId = req.user.id;
+
+    // Lấy analytics từ analyticsService
+    const analytics = await analyticsService.getTeacherAnalytics(teacherId);
+
+    // Lấy thêm các thông tin tổng hợp của teacher
+    const [
+      totalCourses,
+      activeCourses,
+      pendingCourses,
+      draftCourses,
+    ] = await Promise.all([
+      Course.countDocuments({ teacherId }),
+      Course.countDocuments({ teacherId, status: "published" }),
+      Course.countDocuments({ teacherId, status: "pending" }),
+      Course.countDocuments({ teacherId, status: "draft" }),
+    ]);
+
+    // Tổng số học viên unique
+    const courseIds = await Course.find({ teacherId }).distinct("_id");
+    const totalStudents = await Enrollment.countDocuments({
+      courseId: { $in: courseIds },
+      status: "active",
+    });
+
+    // Tính doanh thu theo tháng (6 tháng gần nhất)
+    const now = new Date();
+    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+    const monthlyRevenue = await Order.aggregate([
+      {
+        $match: {
+          courseId: { $in: courseIds },
+          status: "paid",
+          createdAt: { $gte: sixMonthsAgo },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            year: { $year: "$createdAt" },
+            month: { $month: "$createdAt" },
+          },
+          revenue: { $sum: "$finalPrice" },
+          orders: { $sum: 1 },
+        },
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } },
+    ]);
+
+    // Điền đủ 6 tháng kể cả tháng không có doanh thu
+    const monthlyData = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const year = d.getFullYear();
+      const month = d.getMonth() + 1;
+      const found = monthlyRevenue.find(
+        (r) => r._id.year === year && r._id.month === month
+      );
+      monthlyData.push({
+        month: `T${month}`,
+        year,
+        revenue: found ? found.revenue : 0,
+        orders: found ? found.orders : 0,
+      });
+    }
+
+    // Phân bổ học viên theo từng khóa học (top 5)
+    const studentsByCoursePipeline = await Enrollment.aggregate([
+      { $match: { courseId: { $in: courseIds }, status: "active" } },
+      { $group: { _id: "$courseId", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 5 },
+      {
+        $lookup: {
+          from: "courses",
+          localField: "_id",
+          foreignField: "_id",
+          as: "courseInfo",
+        },
+      },
+      { $unwind: "$courseInfo" },
+      {
+        $project: {
+          _id: 1,
+          count: 1,
+          title: "$courseInfo.title",
+          status: "$courseInfo.status",
+        },
+      },
+    ]);
+
+    const maxStudents =
+      studentsByCoursePipeline.length > 0 ? studentsByCoursePipeline[0].count : 1;
+    const studentsByCourse = studentsByCoursePipeline.map((c) => ({
+      courseId: c._id,
+      title: c.title,
+      count: c.count,
+      percent: Math.round((c.count / maxStudents) * 100),
+    }));
+
+    // Doanh thu tháng này
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const thisMonthRevenue = await Order.aggregate([
+      {
+        $match: {
+          courseId: { $in: courseIds },
+          status: "paid",
+          createdAt: { $gte: thisMonthStart },
+        },
+      },
+      { $group: { _id: null, total: { $sum: "$finalPrice" } } },
+    ]);
+    const currentMonthRevenue = thisMonthRevenue[0]?.total || 0;
+
+    // Average rating
+    const ratingAgg = await Course.aggregate([
+      { $match: { teacherId: new mongoose.Types.ObjectId(teacherId), totalRatings: { $gt: 0 } } },
+      {
+        $group: {
+          _id: null,
+          avgRating: { $avg: "$averageRating" },
+          totalRatings: { $sum: "$totalRatings" },
+        },
+      },
+    ]);
+    const avgRating = ratingAgg[0]?.avgRating
+      ? parseFloat(ratingAgg[0].avgRating.toFixed(1))
+      : 0;
+    const totalRatings = ratingAgg[0]?.totalRatings || 0;
+
+    return res.status(httpStatus.OK).json({
+      overview: {
+        currentMonthRevenue,
+        totalStudents,
+        avgRating,
+        totalRatings,
+        activeCourses,
+        pendingCourses,
+        draftCourses,
+        totalCourses,
+      },
+      monthlyRevenue: monthlyData,
+      studentsByCourse,
+      topCourses: analytics.topCourses || [],
+      financials: analytics.financials || {},
+    });
+  } catch (error) {
+    console.error("Teacher getDashboard error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+      message: "Lỗi khi lấy dữ liệu dashboard.",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * GET /api/v1/teacher/courses
+ * Lấy danh sách khóa học của teacher (có filter, phân trang)
+ */
+const getTeacherCourses = async (req, res) => {
+  try {
+    const teacherId = req.user.id;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+    const search = req.query.search || "";
+    const status = req.query.status || "all";
+
+    const query = { teacherId };
+    if (status !== "all") query.status = status;
+    if (search) query.title = { $regex: search, $options: "i" };
+
+    const [courses, total] = await Promise.all([
+      Course.find(query)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Course.countDocuments(query),
+    ]);
+
+    // Gắn thêm số học viên cho từng khóa học
+    const courseIds = courses.map((c) => c._id);
+    const enrollmentCounts = await Enrollment.aggregate([
+      { $match: { courseId: { $in: courseIds }, status: "active" } },
+      { $group: { _id: "$courseId", count: { $sum: 1 } } },
+    ]);
+    const enrollmentMap = {};
+    enrollmentCounts.forEach((e) => {
+      enrollmentMap[e._id.toString()] = e.count;
+    });
+
+    // Gắn thêm doanh thu cho từng khóa học
+    const revenueData = await Order.aggregate([
+      { $match: { courseId: { $in: courseIds }, status: "paid" } },
+      { $group: { _id: "$courseId", totalRevenue: { $sum: "$finalPrice" } } },
+    ]);
+    const revenueMap = {};
+    revenueData.forEach((r) => {
+      revenueMap[r._id.toString()] = r.totalRevenue;
+    });
+
+    const enrichedCourses = courses.map((c) => ({
+      ...c,
+      enrolledCount: enrollmentMap[c._id.toString()] || 0,
+      totalRevenue: revenueMap[c._id.toString()] || 0,
+    }));
+
+    return res.status(httpStatus.OK).json({
+      courses: enrichedCourses,
+      pagination: {
+        totalItems: total,
+        totalPages: Math.ceil(total / limit),
+        currentPage: page,
+        limit,
+      },
+    });
+  } catch (error) {
+    console.error("Teacher getTeacherCourses error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+      message: "Lỗi khi lấy danh sách khóa học.",
+      error: error.message,
+    });
+  }
+};
+
+module.exports = {
+  getDashboard,
+  getTeacherCourses,
+};

@@ -16,6 +16,18 @@ import PaymentSuccess from '../pages/Payment/PaymentSuccess';
 import PaymentFailed from '../pages/Payment/PaymentFailed';
 import Checkout from '../pages/Payment/Checkout';
 
+// Teacher pages
+import TeacherLayout from '../pages/Teacher/TeacherLayout';
+import TeacherDashboard from '../pages/Teacher/TeacherDashboard';
+import TeacherCourses from '../pages/Teacher/TeacherCourses';
+import TeacherCourseContent from '../pages/Teacher/TeacherCourseContent';
+import TeacherCreateCourse from '../pages/Teacher/TeacherCreateCourse';
+import TeacherCourseDetail from '../pages/Teacher/TeacherCourseDetail';
+
+// Admin pages
+import AdminLayout from '../pages/Admin/AdminLayout';
+import CourseMonitor from '../pages/Admin/CourseMonitor';
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -75,6 +87,49 @@ export const router = createBrowserRouter([
       },
     ]
   },
+  // Teacher routes — separate layout
+  {
+    path: '/teacher',
+    element: <TeacherLayout />,
+    children: [
+      {
+        path: 'dashboard',
+        element: <TeacherDashboard />,
+      },
+      {
+        path: 'courses',
+        element: <TeacherCourses />,
+      },
+      {
+        path: 'courses/new',
+        element: <TeacherCreateCourse />,
+      },
+      {
+        path: 'courses/:id',
+        element: <TeacherCourseDetail />,
+      },
+      {
+        path: 'courses/:id/content',
+        element: <TeacherCourseContent />,
+      },
+    ],
+  },
+  // Admin routes
+  {
+    path: '/admin',
+    element: <AdminLayout />,
+    children: [
+      {
+        path: 'dashboard',
+        element: <div className="p-8"><h1>Tổng quan hệ thống</h1></div>,
+      },
+      {
+        path: 'courses',
+        element: <CourseMonitor />,
+      },
+      // placeholder for others
+    ],
+  },
   {
     path: '/login',
     element: <Login />,
@@ -88,3 +143,5 @@ export const router = createBrowserRouter([
     element: <ForgotPassword />,
   }
 ]);
+
+
