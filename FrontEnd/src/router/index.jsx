@@ -6,6 +6,7 @@ import CourseDetail from '../pages/Course/CourseDetail';
 import MyCourses from '../pages/Course/MyCourses';
 import Profile from '../pages/User/Profile';
 import Achievements from '../pages/User/Achievements';
+import Community from '../pages/User/Community';
 import Login from '../pages/Auth/Login';
 import Register from '../pages/Auth/Register';
 import ForgotPassword from '../pages/Auth/ForgotPassword';
@@ -48,6 +49,10 @@ export const router = createBrowserRouter([
       {
         path: '/achievements',
         element: <Achievements />,
+      },
+      {
+        path: '/community',
+        element: <Community />,
       },
       {
         path: '/flashcards',
