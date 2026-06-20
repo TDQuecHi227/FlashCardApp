@@ -86,9 +86,7 @@ const Header = () => {
             <Link to="/flashcards" className={getLinkClass('/flashcards')}>
               Flashcard
             </Link>
-            <Link to="/explore" className={getLinkClass('/explore')}>
-              Khám phá
-            </Link>
+
             {user && (
               <Link to="/achievements" className={getLinkClass('/achievements')}>
                 Thành tích
