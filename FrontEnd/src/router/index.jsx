@@ -1,4 +1,5 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Outlet, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
 import MainLayout from '../components/layout/MainLayout';
 import Home from '../pages/Home';
 import CourseList from '../pages/Course/CourseList';
@@ -32,10 +33,59 @@ import TeacherCourseDetail from '../pages/Teacher/TeacherCourseDetail';
 import AdminLayout from '../pages/Admin/AdminLayout';
 import CourseMonitor from '../pages/Admin/CourseMonitor';
 
+const routeTitles = {
+  '/': 'Trang chủ',
+  '/courses': 'Khóa học',
+  '/my-courses': 'Khóa học của tôi',
+  '/user/profile': 'Hồ sơ cá nhân',
+  '/admin/profile': 'Hồ sơ cá nhân',
+  '/achievements': 'Thành tích',
+  '/community': 'Cộng đồng',
+  '/flashcards': 'Flashcards',
+  '/payment-success': 'Thanh toán thành công',
+  '/payment-failed': 'Thanh toán thất bại',
+  '/privacy-policy': 'Chính sách bảo mật',
+  '/terms-of-service': 'Điều khoản dịch vụ',
+  '/login': 'Đăng nhập',
+  '/register': 'Đăng ký',
+  '/forgot-password': 'Quên mật khẩu',
+  '/teacher/dashboard': 'Bảng điều khiển Giảng viên',
+  '/teacher/courses': 'Khóa học Giảng viên',
+  '/teacher/courses/new': 'Tạo khóa học mới',
+  '/admin/dashboard': 'Bảng điều khiển Admin',
+  '/admin/courses': 'Quản lý khóa học',
+};
+
+const getTitleFromPath = (pathname) => {
+  if (routeTitles[pathname]) return `${routeTitles[pathname]} | EduLingo`;
+  if (pathname.startsWith('/courses/')) return 'Chi tiết khóa học | EduLingo';
+  if (pathname.startsWith('/flashcards/')) {
+    return pathname.endsWith('/study') ? 'Học Flashcard | EduLingo' : 'Chi tiết Flashcard | EduLingo';
+  }
+  if (pathname.startsWith('/checkout/')) return 'Thanh toán | EduLingo';
+  if (pathname.startsWith('/teacher/courses/')) {
+    return pathname.endsWith('/content') ? 'Nội dung khóa học | EduLingo' : 'Chi tiết khóa học | EduLingo';
+  }
+  return 'EduLingo';
+};
+
+function RootWrapper() {
+  const location = useLocation();
+
+  useEffect(() => {
+    document.title = getTitleFromPath(location.pathname);
+  }, [location]);
+
+  return <Outlet />;
+}
+
 export const router = createBrowserRouter([
   {
-    path: '/',
-    element: <MainLayout />,
+    element: <RootWrapper />,
+    children: [
+      {
+        path: '/',
+        element: <MainLayout />,
     children: [
       {
         path: '/',
@@ -155,9 +205,11 @@ export const router = createBrowserRouter([
     path: '/register',
     element: <Register />,
   },
-  {
-    path: '/forgot-password',
-    element: <ForgotPassword />,
+      {
+        path: '/forgot-password',
+        element: <ForgotPassword />,
+      }
+    ]
   }
 ]);
 
