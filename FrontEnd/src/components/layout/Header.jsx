@@ -31,6 +31,31 @@ const Header = () => {
     fetchUser();
   }, []);
 
+  // Sync auth state across tabs and handle BFcache back-button issue
+  useEffect(() => {
+    const handleStorageChange = (e) => {
+      if (e.key === 'isLoggedIn' && e.newValue !== 'true') {
+        setUser(null);
+        navigate('/login');
+      }
+    };
+
+    const handlePageShow = () => {
+      const isLoggedIn = localStorage.getItem('isLoggedIn');
+      if (isLoggedIn !== 'true') {
+        setUser(null);
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('pageshow', handlePageShow);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, [navigate]);
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {

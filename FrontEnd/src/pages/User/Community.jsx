@@ -17,6 +17,7 @@ import {
 import { authService } from '../../services/auth.service';
 
 const Community = () => {
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
   const [user, setUser] = useState(null);
   const [composerText, setComposerText] = useState('');
   const [posts, setPosts] = useState([
@@ -140,66 +141,68 @@ const Community = () => {
           <div className="lg:col-span-8 space-y-6">
             
             {/* Post Composer Card */}
-            <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
-              <form onSubmit={handlePostSubmit}>
-                <div className="flex gap-4">
-                  {/* User avatar */}
-                  <img 
-                    src={displayAvatar} 
-                    alt={displayName} 
-                    className="w-10 h-10 rounded-full border border-gray-100 object-cover shrink-0"
-                  />
-                  
-                  {/* Text Input area */}
-                  <div className="flex-grow">
-                    <textarea 
-                      value={composerText}
-                      onChange={(e) => setComposerText(e.target.value)}
-                      placeholder="Bạn muốn chia sẻ điều gì hôm nay?"
-                      rows="2"
-                      className="w-full bg-[#f4f9f6]/80 text-sm text-gray-800 placeholder-gray-400 p-4 rounded-2xl border-0 focus:ring-2 focus:ring-[#064E3B]/20 outline-none resize-none"
-                    ></textarea>
-                  </div>
-                </div>
-
-                {/* Composer footer tools */}
-                <div className="flex items-center justify-between border-t border-gray-50 mt-4 pt-4">
-                  <div className="flex gap-2 sm:gap-4 text-xs font-semibold text-gray-500">
-                    <button 
-                      type="button" 
-                      className="flex items-center gap-1.5 px-3 py-2 hover:bg-gray-50 rounded-xl transition-all cursor-pointer"
-                    >
-                      <ImageIcon size={16} className="text-emerald-500" />
-                      <span>Ảnh</span>
-                    </button>
+            {isLoggedIn && (
+              <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
+                <form onSubmit={handlePostSubmit}>
+                  <div className="flex gap-4">
+                    {/* User avatar */}
+                    <img 
+                      src={displayAvatar} 
+                      alt={displayName} 
+                      className="w-10 h-10 rounded-full border border-gray-100 object-cover shrink-0"
+                    />
                     
-                    <button 
-                      type="button" 
-                      className="flex items-center gap-1.5 px-3 py-2 hover:bg-gray-50 rounded-xl transition-all cursor-pointer"
-                    >
-                      <TagIcon size={16} className="text-blue-500" />
-                      <span>Gắn thẻ</span>
-                    </button>
-                    
-                    <button 
-                      type="button" 
-                      className="flex items-center gap-1.5 px-3 py-2 hover:bg-gray-50 rounded-xl transition-all cursor-pointer"
-                    >
-                      <Smile size={16} className="text-amber-500" />
-                      <span>Cảm xúc</span>
-                    </button>
+                    {/* Text Input area */}
+                    <div className="flex-grow">
+                      <textarea 
+                        value={composerText}
+                        onChange={(e) => setComposerText(e.target.value)}
+                        placeholder="Bạn muốn chia sẻ điều gì hôm nay?"
+                        rows="2"
+                        className="w-full bg-[#f4f9f6]/80 text-sm text-gray-800 placeholder-gray-400 p-4 rounded-2xl border-0 focus:ring-2 focus:ring-[#064E3B]/20 outline-none resize-none"
+                      ></textarea>
+                    </div>
                   </div>
 
-                  <button 
-                    type="submit" 
-                    disabled={!composerText.trim()}
-                    className="px-6 py-2.5 bg-[#064E3B] hover:bg-[#043427] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer"
-                  >
-                    Đăng bài
-                  </button>
-                </div>
-              </form>
-            </div>
+                  {/* Composer footer tools */}
+                  <div className="flex items-center justify-between border-t border-gray-50 mt-4 pt-4">
+                    <div className="flex gap-2 sm:gap-4 text-xs font-semibold text-gray-500">
+                      <button 
+                        type="button" 
+                        className="flex items-center gap-1.5 px-3 py-2 hover:bg-gray-50 rounded-xl transition-all cursor-pointer"
+                      >
+                        <ImageIcon size={16} className="text-emerald-500" />
+                        <span>Ảnh</span>
+                      </button>
+                      
+                      <button 
+                        type="button" 
+                        className="flex items-center gap-1.5 px-3 py-2 hover:bg-gray-50 rounded-xl transition-all cursor-pointer"
+                      >
+                        <TagIcon size={16} className="text-blue-500" />
+                        <span>Gắn thẻ</span>
+                      </button>
+                      
+                      <button 
+                        type="button" 
+                        className="flex items-center gap-1.5 px-3 py-2 hover:bg-gray-50 rounded-xl transition-all cursor-pointer"
+                      >
+                        <Smile size={16} className="text-amber-500" />
+                        <span>Cảm xúc</span>
+                      </button>
+                    </div>
+
+                    <button 
+                      type="submit" 
+                      disabled={!composerText.trim()}
+                      className="px-6 py-2.5 bg-[#064E3B] hover:bg-[#043427] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer"
+                    >
+                      Đăng bài
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
 
             {/* Posts Feed */}
             <div className="space-y-6">

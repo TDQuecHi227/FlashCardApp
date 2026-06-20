@@ -166,14 +166,19 @@ const resetPassword = async (req, res) => {
 
 const logout = (req, res) => {
   try {
-    res.clearCookie("jwt");
-    res.clearCookie("refreshToken");
-    return res.status(httpStatus.OK).json({ message: "Đăng xuất thành công" })
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+    };
+    res.clearCookie("jwt", cookieOptions);
+    res.clearCookie("refreshToken", cookieOptions);
+    return res.status(httpStatus.OK).json({ message: "Đăng xuất thành công" });
   } catch (error) {
     console.error("Logout Error:", error);
-    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi server nội bộ" })
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi server nội bộ" });
   }
-}
+};
 module.exports = {
   login,
   googleLogin,
