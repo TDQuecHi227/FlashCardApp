@@ -279,7 +279,7 @@ const Register = () => {
                 className="h-4 w-4 text-[#2f6345] focus:ring-[#2f6345] border-gray-300 rounded cursor-pointer"
               />
               <label htmlFor="agreed" className="ml-3 block text-sm text-gray-600 cursor-pointer">
-                Tôi đồng ý với <a href="#" className="text-[#2f6345] font-semibold hover:underline">Điều khoản dịch vụ</a> và <a href="#" className="text-[#2f6345] font-semibold hover:underline">Chính sách bảo mật</a>.
+                Tôi đồng ý với <Link to="/terms-of-service" className="text-[#2f6345] font-semibold hover:underline">Điều khoản dịch vụ</Link> và <Link to="/privacy-policy" className="text-[#2f6345] font-semibold hover:underline">Chính sách bảo mật</Link>.
               </label>
             </div>
             {errors.agreed && <p className="mt-1 text-sm text-red-500">{errors.agreed}</p>}

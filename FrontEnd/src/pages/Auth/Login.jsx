@@ -246,7 +246,7 @@ const Login = () => {
           </div>
 
           <p className="text-xs text-center text-gray-500 mt-10 max-w-xs mx-auto leading-relaxed">
-            Bằng cách tiếp tục, bạn đồng ý với <a href="#" className="text-[#2f6345] font-semibold hover:underline">Điều khoản dịch vụ</a> và <a href="#" className="text-[#2f6345] font-semibold hover:underline">Chính sách bảo mật</a> của EduLingo.
+            Bằng cách tiếp tục, bạn đồng ý với <Link to="/terms-of-service" className="text-[#2f6345] font-semibold hover:underline">Điều khoản dịch vụ</Link> và <Link to="/privacy-policy" className="text-[#2f6345] font-semibold hover:underline">Chính sách bảo mật</Link> của EduLingo.
           </p>
         </div>
       </div>

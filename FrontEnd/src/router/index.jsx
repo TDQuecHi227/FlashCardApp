@@ -11,6 +11,8 @@ import Community from '../pages/User/Community';
 import Login from '../pages/Auth/Login';
 import Register from '../pages/Auth/Register';
 import ForgotPassword from '../pages/Auth/ForgotPassword';
+import PrivacyPolicy from '../pages/Legal/PrivacyPolicy';
+import TermsOfService from '../pages/Legal/TermsOfService';
 import FlashcardList from '../pages/Flashcard/FlashcardList';
 import FlashcardDetail from '../pages/Flashcard/FlashcardDetail';
 import StudySession from '../pages/Flashcard/StudySession';
@@ -91,6 +93,14 @@ export const router = createBrowserRouter([
       {
         path: '/checkout/:courseId',
         element: <Checkout />,
+      },
+      {
+        path: '/privacy-policy',
+        element: <PrivacyPolicy />,
+      },
+      {
+        path: '/terms-of-service',
+        element: <TermsOfService />,
       },
     ]
   },

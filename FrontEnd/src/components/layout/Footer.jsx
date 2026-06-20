@@ -65,8 +65,8 @@ const Footer = () => {
           <div className="md:col-span-3 lg:col-span-2">
             <h4 className="font-bold text-gray-900 mb-6 uppercase text-sm tracking-wider">Pháp lý</h4>
             <ul className="space-y-4">
-              <li><Link to="/terms" className="text-sm text-gray-600 hover:text-[#2f6345] transition-colors">Điều khoản dịch vụ</Link></li>
-              <li><Link to="/privacy" className="text-sm text-gray-600 hover:text-[#2f6345] transition-colors">Chính sách bảo mật</Link></li>
+              <li><Link to="/terms-of-service" className="text-sm text-gray-600 hover:text-[#2f6345] transition-colors">Điều khoản dịch vụ</Link></li>
+              <li><Link to="/privacy-policy" className="text-sm text-gray-600 hover:text-[#2f6345] transition-colors">Chính sách bảo mật</Link></li>
               <li><Link to="/refund" className="text-sm text-gray-600 hover:text-[#2f6345] transition-colors">Chính sách hoàn tiền</Link></li>
             </ul>
           </div>
