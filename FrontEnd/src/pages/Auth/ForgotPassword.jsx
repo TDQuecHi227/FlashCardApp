@@ -137,9 +137,9 @@ const ForgotPassword = () => {
     <div className="flex min-h-screen w-full bg-white font-sans">
       
       {/* Left Sidebar */}
-      <div className="hidden lg:flex w-[45%] bg-[#1f3f2d] flex-col justify-center p-12 text-white relative overflow-hidden">
+      <div className="hidden lg:flex w-1/2 bg-[#1f3f2d] flex-col justify-center p-12 text-white relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full opacity-10 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent"></div>
-        <div className="max-w-md z-10 w-full relative left-8">
+        <div className="max-w-md z-10 w-full mx-auto">
           <h1 className="text-4xl md:text-5xl font-bold mb-6 tracking-tight leading-tight">
             Khôi phục<br />tài khoản
           </h1>
@@ -154,24 +154,24 @@ const ForgotPassword = () => {
       </div>
 
       {/* Right Sidebar */}
-      <div className="w-full lg:w-[55%] flex flex-col items-center justify-center p-6 sm:p-12 overflow-y-auto">
-        <div className="w-full max-w-md space-y-8 py-8">
+      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 sm:p-12 overflow-y-auto">
+        <div className="w-full max-w-md space-y-8 py-8 animate-fade-in-up">
           
           {/* Header */}
-          <div className="flex flex-col items-start">
-            <div className="flex items-center space-x-2 mb-6">
+          <div className="flex flex-col items-center">
+            <Link to="/" className="flex items-center space-x-2 mb-6 hover:opacity-80 transition-opacity">
               <svg className="w-8 h-8 text-[#1f3f2d]" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 3L1 9L4 10.63V15C4 16.66 7.58 18 12 18C16.42 18 20 16.66 20 15V10.63L23 9L12 3ZM12 16.5C8.69 16.5 5.5 15.54 5.5 14.5C5.5 13.46 8.69 12.5 12 12.5C15.31 12.5 18.5 13.46 18.5 14.5C18.5 15.54 15.31 16.5 12 16.5Z"/>
               </svg>
               <span className="text-xl font-bold text-[#1f3f2d] tracking-tight">EduLingo</span>
-            </div>
+            </Link>
             
-            <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight leading-tight">
+            <h2 className="text-3xl font-extrabold text-gray-900 text-center tracking-tight leading-tight">
               {step === 1 && "Quên mật khẩu?"}
               {step === 2 && "Nhập mã xác thực"}
               {step === 3 && "Đặt lại mật khẩu"}
             </h2>
-            <p className="mt-2 text-gray-500 text-sm">
+            <p className="mt-2 text-gray-500 text-center text-sm">
               {step === 1 && "Vui lòng nhập địa chỉ email đã đăng ký để nhận mã khôi phục."}
               {step === 2 && `Mã xác thực 6 số đã được gửi tới ${formData.email}.`}
               {step === 3 && "Vui lòng nhập mật khẩu mới của bạn và ghi nhớ nó."}
