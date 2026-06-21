@@ -111,6 +111,13 @@ const initAPI = (app) => {
     authorizeRole("teacher"),
     teacherController.getTeacherCourses,
   );
+
+  router.get(
+    "/teacher/courses/:id/students",
+    verifyToken,
+    authorizeRole("teacher"),
+    teacherController.getCourseStudents,
+  );
   router.get(
     "/teacher/analytics",
     verifyToken,
