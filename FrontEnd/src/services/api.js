@@ -71,6 +71,10 @@ export const getTeacherCourses = async (params = {}) => {
   return await apiCall(`/api/v1/teacher/courses?${query}`);
 };
 
+export const getCourseStudents = async (courseId) => {
+  return await apiCall(`/api/v1/teacher/courses/${courseId}/students`);
+};
+
 export const createCourse = async (courseData) => {
   return await apiCall('/api/v1/courses', {
     method: 'POST',

@@ -7,7 +7,7 @@ import {
 import AddLessonForm from './components/AddLessonForm';
 import AddAssignmentForm from './components/AddAssignmentForm';
 import AddQuizForm from './components/AddQuizForm';
-import { getCourseById, getLessonsByCourse, createLesson, deleteLesson, updateCourse } from '../../services/api';
+import { getCourseById, getLessonsByCourse, createLesson, deleteLesson, updateCourse, getCourseStudents } from '../../services/api';
 
 const TeacherCourseDetail = () => {
   const { id } = useParams();
@@ -19,6 +19,7 @@ const TeacherCourseDetail = () => {
   const [sections, setSections] = useState([]);
   const [exercises, setExercises] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
+  const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalState, setModalState] = useState({ isOpen: false, value: '' });
 
@@ -90,6 +91,9 @@ const TeacherCourseDetail = () => {
       setExercises(parsedExercises);
       setQuizzes(parsedQuizzes);
       setExpandedSections(parsedSections.map(s => s.id));
+
+      const studentsRes = await getCourseStudents(id);
+      setStudents(studentsRes.students || []);
     } catch (error) {
       console.error('Error fetching course data:', error);
     } finally {
@@ -217,6 +221,7 @@ const TeacherCourseDetail = () => {
             { id: 'lessons', label: 'Bài giảng' },
             { id: 'exercises', label: 'Bài tập' },
             { id: 'quizzes', label: 'Bài kiểm tra' },
+            { id: 'users', label: 'Học viên' },
             { id: 'stats', label: 'Thống kê' },
             { id: 'settings', label: 'Cài đặt' }
           ].map(tab => (
@@ -415,6 +420,83 @@ const TeacherCourseDetail = () => {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {view === 'list' && activeTab === 'users' && (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-base font-bold text-gray-900">Danh sách học viên</h2>
+              <span className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold">
+                {students.length} học viên
+              </span>
+            </div>
+            
+            {students.length === 0 ? (
+              <div className="text-center py-12 text-gray-500">Chưa có học viên nào đăng ký khóa học này.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-gray-50 text-gray-500 uppercase tracking-wider text-xs">
+                      <th className="text-left px-4 py-3 font-bold rounded-l-xl">Học viên</th>
+                      <th className="text-left px-4 py-3 font-bold">Email</th>
+                      <th className="text-left px-4 py-3 font-bold">Ngày đăng ký</th>
+                      <th className="text-left px-4 py-3 font-bold">Tiến độ</th>
+                      <th className="text-left px-4 py-3 font-bold rounded-r-xl">Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {students.map(student => (
+                      <tr key={student._id} className="hover:bg-gray-50/50 transition-colors">
+                        <td className="px-4 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-100 border border-gray-200 shrink-0">
+                              {student.avatarUrl ? (
+                                <img src={student.avatarUrl} alt="" className="w-full h-full object-cover" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-gray-400 bg-gray-50">
+                                  <Users size={14} />
+                                </div>
+                              )}
+                            </div>
+                            <div>
+                              <p className="font-bold text-gray-900">{student.fullName || student.username}</p>
+                              <p className="text-xs text-gray-500">@{student.username}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 text-gray-600">{student.email}</td>
+                        <td className="px-4 py-4 text-gray-600">
+                          {student.enrolledAt ? new Date(student.enrolledAt).toLocaleDateString('vi-VN') : '—'}
+                        </td>
+                        <td className="px-4 py-4">
+                          <div className="flex items-center gap-2">
+                            <div className="w-24 h-2 bg-gray-100 rounded-full overflow-hidden">
+                              <div 
+                                className="h-full bg-green-500 rounded-full"
+                                style={{ width: `${student.progressPercent || 0}%` }}
+                              />
+                            </div>
+                            <span className="text-xs font-bold text-gray-700">{student.progressPercent || 0}%</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4">
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                            student.status === 'active' ? 'bg-green-100 text-green-800' : 
+                            student.status === 'expired' ? 'bg-orange-100 text-orange-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {student.status === 'active' ? 'Đang học' : 
+                             student.status === 'expired' ? 'Hết hạn' : 'Đã hủy'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
