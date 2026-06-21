@@ -1,12 +1,13 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, Trash2, Bold, Italic, Underline, List, Link as LinkIcon, Image as ImageIcon, Plus, FileText } from 'lucide-react';
-import { createLesson, updateLesson } from '../../../services/api';
+import { createLesson, updateLesson, uploadDocumentAPI } from '../../../services/api';
 
 const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
   const [title, setTitle] = useState(initialData?.title || '');
   const [videoFile, setVideoFile] = useState(null);
   const [content, setContent] = useState(initialData?.description || '');
   const [saving, setSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [attachments, setAttachments] = useState(initialData?.attachments || []);
   
   const fileInputRef = useRef(null);
@@ -18,9 +19,23 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
     }
   };
 
-  const handleAttachmentSelect = (e) => {
+  const handleAttachmentSelect = async (e) => {
     if (e.target.files && e.target.files.length > 0) {
-      setAttachments(prev => [...prev, ...Array.from(e.target.files)]);
+      const files = Array.from(e.target.files);
+      setIsUploading(true);
+      try {
+        const uploadedUrls = [];
+        for (const file of files) {
+          const res = await uploadDocumentAPI(file);
+          uploadedUrls.push({ url: res.url, name: file.name });
+        }
+        setAttachments(prev => [...prev, ...uploadedUrls]);
+        alert('Tải lên tài liệu thành công!');
+      } catch (err) {
+        alert(err.message || 'Lỗi khi tải tài liệu lên');
+      } finally {
+        setIsUploading(false);
+      }
     }
   };
 
@@ -36,6 +51,10 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
         title,
         type: videoFile ? 'video' : 'reading',
         description: content,
+        attachments: attachments.map(a => {
+          if (typeof a === 'string') return { name: a.split('/').pop(), url: a };
+          return { name: a.name, url: a.url };
+        }),
         isFree: false
       };
       
@@ -110,14 +129,14 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
             <label className="block text-sm font-semibold text-gray-700 mb-4">Nội dung bài học & Ghi chú</label>
             <div className="border border-gray-200 rounded-xl overflow-hidden">
               <div className="bg-gray-50 border-b border-gray-200 p-2 flex gap-1">
-                <button className="p-2 hover:bg-gray-200 rounded text-gray-700"><Bold size={16}/></button>
-                <button className="p-2 hover:bg-gray-200 rounded text-gray-700"><Italic size={16}/></button>
-                <button className="p-2 hover:bg-gray-200 rounded text-gray-700"><Underline size={16}/></button>
+                <button type="button" className="p-2 hover:bg-gray-200 rounded text-gray-700"><Bold size={16}/></button>
+                <button type="button" className="p-2 hover:bg-gray-200 rounded text-gray-700"><Italic size={16}/></button>
+                <button type="button" className="p-2 hover:bg-gray-200 rounded text-gray-700"><Underline size={16}/></button>
                 <div className="w-px h-5 bg-gray-300 my-auto mx-1"></div>
-                <button className="p-2 hover:bg-gray-200 rounded text-gray-700"><List size={16}/></button>
+                <button type="button" className="p-2 hover:bg-gray-200 rounded text-gray-700"><List size={16}/></button>
                 <div className="w-px h-5 bg-gray-300 my-auto mx-1"></div>
-                <button className="p-2 hover:bg-gray-200 rounded text-gray-700"><LinkIcon size={16}/></button>
-                <button className="p-2 hover:bg-gray-200 rounded text-gray-700"><ImageIcon size={16}/></button>
+                <button type="button" className="p-2 hover:bg-gray-200 rounded text-gray-700"><LinkIcon size={16}/></button>
+                <button type="button" className="p-2 hover:bg-gray-200 rounded text-gray-700"><ImageIcon size={16}/></button>
               </div>
               <textarea 
                 placeholder="Bắt đầu soạn thảo nội dung bài học tại đây..." 
@@ -156,28 +175,42 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
                 ref={attachmentInputRef}
                 onChange={handleAttachmentSelect}
               />
-              <button onClick={() => attachmentInputRef.current?.click()} className="text-xs font-bold text-green-600 flex items-center gap-1 hover:text-green-700">
-                <Plus size={14}/> Add file
+              <button 
+                type="button"
+                onClick={() => attachmentInputRef.current?.click()} 
+                disabled={isUploading}
+                className="text-xs font-bold text-green-600 flex items-center gap-1 hover:text-green-700 disabled:opacity-50"
+              >
+                <Plus size={14}/> {isUploading ? 'Đang tải...' : 'Thêm tài liệu'}
               </button>
             </div>
             <div className="space-y-3">
               {attachments.length === 0 ? (
                 <p className="text-xs text-gray-400 text-center py-4">Chưa có tài liệu đính kèm</p>
               ) : (
-                attachments.map((file, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 border border-gray-100 rounded-xl">
-                    <div className="flex items-center gap-3 overflow-hidden">
-                      <div className="w-8 h-8 bg-blue-100 text-blue-500 rounded-lg flex items-center justify-center shrink-0">
-                        <FileText size={16}/>
+                attachments.map((file, index) => {
+                  const fileName = typeof file === 'string' ? file.split('/').pop() : file.name;
+                  const fileUrl = typeof file === 'string' ? file : file.url;
+                  
+                  return (
+                    <div key={index} className="flex items-center justify-between p-3 bg-gray-50 border border-gray-100 rounded-xl">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <div className="w-8 h-8 bg-blue-100 text-blue-500 rounded-lg flex items-center justify-center shrink-0">
+                          <FileText size={16}/>
+                        </div>
+                        <div className="min-w-0">
+                          <a href={fileUrl} target="_blank" rel="noreferrer" className="text-xs font-bold text-gray-900 leading-tight truncate hover:underline block">
+                            {(() => {
+                              try { return decodeURIComponent(fileName); } 
+                              catch(e) { return fileName; }
+                            })()}
+                          </a>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-gray-900 leading-tight truncate">{file.name}</p>
-                        <p className="text-[10px] text-gray-500">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
-                      </div>
+                      <button type="button" onClick={() => removeAttachment(index)} className="text-gray-400 hover:text-red-500 shrink-0"><Trash2 size={14}/></button>
                     </div>
-                    <button onClick={() => removeAttachment(index)} className="text-gray-400 hover:text-red-500 shrink-0"><Trash2 size={14}/></button>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
@@ -196,10 +229,11 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
 
       <div className="fixed bottom-0 left-0 w-full bg-white border-t border-gray-100 p-4 z-50">
         <div className="max-w-6xl mx-auto flex justify-end gap-3">
-          <button onClick={onCancel} className="px-5 py-2.5 font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors">
+          <button type="button" onClick={onCancel} className="px-5 py-2.5 font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors">
             Hủy bỏ
           </button>
           <button 
+            type="button"
             onClick={handleSave} 
             disabled={saving}
             className="px-6 py-2.5 bg-[#1f3f2d] text-white font-bold rounded-xl hover:bg-[#152a1e] transition-colors disabled:opacity-50"

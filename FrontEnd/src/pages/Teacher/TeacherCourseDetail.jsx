@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { 
   Star, Users, Settings, Plus, Edit2, ChevronDown, ChevronRight,
-  Video, FileText, CheckCircle, LayoutList
+  Video, FileText, CheckCircle, LayoutList, Trash2
 } from 'lucide-react';
 import AddLessonForm from './components/AddLessonForm';
 import AddAssignmentForm from './components/AddAssignmentForm';
 import AddQuizForm from './components/AddQuizForm';
-import { getCourseById, getLessonsByCourse, createLesson } from '../../services/api';
+import { getCourseById, getLessonsByCourse, createLesson, deleteLesson, updateCourse } from '../../services/api';
 
 const TeacherCourseDetail = () => {
   const { id } = useParams();
@@ -22,11 +22,26 @@ const TeacherCourseDetail = () => {
   const [loading, setLoading] = useState(true);
   const [modalState, setModalState] = useState({ isOpen: false, value: '' });
 
+  // Settings State
+  const [settingsForm, setSettingsForm] = useState({
+    title: '',
+    description: '',
+    category: '',
+    level: ''
+  });
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+
   const fetchData = async () => {
     try {
       setLoading(true);
-      const courseRes = await getCourseById(id);
-      setCourse(courseRes);
+      const courseData = await getCourseById(id);
+      setCourse(courseData);
+      setSettingsForm({
+        title: courseData.title || '',
+        description: courseData.description || '',
+        category: courseData.category || '',
+        level: courseData.level || ''
+      });
 
       const lessonsRes = await getLessonsByCourse(id);
       const rawLessons = Array.isArray(lessonsRes) ? lessonsRes : (lessonsRes.data || []);
@@ -61,6 +76,7 @@ const TeacherCourseDetail = () => {
             currentSection = { id: 'default', title: 'Chương 1', lessons: [] };
           }
           currentSection.lessons.push({
+            ...lesson,
             id: lesson._id,
             title: lesson.title,
             type: lesson.type,
@@ -78,6 +94,31 @@ const TeacherCourseDetail = () => {
       console.error('Error fetching course data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteLesson = async (lessonId) => {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa mục này không? Hành động này không thể hoàn tác.')) return;
+    try {
+      setLoading(true);
+      await deleteLesson(lessonId);
+      await fetchData();
+    } catch (err) {
+      alert(err.message || 'Lỗi khi xóa');
+      setLoading(false);
+    }
+  };
+
+  const handleSaveSettings = async () => {
+    try {
+      setIsSavingSettings(true);
+      await updateCourse(id, settingsForm);
+      alert('Cập nhật khóa học thành công!');
+      fetchData();
+    } catch (err) {
+      alert(err.message || 'Lỗi khi cập nhật khóa học');
+    } finally {
+      setIsSavingSettings(false);
     }
   };
 
@@ -162,7 +203,7 @@ const TeacherCourseDetail = () => {
                 </span>
               </div>
             </div>
-            <button className="flex items-center gap-2 px-5 py-2.5 bg-[#1f3f2d] text-white font-bold rounded-xl hover:bg-[#152a1e] transition-colors shadow-md">
+            <button onClick={() => setActiveTab('settings')} className="flex items-center gap-2 px-5 py-2.5 bg-[#1f3f2d] text-white font-bold rounded-xl hover:bg-[#152a1e] transition-colors shadow-md">
               <Settings size={16} /> Cài đặt khóa học
             </button>
           </div>
@@ -176,7 +217,8 @@ const TeacherCourseDetail = () => {
             { id: 'lessons', label: 'Bài giảng' },
             { id: 'exercises', label: 'Bài tập' },
             { id: 'quizzes', label: 'Bài kiểm tra' },
-            { id: 'stats', label: 'Thống kê' }
+            { id: 'stats', label: 'Thống kê' },
+            { id: 'settings', label: 'Cài đặt' }
           ].map(tab => (
             <button
               key={tab.id}
@@ -246,7 +288,7 @@ const TeacherCourseDetail = () => {
                               </p>
                             </div>
                           </div>
-                          <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
                             <button 
                               onClick={() => {
                                 setEditingLesson(lesson);
@@ -255,6 +297,12 @@ const TeacherCourseDetail = () => {
                               className="p-1.5 text-gray-400 hover:text-[#1f3f2d] rounded"
                             >
                               <Edit2 size={14}/>
+                            </button>
+                            <button 
+                              onClick={() => handleDeleteLesson(lesson._id)}
+                              className="p-1.5 text-gray-400 hover:text-red-500 rounded"
+                            >
+                              <Trash2 size={14}/>
                             </button>
                           </div>
                         </div>
@@ -301,15 +349,23 @@ const TeacherCourseDetail = () => {
                         </p>
                       </div>
                     </div>
-                    <button 
-                      onClick={() => {
-                        setEditingLesson(ex);
-                        setView('add_assignment');
-                      }}
-                      className="text-[#10B981] font-bold text-sm hover:underline"
-                    >
-                      Chỉnh sửa
-                    </button>
+                    <div className="flex items-center gap-4">
+                      <button 
+                        onClick={() => {
+                          setEditingLesson(ex);
+                          setView('add_assignment');
+                        }}
+                        className="text-[#10B981] font-bold text-sm hover:underline"
+                      >
+                        Chỉnh sửa
+                      </button>
+                      <button 
+                        onClick={() => handleDeleteLesson(ex._id)}
+                        className="text-red-500 font-bold text-sm hover:underline"
+                      >
+                        Xóa
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -340,15 +396,23 @@ const TeacherCourseDetail = () => {
                         <p className="text-xs text-gray-500 mt-0.5">Trắc nghiệm</p>
                       </div>
                     </div>
-                    <button 
-                      onClick={() => {
-                        setEditingLesson(quiz);
-                        setView('add_quiz');
-                      }}
-                      className="text-[#10B981] font-bold text-sm hover:underline"
-                    >
-                      Chỉnh sửa
-                    </button>
+                    <div className="flex items-center gap-4">
+                      <button 
+                        onClick={() => {
+                          setEditingLesson(quiz);
+                          setView('add_quiz');
+                        }}
+                        className="text-[#10B981] font-bold text-sm hover:underline"
+                      >
+                        Chỉnh sửa
+                      </button>
+                      <button 
+                        onClick={() => handleDeleteLesson(quiz._id)}
+                        className="text-red-500 font-bold text-sm hover:underline"
+                      >
+                        Xóa
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -359,6 +423,64 @@ const TeacherCourseDetail = () => {
         {view === 'list' && activeTab === 'stats' && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center text-gray-500">
             Tính năng thống kê chi tiết khóa học đang được phát triển.
+          </div>
+        )}
+
+        {view === 'list' && activeTab === 'settings' && (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 max-w-3xl">
+            <h2 className="text-base font-bold text-gray-900 mb-6">Cài đặt khóa học</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Tên khóa học</label>
+                <input 
+                  type="text" 
+                  value={settingsForm.title}
+                  onChange={(e) => setSettingsForm({...settingsForm, title: e.target.value})}
+                  className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#1f3f2d]/20 focus:border-[#1f3f2d] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Mô tả khóa học</label>
+                <textarea 
+                  rows={4}
+                  value={settingsForm.description}
+                  onChange={(e) => setSettingsForm({...settingsForm, description: e.target.value})}
+                  className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#1f3f2d]/20 focus:border-[#1f3f2d] outline-none resize-none"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Danh mục</label>
+                  <input 
+                    type="text" 
+                    value={settingsForm.category}
+                    onChange={(e) => setSettingsForm({...settingsForm, category: e.target.value})}
+                    className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#1f3f2d]/20 focus:border-[#1f3f2d] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Cấp độ</label>
+                  <select 
+                    value={settingsForm.level}
+                    onChange={(e) => setSettingsForm({...settingsForm, level: e.target.value})}
+                    className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#1f3f2d]/20 focus:border-[#1f3f2d] outline-none"
+                  >
+                    <option value="beginner">Cơ bản (Beginner)</option>
+                    <option value="intermediate">Trung bình (Intermediate)</option>
+                    <option value="advanced">Nâng cao (Advanced)</option>
+                  </select>
+                </div>
+              </div>
+              <div className="pt-4 border-t border-gray-100 flex justify-end">
+                <button 
+                  onClick={handleSaveSettings}
+                  disabled={isSavingSettings}
+                  className="px-6 py-2.5 bg-[#1f3f2d] text-white font-bold rounded-xl hover:bg-[#152a1e] transition-colors shadow-md disabled:opacity-50"
+                >
+                  {isSavingSettings ? 'Đang lưu...' : 'Lưu thay đổi'}
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

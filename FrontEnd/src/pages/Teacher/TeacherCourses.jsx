@@ -4,7 +4,7 @@ import {
   Plus, Search, Filter, Edit2, Trash2, BookOpen,
   Users, Star, TrendingUp, ChevronLeft, ChevronRight, Eye
 } from 'lucide-react';
-import { getTeacherCourses } from '../../services/api';
+import { getTeacherCourses, getTeacherDashboard } from '../../services/api';
 
 const STATUS_LABELS = {
   published: { label: 'Đang bán', color: 'bg-green-50 text-green-700 border-green-200' },
@@ -32,6 +32,23 @@ const TeacherCourses = () => {
 
   const navigate = useNavigate();
 
+  const fetchStats = async () => {
+    try {
+      const dashRes = await getTeacherDashboard();
+      if (dashRes && dashRes.overview) {
+        setStats({
+          total: dashRes.overview.totalCourses || 0,
+          active: dashRes.overview.activeCourses || 0,
+          totalStudents: dashRes.overview.totalStudents || 0,
+          avgRating: dashRes.overview.avgRating || 0,
+          totalRevenue: dashRes.financials?.totalGrossRevenue || 0,
+        });
+      }
+    } catch (err) {
+      console.error('Error fetching global stats:', err);
+    }
+  };
+
   const fetchCourses = async () => {
     setLoading(true);
     try {
@@ -39,18 +56,6 @@ const TeacherCourses = () => {
       if (res) {
         setCourses(res.courses || []);
         setPagination(res.pagination || { currentPage: 1, totalPages: 1, totalItems: 0 });
-
-        // Tính stats từ toàn bộ dữ liệu
-        const all = res.courses || [];
-        const totalStudents = all.reduce((s, c) => s + (c.enrolledCount || 0), 0);
-        const totalRevenue = all.reduce((s, c) => s + (c.totalRevenue || 0), 0);
-        setStats({
-          total: res.pagination?.totalItems || all.length,
-          active: all.filter(c => c.status === 'published').length,
-          totalStudents,
-          avgRating: 4.8,
-          totalRevenue,
-        });
       }
     } catch (err) {
       console.error('Error fetching teacher courses:', err);
@@ -58,6 +63,10 @@ const TeacherCourses = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
 
   useEffect(() => {
     fetchCourses();

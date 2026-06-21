@@ -11,7 +11,7 @@ export const apiCall = async (endpoint, options = {}) => {
     credentials: "include",
     ...options,
     headers: {
-      ...defaultHeaders,
+      ...(options.body instanceof FormData ? {} : defaultHeaders),
       ...options.headers,
     },
   };
@@ -108,6 +108,15 @@ export const updateLesson = async (lessonId, lessonData) => {
 export const deleteLesson = async (lessonId) => {
   return await apiCall(`/api/v1/lessons/${lessonId}`, {
     method: 'DELETE',
+  });
+};
+
+export const uploadDocumentAPI = async (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return await apiCall('/api/v1/upload-document', {
+    method: 'POST',
+    body: formData,
   });
 };
 

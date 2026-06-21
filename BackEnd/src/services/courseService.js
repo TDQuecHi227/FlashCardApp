@@ -257,6 +257,46 @@ const getMyCourses = async (userId) => {
   }
 };
 
+const updateCourse = async (courseId, updateData, teacherId) => {
+  try {
+    const course = await Course.findById(courseId);
+    if (!course) {
+      const err = new Error("COURSE_NOT_FOUND");
+      err.statusCode = 404;
+      throw err;
+    }
+
+    if (course.teacherId.toString() !== teacherId.toString()) {
+      const err = new Error("UNAUTHORIZED");
+      err.statusCode = 403;
+      throw err;
+    }
+
+    // Update fields
+    const fieldsToUpdate = [
+      'title', 'description', 'thumbnailUrl', 'images', 'introVideoUrl', 
+      'category', 'level', 'tags', 'price', 'discountPrice', 'currency'
+    ];
+
+    fieldsToUpdate.forEach(field => {
+      if (updateData[field] !== undefined) {
+        course[field] = updateData[field];
+      }
+    });
+
+    // Support section update if provided
+    if (updateData.sections) {
+      course.sections = updateData.sections;
+    }
+
+    await course.save();
+    return course;
+  } catch (error) {
+    console.log("Error in courseService.updateCourse: ", error);
+    throw error;
+  }
+};
+
 module.exports = {
   getAllCourses,
   getCourseById,
@@ -265,4 +305,5 @@ module.exports = {
   getPendingCourses,
   moderateCourse,
   getMyCourses,
+  updateCourse,
 };

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Trash2, Copy, Plus, Settings, Clock, Star, RotateCcw } from 'lucide-react';
 
-import { createLesson, updateLesson } from '../../../services/api';
+import { createLesson, updateLesson, uploadDocumentAPI } from '../../../services/api';
 
 const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
   const initialDesc = initialData?.description ? (() => { try { return JSON.parse(initialData.description); } catch(e) { return {}; } })() : {};
@@ -12,7 +12,26 @@ const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
   const [maxRetries, setMaxRetries] = useState(initialDesc.settings?.maxRetries?.toString() || '1');
   const [shuffleQuestions, setShuffleQuestions] = useState(initialDesc.settings?.shuffleQuestions ?? false);
   const [showAnswers, setShowAnswers] = useState(initialDesc.settings?.showAnswers ?? true);
+  const [deadline, setDeadline] = useState(initialDesc.settings?.deadline || '');
+  const [attachmentUrl, setAttachmentUrl] = useState(initialDesc.settings?.attachmentUrl || '');
+  const [isUploading, setIsUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const fileInputRef = React.useRef(null);
+
+  const handleFileUpload = async (e) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setIsUploading(true);
+      try {
+        const res = await uploadDocumentAPI(file);
+        setAttachmentUrl(res.url);
+      } catch (err) {
+        alert(err.message || 'Lỗi khi tải tài liệu');
+      } finally {
+        setIsUploading(false);
+      }
+    }
+  };
 
   const handleSave = async () => {
     if (!title.trim()) return alert('Vui lòng nhập tên bài kiểm tra!');
@@ -30,7 +49,9 @@ const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
             passScore: parseInt(passScore) || 50,
             maxRetries: parseInt(maxRetries) || 1,
             shuffleQuestions,
-            showAnswers
+            showAnswers,
+            deadline,
+            attachmentUrl
           },
           questions
         }),
@@ -195,6 +216,13 @@ const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
               </div>
 
               <div>
+                <label className="block text-xs font-semibold text-gray-500 mb-1.5">Hạn chót làm bài</label>
+                <div className="relative">
+                  <input type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} className="w-full px-3 py-2.5 bg-[#f5f7f5] border border-gray-100 rounded-lg text-sm font-semibold outline-none text-gray-600" />
+                </div>
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold text-gray-500 mb-1.5">Số lần làm lại tối đa</label>
                 <div className="relative">
                   <input type="text" value={maxRetries} onChange={e => setMaxRetries(e.target.value)} className="w-full px-3 py-2.5 bg-[#f5f7f5] border border-gray-100 rounded-lg text-sm font-semibold outline-none" />
@@ -221,6 +249,47 @@ const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
                     <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-all ${showAnswers ? 'right-0.5' : 'left-0.5'}`}></div>
                   </div>
                 </div>
+              </div>
+
+              <div className="pt-4 border-t border-gray-100 mt-4">
+                <label className="block text-xs font-semibold text-gray-700 mb-2">Tài liệu đính kèm (PDF/DOC)</label>
+                <div 
+                  className="border-2 border-dashed border-gray-200 bg-[#f5f7f5] rounded-xl p-4 flex flex-col items-center justify-center text-center hover:bg-gray-100 cursor-pointer transition-colors relative"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <input 
+                    type="file" 
+                    className="hidden" 
+                    ref={fileInputRef}
+                    accept=".pdf,.doc,.docx"
+                    onChange={handleFileUpload}
+                  />
+                  {isUploading ? (
+                    <div className="text-xs text-green-600 font-bold">Đang tải lên...</div>
+                  ) : attachmentUrl ? (
+                    <div className="text-xs text-green-600 font-bold break-all">
+                      <a href={attachmentUrl} target="_blank" rel="noreferrer" className="underline block mb-1">
+                        {(() => {
+                          const fName = attachmentUrl.split('/').pop();
+                          try { return decodeURIComponent(fName); } catch(e) { return fName || 'Tài liệu đã tải lên'; }
+                        })()}
+                      </a>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-xs text-gray-500 mb-1 font-semibold">Tải lên tài liệu</p>
+                    </>
+                  )}
+                </div>
+                {attachmentUrl && (
+                  <button 
+                    type="button"
+                    onClick={() => setAttachmentUrl('')} 
+                    className="mt-2 text-xs text-red-500 hover:underline font-semibold"
+                  >
+                    Xóa tài liệu
+                  </button>
+                )}
               </div>
             </div>
           </div>

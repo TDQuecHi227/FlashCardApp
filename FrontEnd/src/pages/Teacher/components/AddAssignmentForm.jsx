@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Bold, Italic, List, Link as LinkIcon, UploadCloud, Plus, Trash2, Copy, Calendar, Clock, RotateCcw } from 'lucide-react';
 
-import { createLesson, updateLesson } from '../../../services/api';
+import { createLesson, updateLesson, uploadDocumentAPI } from '../../../services/api';
 
 const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
   const initialDesc = initialData?.description ? (() => { try { return JSON.parse(initialData.description); } catch(e) { return {}; } })() : {};
@@ -15,7 +15,11 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
   const [maxRetries, setMaxRetries] = useState(initialDesc.settings?.maxRetries?.toString() || '1 lần');
   const [shuffleQuestions, setShuffleQuestions] = useState(initialDesc.settings?.shuffleQuestions ?? false);
   const [showAnswers, setShowAnswers] = useState(initialDesc.settings?.showAnswers ?? true);
+  const [attachmentUrl, setAttachmentUrl] = useState(initialDesc.settings?.attachmentUrl || '');
+  const [isUploading, setIsUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  
+  const fileInputRef = React.useRef(null);
 
   const handleSave = async () => {
     if (!title.trim()) return alert('Vui lòng nhập tên bài tập!');
@@ -36,7 +40,8 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
             timeLimit: parseInt(timeLimit) || 60,
             maxRetries,
             shuffleQuestions,
-            showAnswers
+            showAnswers,
+            attachmentUrl
           }
         }),
         isFree: false
@@ -55,6 +60,22 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
     }
   };
 
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploading(true);
+      const res = await uploadDocumentAPI(file);
+      setAttachmentUrl(res.url);
+      alert('Tải lên tài liệu thành công!');
+    } catch (err) {
+      alert(err.message || 'Lỗi khi tải tài liệu lên');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const addQuestion = () => {
     setQuestions([...questions, { questionText: '', options: ['Option A', 'Option B'], correctAnswer: 0, explanation: '' }]);
   };
@@ -62,7 +83,7 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
   return (
     <div className="max-w-6xl mx-auto pb-20">
       <div className="mb-6">
-        <button onClick={onCancel} className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-bold transition-colors">
+        <button type="button" onClick={onCancel} className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-bold transition-colors">
           <span className="text-xl">←</span> {initialData ? 'Chỉnh sửa bài tập' : 'Thêm bài tập mới'}
         </button>
       </div>
@@ -70,12 +91,14 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
       {/* Sub Tabs */}
       <div className="flex gap-2 mb-8 bg-white p-1.5 rounded-xl border border-gray-200 w-fit mx-auto">
         <button 
+          type="button"
           onClick={() => setActiveTab('quiz')}
           className={`px-12 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-colors ${activeTab === 'quiz' ? 'bg-[#e8f5ec] text-[#1f3f2d]' : 'text-gray-500 hover:text-gray-700'}`}
         >
           <List size={16}/> Trắc nghiệm
         </button>
         <button 
+          type="button"
           onClick={() => setActiveTab('essay')}
           className={`px-12 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-colors ${activeTab === 'essay' ? 'bg-[#e8f5ec] text-[#1f3f2d]' : 'text-gray-500 hover:text-gray-700'}`}
         >
@@ -104,10 +127,10 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
                 <label className="block text-sm font-semibold text-gray-700 mb-2">Hướng dẫn</label>
                 <div className="border border-gray-200 rounded-xl overflow-hidden">
                   <div className="bg-gray-50 border-b border-gray-200 p-2 flex gap-1">
-                    <button className="p-1.5 hover:bg-gray-200 rounded text-gray-700"><Bold size={14}/></button>
-                    <button className="p-1.5 hover:bg-gray-200 rounded text-gray-700"><Italic size={14}/></button>
-                    <button className="p-1.5 hover:bg-gray-200 rounded text-gray-700"><List size={14}/></button>
-                    <button className="p-1.5 hover:bg-gray-200 rounded text-gray-700"><LinkIcon size={14}/></button>
+                    <button type="button" className="p-1.5 hover:bg-gray-200 rounded text-gray-700"><Bold size={14}/></button>
+                    <button type="button" className="p-1.5 hover:bg-gray-200 rounded text-gray-700"><Italic size={14}/></button>
+                    <button type="button" className="p-1.5 hover:bg-gray-200 rounded text-gray-700"><List size={14}/></button>
+                    <button type="button" className="p-1.5 hover:bg-gray-200 rounded text-gray-700"><LinkIcon size={14}/></button>
                   </div>
                   <textarea 
                     placeholder="Hướng dẫn học viên thực hiện bài tập này..." 
@@ -119,14 +142,6 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
                 </div>
               </div>
 
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Tài liệu nộp</label>
-                <div className="border-2 border-dashed border-gray-200 bg-gray-50 rounded-xl p-8 flex flex-col items-center justify-center text-center hover:bg-gray-100 cursor-pointer transition-colors">
-                  <UploadCloud size={28} className="text-green-600 mb-3" />
-                  <p className="text-sm text-gray-700 mb-1">Click or drag files to upload</p>
-                  <p className="text-xs text-gray-400">Support PDF, Audio, Video (Max 50MB)</p>
-                </div>
-              </div>
             </>
           ) : (
             <>
@@ -136,7 +151,7 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
                   <div className="flex items-center justify-between p-3 bg-green-50 border-b border-green-100">
                     <span className="text-xs font-bold text-green-700">CÂU HỎI {index + 1}</span>
                     <div className="flex gap-2 text-gray-400">
-                      <button onClick={() => setQuestions(questions.filter((_, i) => i !== index))} className="hover:text-red-600"><Trash2 size={16}/></button>
+                      <button type="button" onClick={() => setQuestions(questions.filter((_, i) => i !== index))} className="hover:text-red-600"><Trash2 size={16}/></button>
                     </div>
                   </div>
                   <div className="p-5 space-y-4">
@@ -206,7 +221,7 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
                 </div>
               ))}
 
-              <button onClick={addQuestion} className="w-full py-4 border-2 border-dashed border-gray-200 text-gray-500 text-sm font-bold rounded-2xl hover:border-green-300 hover:text-green-700 transition-colors flex flex-col items-center justify-center gap-2">
+              <button type="button" onClick={addQuestion} className="w-full py-4 border-2 border-dashed border-gray-200 text-gray-500 text-sm font-bold rounded-2xl hover:border-green-300 hover:text-green-700 transition-colors flex flex-col items-center justify-center gap-2">
                 <Plus size={20}/> Thêm câu hỏi mới
               </button>
             </>
@@ -223,7 +238,7 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Hạn chót nộp bài</label>
                 <div className="relative">
                   <Calendar size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"/>
-                  <input type="text" placeholder="mm/dd/yyyy, --:-- --" value={deadline} onChange={e => setDeadline(e.target.value)} className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-100 rounded-lg text-sm outline-none focus:border-green-300" />
+                  <input type="datetime-local" placeholder="mm/dd/yyyy, --:-- --" value={deadline} onChange={e => setDeadline(e.target.value)} className="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-100 rounded-lg text-sm outline-none focus:border-green-300" />
                 </div>
               </div>
 
@@ -267,6 +282,48 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
                   </div>
                 </div>
               </div>
+              
+              <div className="pt-4 border-t border-gray-100 mt-4">
+                <label className="block text-xs font-semibold text-gray-700 mb-2">Tài liệu đính kèm (PDF/DOC)</label>
+                <div 
+                  className="border-2 border-dashed border-gray-200 bg-gray-50 rounded-xl p-4 flex flex-col items-center justify-center text-center hover:bg-gray-100 cursor-pointer transition-colors relative"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <input 
+                    type="file" 
+                    className="hidden" 
+                    ref={fileInputRef}
+                    accept=".pdf,.doc,.docx"
+                    onChange={handleFileUpload}
+                  />
+                  {isUploading ? (
+                    <div className="text-xs text-green-600 font-bold">Đang tải lên...</div>
+                  ) : attachmentUrl ? (
+                    <div className="text-xs text-green-600 font-bold break-all">
+                      <a href={attachmentUrl} target="_blank" rel="noreferrer" className="underline block mb-1">
+                        {(() => {
+                          const fName = attachmentUrl.split('/').pop();
+                          try { return decodeURIComponent(fName); } catch(e) { return fName || 'Tài liệu đã tải lên'; }
+                        })()}
+                      </a>
+                    </div>
+                  ) : (
+                    <>
+                      <UploadCloud size={24} className="text-green-600 mb-2" />
+                      <p className="text-xs text-gray-700 mb-1 font-semibold">Tải lên tài liệu</p>
+                    </>
+                  )}
+                </div>
+                {attachmentUrl && (
+                  <button 
+                    type="button"
+                    onClick={() => setAttachmentUrl('')} 
+                    className="mt-2 text-xs text-red-500 hover:underline font-semibold"
+                  >
+                    Xóa tài liệu
+                  </button>
+                )}
+              </div>
 
             </div>
           </div>
@@ -275,8 +332,9 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
 
       <div className="fixed bottom-0 left-0 w-full bg-white border-t border-gray-100 p-4 z-50">
         <div className="max-w-6xl mx-auto flex justify-end gap-3">
-          <button onClick={onCancel} className="px-6 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-50">Hủy bỏ</button>
+          <button type="button" onClick={onCancel} className="px-6 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-50">Hủy bỏ</button>
           <button 
+            type="button"
             onClick={handleSave}
             disabled={saving}
             className="px-8 py-2.5 bg-[#1f3f2d] text-white rounded-xl text-sm font-bold hover:bg-[#152a1e] shadow-lg shadow-green-900/20 disabled:opacity-50"

@@ -150,6 +150,26 @@ const getMyCourses = async (req, res) => {
     }
 };
 
+const updateCourse = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+        const updatedCourse = await courseService.updateCourse(id, req.body, userId);
+        return res.status(httpStatus.OK).json(updatedCourse);
+    } catch (error) {
+        if (error.message === "COURSE_NOT_FOUND") {
+            return res.status(httpStatus.NOT_FOUND).json({ message: "Không tìm thấy khóa học." });
+        }
+        if (error.message === "FORBIDDEN") {
+            return res.status(httpStatus.FORBIDDEN).json({ message: "Bạn không có quyền chỉnh sửa khóa học này." });
+        }
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+            message: "Lỗi khi cập nhật khóa học.",
+            error: error.message,
+        });
+    }
+};
+
 module.exports = {
     getAllCourses,
     getCourseDetail,
@@ -158,4 +178,5 @@ module.exports = {
     getPendingCourses,
     moderateCourse,
     getMyCourses,
+    updateCourse
 }

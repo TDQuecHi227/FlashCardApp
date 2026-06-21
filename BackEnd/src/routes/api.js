@@ -136,6 +136,8 @@ const initAPI = (app) => {
   router.get("/courses/:id", parseTokenOptional, courseController.getCourseDetail);
   // POST /api/v1/courses — Teacher tạo khóa học mới (bản nháp)
   router.post("/courses", verifyToken, authorizeRole("teacher"), validateCourseCreate, courseController.createCourse);
+  // PUT /api/v1/courses/:id — Teacher cập nhật khóa học
+  router.put("/courses/:id", verifyToken, authorizeRole("teacher"), courseController.updateCourse);
   // PUT /api/v1/courses/:id/submit — Teacher gửi khóa học chờ phê duyệt
   router.put("/courses/:id/submit", verifyToken, authorizeRole("teacher"), courseController.submitCourse);
 
