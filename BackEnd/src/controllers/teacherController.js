@@ -237,7 +237,49 @@ const getTeacherCourses = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/v1/teacher/courses/:id/students
+ * Lấy danh sách học viên đăng ký khóa học
+ */
+const getCourseStudents = async (req, res) => {
+  try {
+    const teacherId = req.user.id;
+    const courseId = req.params.id;
+
+    // Xác thực khóa học có thuộc về teacher không
+    const course = await Course.findOne({ _id: courseId, teacherId });
+    if (!course) {
+      return res.status(httpStatus.NOT_FOUND).json({ message: "Khóa học không tồn tại hoặc không có quyền truy cập." });
+    }
+
+    const enrollments = await Enrollment.find({ courseId })
+      .populate("userId", "username email profile.fullName profile.avatarUrl")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const students = enrollments.map(e => ({
+      _id: e.userId?._id,
+      username: e.userId?.username,
+      email: e.userId?.email,
+      fullName: e.userId?.profile?.fullName || "",
+      avatarUrl: e.userId?.profile?.avatarUrl || "",
+      progressPercent: e.progressPercent,
+      enrolledAt: e.createdAt,
+      status: e.status
+    })).filter(s => s._id);
+
+    return res.status(httpStatus.OK).json({ students });
+  } catch (error) {
+    console.error("Teacher getCourseStudents error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+      message: "Lỗi khi lấy danh sách học viên.",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   getDashboard,
   getTeacherCourses,
+  getCourseStudents,
 };
