@@ -1,6 +1,6 @@
 import { createBrowserRouter, Outlet, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
-import MainLayout from '../components/layout/MainLayout';
+import MainLayout from '../components/layout/User/MainLayout';
 import Home from '../pages/Home';
 import CourseList from '../pages/Course/CourseList';
 import CourseDetail from '../pages/Course/CourseDetail';
@@ -22,15 +22,16 @@ import PaymentFailed from '../pages/Payment/PaymentFailed';
 import Checkout from '../pages/Payment/Checkout';
 
 // Teacher pages
-import TeacherLayout from '../pages/Teacher/TeacherLayout';
+import TeacherLayout from '../components/layout/Teacher/TeacherLayout';
 import TeacherDashboard from '../pages/Teacher/TeacherDashboard';
 import TeacherCourses from '../pages/Teacher/TeacherCourses';
 import TeacherCourseContent from '../pages/Teacher/TeacherCourseContent';
 import TeacherCreateCourse from '../pages/Teacher/TeacherCreateCourse';
 import TeacherCourseDetail from '../pages/Teacher/TeacherCourseDetail';
+import TeacherProfile from '../pages/Teacher/TeacherProfile';
 
 // Admin pages
-import AdminLayout from '../pages/Admin/AdminLayout';
+import AdminLayout from '../components/layout/Admin/AdminLayout';
 import CourseMonitor from '../pages/Admin/CourseMonitor';
 
 const routeTitles = {
@@ -52,6 +53,7 @@ const routeTitles = {
   '/teacher/dashboard': 'Bảng điều khiển Giảng viên',
   '/teacher/courses': 'Khóa học Giảng viên',
   '/teacher/courses/new': 'Tạo khóa học mới',
+  '/teacher/profile' : "Hồ sơ cá nhân",
   '/admin/dashboard': 'Bảng điều khiển Admin',
   '/admin/courses': 'Quản lý khóa học',
 };
@@ -162,6 +164,10 @@ export const router = createBrowserRouter([
       {
         path: 'dashboard',
         element: <TeacherDashboard />,
+      },
+      {
+        path: 'profile',
+        element: <TeacherProfile />,
       },
       {
         path: 'courses',
