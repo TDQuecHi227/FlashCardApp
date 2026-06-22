@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getCourseById, getCourses, createOrder, getLessonsByCourse } from '../../services/api';
 import CourseCard from '../../components/common/CourseCard';
 import { toast } from '../../components/common/Toast';
+import CourseReviews from './components/CourseReviews';
 import {
   ChevronDown,
   ChevronUp,
@@ -274,12 +275,12 @@ const CourseDetail = () => {
             <div className="flex flex-wrap items-center gap-6 mb-8">
               <div className="flex items-center gap-1 text-emerald-300">
                 <Star size={18} fill="currentColor" />
-                <span className="font-bold text-white">{course.averageRating || '5.0'}</span>
-                <span className="text-emerald-200/70">({course.totalRatings || 12} đánh giá)</span>
+                <span className="font-bold text-white">{course.averageRating ? course.averageRating.toFixed(1) : '0.0'}</span>
+                <span className="text-emerald-200/70">({course.totalRatings || 0} đánh giá)</span>
               </div>
               <div className="flex items-center gap-2 text-emerald-200/70">
                 <Users size={18} />
-                <span>{course.totalEnrollments || 10} học viên</span>
+                <span>{course.totalEnrollments || 0} học viên</span>
               </div>
             </div>
 
@@ -308,8 +309,8 @@ const CourseDetail = () => {
           {/* Left Column: Course Info */}
           <div className="lg:col-span-2">
             {/* Tabs */}
-            <div className="flex gap-8 border-b border-gray-200 mb-8">
-              {['Nội dung', 'Bài tập', 'Kiểm tra', 'Q&A'].map(tab => (
+            <div className="flex gap-8 border-b border-gray-200 mb-8 overflow-x-auto pb-1">
+              {['Nội dung', 'Đánh giá', 'Bài tập', 'Kiểm tra', 'Q&A'].map(tab => (
                 <button
                   key={tab}
                   onClick={() => setActiveTabStudent(tab)}
@@ -368,8 +369,18 @@ const CourseDetail = () => {
               </section>
             )}
 
+            {/* Tab: Reviews */}
+            {activeTabStudent === 'Đánh giá' && (
+              <section className="animate-fadeIn">
+                <CourseReviews 
+                  courseId={course._id} 
+                  isEnrolled={course.isEnrolled} 
+                />
+              </section>
+            )}
+
             {/* Other tabs placeholder */}
-            {activeTabStudent !== 'Nội dung' && (
+            {activeTabStudent !== 'Nội dung' && activeTabStudent !== 'Đánh giá' && (
               <section className="bg-gray-50 rounded-2xl p-10 text-center text-gray-500 font-medium border border-gray-100">
                 <HelpCircle size={36} className="mx-auto mb-4 text-[#10B981]/50" />
                 Không có dữ liệu trong mục "{activeTabStudent}" tại thời điểm này.
@@ -597,14 +608,14 @@ const CourseDetail = () => {
                 <div className="flex flex-wrap items-center gap-6 pb-6 border-b border-gray-100">
                   <div className="flex items-center gap-1.5">
                     <div className="flex text-yellow-400">
-                      {'★'.repeat(Math.round(course.averageRating || 5))}
-                      {'☆'.repeat(5 - Math.round(course.averageRating || 5))}
+                      {'★'.repeat(Math.round(course.averageRating || 0))}
+                      {'☆'.repeat(5 - Math.round(course.averageRating || 0))}
                     </div>
                     <span className="text-sm font-bold text-gray-900">
-                      {course.averageRating || 5}.0
+                      {course.averageRating ? course.averageRating.toFixed(1) : '0.0'}
                     </span>
                     <span className="text-xs text-gray-400">
-                      ({course.totalRatings || 12} đánh giá)
+                      ({course.totalRatings || 0} đánh giá)
                     </span>
                   </div>
 
@@ -614,7 +625,7 @@ const CourseDetail = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                     </svg>
                     <span className="text-sm font-semibold text-gray-800">
-                      Đã bán: <strong className="text-gray-900 font-bold">{course.totalEnrollments || 10}</strong> khóa học
+                      Đã bán: <strong className="text-gray-900 font-bold">{course.totalEnrollments || 0}</strong> khóa học
                     </span>
                   </div>
                 </div>
@@ -731,6 +742,16 @@ const CourseDetail = () => {
               )}
             </button>
             <button
+              onClick={() => setActiveTabMarket('reviews')}
+              className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap cursor-pointer ${activeTabMarket === 'reviews' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
+                }`}
+            >
+              Đánh giá ({course.totalRatings || 0})
+              {activeTabMarket === 'reviews' && (
+                <span className="absolute bottom-0 left-0 w-full h-1 bg-[#2f6345] rounded-full" />
+              )}
+            </button>
+            <button
               onClick={() => setActiveTabMarket('teacher')}
               className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap cursor-pointer ${activeTabMarket === 'teacher' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
                 }`}
@@ -793,6 +814,15 @@ const CourseDetail = () => {
                     </div>
                   ))
                 )}
+              </div>
+            )}
+
+            {activeTabMarket === 'reviews' && (
+              <div className="animate-fadeIn">
+                <CourseReviews 
+                  courseId={course._id} 
+                  isEnrolled={course.isEnrolled} 
+                />
               </div>
             )}
 

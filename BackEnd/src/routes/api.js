@@ -30,7 +30,7 @@ const lessonController = require("../controllers/lessonController");
 const notificationController = require("../controllers/notificationController");
 const orderController = require("../controllers/orderController");
 const teacherController = require("../controllers/teacherController");
-
+const reviewController = require("../controllers/reviewController");
 
 const initAPI = (app) => {
   router.get("/", (req, res) => {
@@ -151,6 +151,10 @@ const initAPI = (app) => {
   // Admin Api for Courses
   router.get("/admin/courses/pending", verifyToken, authorizeRole("admin"), courseController.getPendingCourses);
   router.put("/admin/courses/:id/moderate", verifyToken, authorizeRole("admin"), courseController.moderateCourse);
+
+  // Api Reviews
+  router.get("/courses/:id/reviews", reviewController.getCourseReviews);
+  router.post("/courses/:id/reviews", verifyToken, reviewController.createOrUpdateReview);
 
   // Api Lesson
   // POST /api/v1/courses/:courseId/lessons — Teacher thêm bài học mới
