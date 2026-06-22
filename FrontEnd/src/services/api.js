@@ -137,3 +137,16 @@ export const moderateCourse = async (courseId, moderationData) => {
     body: JSON.stringify(moderationData),
   });
 };
+
+// ============== REVIEW APIs ==============
+export const getCourseReviews = async (courseId, page = 1, limit = 5) => {
+  return await apiCall(`/api/v1/courses/${courseId}/reviews?page=${page}&limit=${limit}`);
+};
+
+export const submitCourseReview = async (courseId, rating, comment) => {
+  return await apiCall(`/api/v1/courses/${courseId}/reviews`, {
+    method: 'POST',
+    body: JSON.stringify({ rating, comment }),
+  });
+};
+

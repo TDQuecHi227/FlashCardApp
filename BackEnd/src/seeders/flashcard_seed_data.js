@@ -21,6 +21,7 @@
 const set_IELTS_Academic = {
   title: "IELTS Academic Vocabulary – Band 6.5+",
   description: "45 từ vựng học thuật thường gặp trong IELTS Reading & Writing Task 2",
+  thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781925673/6.5_hcdnvv.webp",
   tags: ["ielts", "academic", "writing", "reading"],
   isPublic: true,
   cards: [
@@ -400,6 +401,7 @@ const set_IELTS_Academic = {
 const set_TOEIC_Business = {
   title: "TOEIC 750+ – Business & Office Vocabulary",
   description: "45 từ vựng văn phòng và kinh doanh thường gặp trong TOEIC Part 5, 6, 7",
+  thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781925674/750_ibnymy.webp",
   tags: ["toeic", "business", "office", "workplace"],
   isPublic: true,
   cards: [
@@ -774,6 +776,7 @@ const set_TOEIC_Business = {
 const set_Everyday_Conversation = {
   title: "Everyday English – Giao Tiếp Hàng Ngày",
   description: "45 từ và cụm từ giao tiếp thông dụng nhất trong cuộc sống hàng ngày",
+  thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781925674/EverydayEnglish_c1ekty.jpg",
   tags: ["conversation", "daily", "communication", "beginner"],
   isPublic: true,
   cards: [
@@ -1148,6 +1151,7 @@ const set_Everyday_Conversation = {
 const set_IT_Technology = {
   title: "IT & Tech English – Tiếng Anh Công Nghệ",
   description: "39 thuật ngữ tiếng Anh không thể thiếu cho dân IT và kỹ thuật",
+  thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781925675/IT_sesfur.webp",
   tags: ["it", "technology", "developer", "software", "advanced"],
   isPublic: true,
   cards: [
@@ -1473,6 +1477,7 @@ const set_IT_Technology = {
 const set_Health_Wellness = {
   title: "Health & Wellness – Sức Khỏe và Lối Sống",
   description: "42 từ vựng tiếng Anh về sức khỏe, y tế và lối sống lành mạnh",
+  thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781925674/WELLNESS_wrd75g.webp",
   tags: ["health", "medical", "wellness", "lifestyle"],
   isPublic: true,
   cards: [
