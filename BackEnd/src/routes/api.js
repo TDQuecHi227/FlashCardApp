@@ -138,7 +138,7 @@ const initAPI = (app) => {
     profileController.updateProfile,
   );
   router.get("/home", homeController.getHomePage);
-  router.get("/courses", courseController.getAllCourses);
+  router.get("/courses", parseTokenOptional, courseController.getAllCourses);
   router.get("/courses/my-courses", verifyToken, courseController.getMyCourses);
   router.get("/courses/:id", parseTokenOptional, courseController.getCourseDetail);
   // POST /api/v1/courses — Teacher tạo khóa học mới (bản nháp)
