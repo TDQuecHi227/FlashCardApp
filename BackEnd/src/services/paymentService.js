@@ -52,11 +52,14 @@ const createVNPayUrl = (order, req) => {
     req.connection.remoteAddress ||
     req.socket.remoteAddress ||
     req.connection.socket.remoteAddress;
+  if (ipAddr === "::1" || ipAddr === "::ffff:127.0.0.1") {
+    ipAddr = "127.0.0.1";
+  }
 
-  let tmnCode = process.env.VNP_TMNCODE || "TEST_TMN_CODE";
-  let secretKey = process.env.VNP_HASHSECRET || "TEST_HASH_SECRET";
-  let vnpUrl = process.env.VNP_URL || "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
-  let returnUrl = process.env.VNP_RETURN_URL || `http://${req.headers.host}/api/v1/orders/vnpay_return`;
+  let tmnCode = (process.env.VNP_TMNCODE || "5H238ERN").trim();
+  let secretKey = (process.env.VNP_HASHSECRET || "1WGCCFFCQXYNFXWFUHK6N8D80CNKFEL0").trim();
+  let vnpUrl = (process.env.VNP_URL || "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html").trim();
+  let returnUrl = (process.env.VNP_RETURN_URL || `http://${req.headers.host}/api/v1/orders/vnpay_return`).trim();
 
   let orderId = order._id.toString();
   let amount = order.finalPrice;
@@ -71,9 +74,9 @@ const createVNPayUrl = (order, req) => {
   vnp_Params["vnp_Locale"] = locale;
   vnp_Params["vnp_CurrCode"] = currCode;
   vnp_Params["vnp_TxnRef"] = orderId;
-  vnp_Params["vnp_OrderInfo"] = "Thanh toan cho ma GD:" + orderId;
+  vnp_Params["vnp_OrderInfo"] = "Thanh_toan_don_hang_" + orderId;
   vnp_Params["vnp_OrderType"] = "other";
-  vnp_Params["vnp_Amount"] = amount * 100;
+  vnp_Params["vnp_Amount"] = Math.round(Number(amount) * 100);
   vnp_Params["vnp_ReturnUrl"] = returnUrl;
   vnp_Params["vnp_IpAddr"] = ipAddr;
   vnp_Params["vnp_CreateDate"] = createDate;
@@ -88,7 +91,6 @@ const createVNPayUrl = (order, req) => {
   let signed = hmac.update(Buffer.from(signData, "utf-8")).digest("hex");
   vnp_Params["vnp_SecureHash"] = signed;
   vnpUrl += "?" + querystring.stringify(vnp_Params, { encode: false });
-
   return vnpUrl;
 };
 
