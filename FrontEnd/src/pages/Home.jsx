@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { getHomeData } from '../services/api';
 import CourseCard from '../components/common/CourseCard';
 
@@ -83,6 +84,7 @@ const CourseSlider = ({ courses, title, icon, subtitle, bgClass = 'bg-white' }) 
 };
 
 const Home = () => {
+  const { isAuthenticated } = useSelector((state) => state.auth);
   const [homeData, setHomeData] = useState({ 
     promotionalCourses: [], 
     newestCourses: [], 
@@ -137,9 +139,15 @@ const Home = () => {
               </p>
               
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 mb-12">
-                <Link to="/register" className="w-full sm:w-auto px-8 py-4 rounded-full bg-[#1f3f2d] text-white text-base font-semibold hover:bg-[#152a1e] transition-all shadow-xl shadow-green-900/20 hover:-translate-y-1">
-                  Học miễn phí ngay →
-                </Link>
+                {isAuthenticated ? (
+                  <Link to="/courses" className="w-full sm:w-auto px-8 py-4 rounded-full bg-[#1f3f2d] text-white text-base font-semibold hover:bg-[#152a1e] transition-all shadow-xl shadow-green-900/20 hover:-translate-y-1">
+                    Khám phá khóa học ngay →
+                  </Link>
+                ) : (
+                  <Link to="/register" className="w-full sm:w-auto px-8 py-4 rounded-full bg-[#1f3f2d] text-white text-base font-semibold hover:bg-[#152a1e] transition-all shadow-xl shadow-green-900/20 hover:-translate-y-1">
+                    Học miễn phí ngay →
+                  </Link>
+                )}
                 <button className="w-full sm:w-auto px-8 py-4 rounded-full bg-white text-gray-700 text-base font-semibold hover:bg-gray-50 border border-gray-200 transition-all shadow-sm flex items-center justify-center">
                   <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center mr-3">
                     <svg className="w-4 h-4 text-green-700 ml-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd"></path></svg>
