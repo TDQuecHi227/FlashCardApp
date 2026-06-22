@@ -8,6 +8,7 @@ import AddLessonForm from './components/AddLessonForm';
 import AddAssignmentForm from './components/AddAssignmentForm';
 import AddQuizForm from './components/AddQuizForm';
 import { getCourseById, getLessonsByCourse, createLesson, deleteLesson, updateCourse, getCourseStudents } from '../../services/api';
+import { toast } from '../../components/common/Toast';
 
 const TeacherCourseDetail = () => {
   const { id } = useParams();
@@ -108,7 +109,7 @@ const TeacherCourseDetail = () => {
       await deleteLesson(lessonId);
       await fetchData();
     } catch (err) {
-      alert(err.message || 'Lỗi khi xóa');
+      toast.error(err.message || 'Lỗi khi xóa');
       setLoading(false);
     }
   };
@@ -117,10 +118,10 @@ const TeacherCourseDetail = () => {
     try {
       setIsSavingSettings(true);
       await updateCourse(id, settingsForm);
-      alert('Cập nhật khóa học thành công!');
+      toast.success('Cập nhật khóa học thành công!');
       fetchData();
     } catch (err) {
-      alert(err.message || 'Lỗi khi cập nhật khóa học');
+      toast.error(err.message || 'Lỗi khi cập nhật khóa học');
     } finally {
       setIsSavingSettings(false);
     }
@@ -147,7 +148,7 @@ const TeacherCourseDetail = () => {
       setModalState({ isOpen: false, value: '' });
       fetchData();
     } catch (err) {
-      alert(err.message || 'Lỗi khi thêm chương mới');
+      toast.error(err.message || 'Lỗi khi thêm chương mới');
       setLoading(false);
     }
   };

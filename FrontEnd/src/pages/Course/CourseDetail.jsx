@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getCourseById, getCourses, createOrder, getLessonsByCourse } from '../../services/api';
 import CourseCard from '../../components/common/CourseCard';
+import { toast } from '../../components/common/Toast';
 import {
   ChevronDown,
   ChevronUp,
@@ -101,7 +102,7 @@ const CourseDetail = () => {
       navigate('/my-courses');
     } catch (err) {
       console.error("Lỗi thêm vào giỏ hàng:", err);
-      alert(err.message || "Không thể thêm vào giỏ hàng");
+      toast.error(err.message || "Không thể thêm vào giỏ hàng");
     }
   };
 
@@ -199,16 +200,16 @@ const CourseDetail = () => {
 
   const handleLessonClick = (item) => {
     if (item.status === 'locked') {
-      alert("Bài học này đang được khóa. Hãy hoàn thành các bài học trước để mở khóa.");
+      toast.info("Bài học này đang được khóa. Hãy hoàn thành các bài học trước để mở khóa.");
       return;
     }
 
     if (item.type === 'flashcard' && item.flashcardSetId) {
       navigate(`/flashcards/${item.flashcardSetId}/study`);
     } else if (item.type === 'video') {
-      alert(`Bắt đầu xem video bài giảng: ${item.title}`);
+      toast.info(`Bắt đầu xem video bài giảng: ${item.title}`);
     } else {
-      alert(`Bắt đầu bài học: ${item.title}`);
+      toast.info(`Bắt đầu bài học: ${item.title}`);
     }
   };
 

@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, Trash2, Bold, Italic, Underline, List, Link as LinkIcon, Image as ImageIcon, Plus, FileText } from 'lucide-react';
 import { createLesson, updateLesson, uploadDocumentAPI } from '../../../services/api';
+import { toast } from '../../../components/common/Toast';
 
 const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
   const [title, setTitle] = useState(initialData?.title || '');
@@ -30,9 +31,9 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
           uploadedUrls.push({ url: res.url, name: file.name });
         }
         setAttachments(prev => [...prev, ...uploadedUrls]);
-        alert('Tải lên tài liệu thành công!');
+        toast.success('Tải lên tài liệu thành công!');
       } catch (err) {
-        alert(err.message || 'Lỗi khi tải tài liệu lên');
+        toast.error(err.message || 'Lỗi khi tải tài liệu lên');
       } finally {
         setIsUploading(false);
       }
@@ -44,7 +45,7 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
   };
 
   const handleSave = async () => {
-    if (!title.trim()) return alert('Vui lòng nhập tiêu đề bài giảng!');
+    if (!title.trim()) return toast.warning('Vui lòng nhập tiêu đề bài giảng!');
     setSaving(true);
     try {
       const payload = {
@@ -65,7 +66,7 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
       }
       onSave(); // return to list and refresh
     } catch (err) {
-      alert(err.message || 'Lỗi khi lưu bài giảng');
+      toast.error(err.message || 'Lỗi khi lưu bài giảng');
     } finally {
       setSaving(false);
     }

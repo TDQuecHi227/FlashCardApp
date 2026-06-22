@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { flashcardSetService } from '../../services/flashcardSet.service';
+import { toast } from '../../components/common/Toast';
 
 const FlashcardList = () => {
   const [activeTab, setActiveTab] = useState('public');
@@ -46,7 +47,7 @@ const FlashcardList = () => {
       setNewSetData({ title: '', description: '', isPublic: true });
       fetchSets();
     } catch (error) {
-      alert("Lỗi khi tạo bộ thẻ: " + error.message);
+      toast.error("Lỗi khi tạo bộ thẻ: " + error.message);
     } finally {
       setCreating(false);
     }
@@ -66,7 +67,7 @@ const FlashcardList = () => {
       setEditingSetData(null);
       fetchSets();
     } catch (error) {
-      alert("Lỗi khi cập nhật bộ thẻ: " + error.message);
+      toast.error("Lỗi khi cập nhật bộ thẻ: " + error.message);
     } finally {
       setCreating(false);
     }
@@ -78,7 +79,7 @@ const FlashcardList = () => {
       await flashcardSetService.deleteFlashcardSet(id);
       fetchSets();
     } catch (error) {
-      alert("Lỗi khi xóa bộ thẻ: " + error.message);
+      toast.error("Lỗi khi xóa bộ thẻ: " + error.message);
     }
   };
 

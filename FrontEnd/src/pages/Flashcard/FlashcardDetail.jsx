@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { flashcardSetService } from '../../services/flashcardSet.service';
+import { toast } from '../../components/common/Toast';
 
 const FlashcardDetail = () => {
   const { id } = useParams();
@@ -56,7 +57,7 @@ const FlashcardDetail = () => {
 
     } catch (error) {
       console.error('Lỗi khi tải chi tiết bộ thẻ:', error);
-      alert("Không thể tải bộ thẻ hoặc bạn không có quyền truy cập.");
+      toast.error("Không thể tải bộ thẻ hoặc bạn không có quyền truy cập.");
       navigate("/flashcards");
     } finally {
       setLoading(false);

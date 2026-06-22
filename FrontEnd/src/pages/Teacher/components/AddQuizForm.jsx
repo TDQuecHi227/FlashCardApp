@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Trash2, Copy, Plus, Settings, Clock, Star, RotateCcw } from 'lucide-react';
 
 import { createLesson, updateLesson, uploadDocumentAPI } from '../../../services/api';
+import { toast } from '../../../components/common/Toast';
 
 const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
   const initialDesc = initialData?.description ? (() => { try { return JSON.parse(initialData.description); } catch(e) { return {}; } })() : {};
@@ -26,7 +27,7 @@ const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
         const res = await uploadDocumentAPI(file);
         setAttachmentUrl(res.url);
       } catch (err) {
-        alert(err.message || 'Lỗi khi tải tài liệu');
+        toast.error(err.message || 'Lỗi khi tải tài liệu');
       } finally {
         setIsUploading(false);
       }
@@ -34,7 +35,7 @@ const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
   };
 
   const handleSave = async () => {
-    if (!title.trim()) return alert('Vui lòng nhập tên bài kiểm tra!');
+    if (!title.trim()) return toast.warning('Vui lòng nhập tên bài kiểm tra!');
     setSaving(true);
     
     try {
@@ -65,7 +66,7 @@ const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
       }
       onSave(); // this will refresh and switch tab in TeacherCourseDetail
     } catch (err) {
-      alert(err.message || 'Lỗi khi lưu bài kiểm tra');
+      toast.error(err.message || 'Lỗi khi lưu bài kiểm tra');
     } finally {
       setSaving(false);
     }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyCourses, deleteOrder } from '../../services/api';
+import { toast } from '../../components/common/Toast';
 
 const MyCourses = () => {
   const [courses, setCourses] = useState({ paid: [], pending: [] });
@@ -79,11 +80,11 @@ const MyCourses = () => {
     if (!window.confirm("Bạn có chắc chắn muốn hủy đăng ký khóa học này không?")) return;
     try {
       await deleteOrder(orderId);
-      alert("Hủy đăng ký khóa học thành công.");
+      toast.success("Hủy đăng ký khóa học thành công.");
       fetchMyCourses();
     } catch (err) {
       console.error("Lỗi xóa đơn hàng:", err);
-      alert(err.message || "Đã xảy ra lỗi khi hủy đơn hàng.");
+      toast.error(err.message || "Đã xảy ra lỗi khi hủy đơn hàng.");
     }
   };
 

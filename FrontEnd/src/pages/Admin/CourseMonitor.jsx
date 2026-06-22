@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Download, Calendar, Filter, Eye, Flag, CheckCircle, AlertCircle, X, Check, XCircle, ChevronDown, DollarSign, TrendingUp, BookOpen } from 'lucide-react';
 import { getPendingCourses, moderateCourse } from '../../services/api';
+import { toast } from '../../components/common/Toast';
 
 const CourseMonitor = () => {
   const [courses, setCourses] = useState([]);
@@ -28,22 +29,22 @@ const CourseMonitor = () => {
     if (!window.confirm("Bạn có chắc chắn muốn duyệt khóa học này? Khóa học sẽ được đăng bán ngay lập tức.")) return;
     try {
       await moderateCourse(id, { status: 'published' });
-      alert("Đã duyệt khóa học thành công!");
+      toast.success("Đã duyệt khóa học thành công!");
       fetchCourses();
     } catch (error) {
-      alert(error.message || "Lỗi khi duyệt khóa học.");
+      toast.error(error.message || "Lỗi khi duyệt khóa học.");
     }
   };
 
   const handleReject = async () => {
-    if (!rejectModal.note.trim()) return alert("Vui lòng nhập lý do từ chối!");
+    if (!rejectModal.note.trim()) return toast.error("Vui lòng nhập lý do từ chối!");
     try {
       await moderateCourse(rejectModal.courseId, { status: 'rejected', reviewNote: rejectModal.note });
-      alert("Đã từ chối khóa học!");
+      toast.error("Đã từ chối khóa học!");
       setRejectModal({ isOpen: false, courseId: null, note: '' });
       fetchCourses();
     } catch (error) {
-      alert(error.message || "Lỗi khi từ chối khóa học.");
+      toast.error(error.message || "Lỗi khi từ chối khóa học.");
     }
   };
 
