@@ -6,6 +6,7 @@ import {
   Star, Clock, TrendingUp
 } from 'lucide-react';
 import { createCourse, createLesson, submitCourse } from '../../services/api';
+import { toast } from '../../components/common/Toast';
 
 const STEPS = [
   { id: 1, title: 'Thông tin cơ bản' },
@@ -70,7 +71,7 @@ const TeacherCreateCourse = () => {
 
   const handleModalSubmit = () => {
     const { type, sectionId, lessonId, value, subValue } = modalState;
-    if (!value.trim()) return alert("Vui lòng nhập tiêu đề!");
+    if (!value.trim()) return toast.warning("Vui lòng nhập tiêu đề!");
 
     if (type === 'addSection') {
       const newSection = { id: Date.now(), title: value, expanded: true, lessons: [] };
@@ -144,8 +145,8 @@ const TeacherCreateCourse = () => {
   };
 
   const handlePublish = async (action) => {
-    if (!formData.title) return alert('Vui lòng nhập tiêu đề khóa học!');
-    if (formData.pricingType === 'paid' && !formData.originalPrice) return alert('Vui lòng nhập giá khóa học!');
+    if (!formData.title) return toast.warning('Vui lòng nhập tiêu đề khóa học!');
+    if (formData.pricingType === 'paid' && !formData.originalPrice) return toast.warning('Vui lòng nhập giá khóa học!');
 
     setIsPublishing(true);
     try {
@@ -191,16 +192,16 @@ const TeacherCreateCourse = () => {
       // 3. Xử lý xuất bản hoặc lưu nháp
       if (action === 'submit') {
         await submitCourse(courseId);
-        alert('Khóa học đã được tạo và gửi yêu cầu phê duyệt thành công!');
+        toast.success('Khóa học đã được tạo và gửi yêu cầu phê duyệt thành công!');
       } else {
-        alert('Đã lưu khóa học vào bản nháp!');
+        toast.warning('Đã lưu khóa học vào bản nháp!');
       }
 
       navigate(`/teacher/courses/${courseId}`); // Điều hướng về trang quản lý nội dung
 
     } catch (err) {
       console.error('Error publishing course:', err);
-      alert(err.message || 'Có lỗi xảy ra khi tạo khóa học.');
+      toast.error(err.message || 'Có lỗi xảy ra khi tạo khóa học.');
     } finally {
       setIsPublishing(false);
     }

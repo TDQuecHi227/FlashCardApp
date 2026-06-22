@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Bold, Italic, List, Link as LinkIcon, UploadCloud, Plus, Trash2, Copy, Calendar, Clock, RotateCcw } from 'lucide-react';
 
 import { createLesson, updateLesson, uploadDocumentAPI } from '../../../services/api';
+import { toast } from '../../../components/common/Toast';
 
 const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
   const initialDesc = initialData?.description ? (() => { try { return JSON.parse(initialData.description); } catch(e) { return {}; } })() : {};
@@ -22,7 +23,7 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
   const fileInputRef = React.useRef(null);
 
   const handleSave = async () => {
-    if (!title.trim()) return alert('Vui lòng nhập tên bài tập!');
+    if (!title.trim()) return toast.warning('Vui lòng nhập tên bài tập!');
     setSaving(true);
     
     try {
@@ -54,7 +55,7 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
       }
       onSave('exercises');
     } catch (err) {
-      alert(err.message || 'Lỗi khi lưu bài tập');
+      toast.error(err.message || 'Lỗi khi lưu bài tập');
     } finally {
       setSaving(false);
     }
@@ -68,9 +69,9 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
       setIsUploading(true);
       const res = await uploadDocumentAPI(file);
       setAttachmentUrl(res.url);
-      alert('Tải lên tài liệu thành công!');
+      toast.success('Tải lên tài liệu thành công!');
     } catch (err) {
-      alert(err.message || 'Lỗi khi tải tài liệu lên');
+      toast.error(err.message || 'Lỗi khi tải tài liệu lên');
     } finally {
       setIsUploading(false);
     }

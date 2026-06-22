@@ -81,8 +81,10 @@ const Header = () => {
     }
   };
 
-  const getLinkClass = (path) => {
-    const isActive = location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
+  const getLinkClass = (path, exact = false) => {
+    const isActive = exact 
+      ? location.pathname === path
+      : location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
     return isActive
       ? "text-sm font-bold text-white bg-[#064E3B] px-5 py-2 rounded-full transition-all"
       : "text-sm font-semibold text-gray-500 hover:text-[#064E3B] px-5 py-2 rounded-full hover:bg-gray-50 transition-all";
@@ -102,10 +104,10 @@ const Header = () => {
 
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center space-x-2">
-            <Link to="/" className={getLinkClass('/')}>
+            <Link to="/" className={getLinkClass('/', true)}>
               Trang chủ
             </Link>
-            <Link to="/courses" className={getLinkClass('/courses')}>
+            <Link to="/courses" className={getLinkClass('/courses', true)}>
               Khóa học
             </Link>
             <Link to="/flashcards" className={getLinkClass('/flashcards')}>

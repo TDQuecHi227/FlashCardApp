@@ -13,8 +13,25 @@ const getAllCourses = async (req, res) => {
         };
 
         const courses = await courseService.getAllCourses(page, limit, filters);
+
+        let coursesResult = courses.courses.map(c => c.toObject());
+        
+        if (req.user && req.user.id) {
+            const Enrollment = require("../models/Enrollment");
+            const userEnrollments = await Enrollment.find({
+                userId: req.user.id,
+                status: "active"
+            });
+            const enrolledCourseIds = new Set(userEnrollments.map(e => e.courseId.toString()));
+            
+            coursesResult = coursesResult.map(c => ({
+                ...c,
+                isEnrolled: enrolledCourseIds.has(c._id.toString())
+            }));
+        }
+
         return res.status(httpStatus.OK).json({
-            courses: courses.courses,
+            courses: coursesResult,
             pagination: courses.pagination
         });
     }

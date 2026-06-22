@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { flashcardSetService } from '../../services/flashcardSet.service';
 import { studySessionService } from '../../services/studySession.service';
+import { toast } from '../../components/common/Toast';
 
 const StudySession = () => {
   const { id } = useParams();
@@ -65,7 +66,7 @@ const StudySession = () => {
       }
     } catch (error) {
       console.error("Lỗi khi khởi tạo phiên học:", error);
-      alert("Có lỗi xảy ra khi bắt đầu học.");
+      toast.error("Có lỗi xảy ra khi bắt đầu học.");
       navigate(`/flashcards/${id}`);
     } finally {
       setLoading(false);

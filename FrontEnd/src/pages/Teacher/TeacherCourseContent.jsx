@@ -5,6 +5,7 @@ import {
   FileText, CheckSquare, ListChecks, Search, Settings, Video, LayoutList
 } from 'lucide-react';
 import { getCourseById, getLessonsByCourse, createLesson, deleteLesson } from '../../services/api';
+import { toast } from '../../components/common/Toast';
 
 const TeacherCourseContent = () => {
   const { id: courseId } = useParams();
@@ -88,7 +89,7 @@ const TeacherCourseContent = () => {
       setNewLessonTitle('');
       setShowNewLesson(false);
     } catch (err) {
-      alert(err.message || 'Không thể thêm bài học');
+      toast.error(err.message || 'Không thể thêm bài học');
     } finally {
       setSaving(false);
     }
@@ -100,7 +101,7 @@ const TeacherCourseContent = () => {
       await deleteLesson(lessonId);
       setLessons(prev => prev.filter(l => l._id !== lessonId));
     } catch (err) {
-      alert(err.message || 'Không thể xóa bài học');
+      toast.error(err.message || 'Không thể xóa bài học');
     }
   };
 
