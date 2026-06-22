@@ -3,6 +3,7 @@ const Card = require("../models/Card");
 const fs = require("fs");
 const csv = require("csv-parser");
 const { Parser } = require("json2csv");
+const UserStudyProgress = require("../models/UserStudyProgress");
 
 /**
  * Tạo bộ thẻ mới
@@ -26,7 +27,14 @@ const getFlashcardSets = async (queryFilters = {}, userId, userRole) => {
   let query = {};
 
   // 1. Phân quyền hiển thị (isPublic)
-  if (queryFilters.mine === "true") {
+  if (queryFilters.learning === "true") {
+    if (!userId) {
+      throw new Error("UNAUTHORIZED");
+    }
+    const progresses = await UserStudyProgress.find({ userId }, "setId");
+    const setIds = progresses.map((p) => p.setId);
+    query._id = { $in: setIds };
+  } else if (queryFilters.mine === "true") {
     if (!userId) {
       throw new Error("UNAUTHORIZED");
     }

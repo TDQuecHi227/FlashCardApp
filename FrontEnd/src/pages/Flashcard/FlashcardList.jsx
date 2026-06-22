@@ -26,7 +26,7 @@ const FlashcardList = () => {
   const fetchSets = async () => {
     setLoading(true);
     try {
-      const params = activeTab === 'private' ? { mine: true } : {};
+      const params = activeTab === 'private' ? { mine: true } : activeTab === 'learning' ? { learning: true } : {};
       const res = await flashcardSetService.getFlashcardSets(params);
       setSets(res.sets || []);
     } catch (error) {
@@ -118,16 +118,28 @@ const FlashcardList = () => {
               Khám phá bộ thẻ
             </button>
             {localStorage.getItem('isLoggedIn') === 'true' && (
-              <button
-                onClick={() => setActiveTab('private')}
-                className={`whitespace-nowrap py-4 px-1 border-b-2 font-bold text-base transition-colors ${
-                  activeTab === 'private'
-                    ? 'border-[#1f3f2d] text-[#1f3f2d]'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                Bộ thẻ của tôi
-              </button>
+              <>
+                <button
+                  onClick={() => setActiveTab('learning')}
+                  className={`whitespace-nowrap py-4 px-1 border-b-2 font-bold text-base transition-colors ${
+                    activeTab === 'learning'
+                      ? 'border-[#1f3f2d] text-[#1f3f2d]'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  Đang học
+                </button>
+                <button
+                  onClick={() => setActiveTab('private')}
+                  className={`whitespace-nowrap py-4 px-1 border-b-2 font-bold text-base transition-colors ${
+                    activeTab === 'private'
+                      ? 'border-[#1f3f2d] text-[#1f3f2d]'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  Bộ thẻ của tôi
+                </button>
+              </>
             )}
           </nav>
         </div>
@@ -236,10 +248,10 @@ const FlashcardList = () => {
                 </svg>
               </div>
               <h3 className="text-xl font-bold text-gray-900 mb-2">
-                {activeTab === 'public' ? 'Chưa có bộ thẻ công khai' : 'Bạn chưa có bộ thẻ nào'}
+                {activeTab === 'public' ? 'Chưa có bộ thẻ công khai' : activeTab === 'learning' ? 'Bạn chưa học bộ thẻ nào' : 'Bạn chưa có bộ thẻ nào'}
               </h3>
               <p className="text-gray-500 mb-6">
-                {activeTab === 'public' ? 'Vui lòng quay lại sau.' : 'Hãy tạo bộ thẻ đầu tiên của bạn để bắt đầu ôn tập.'}
+                {activeTab === 'public' ? 'Vui lòng quay lại sau.' : activeTab === 'learning' ? 'Hãy khám phá và bắt đầu học một bộ thẻ mới.' : 'Hãy tạo bộ thẻ đầu tiên của bạn để bắt đầu ôn tập.'}
               </p>
               {activeTab === 'private' && (
                 <button 
