@@ -28,5 +28,11 @@ export const flashcardSetService = {
   },
   getDailyPlan: async (setId) => {
     return await apiCall(`/api/v1/study-sessions/daily-plan/${setId}`, { method: "GET" });
+  },
+  createCard: async (setId, cardData) => {
+    return await apiCall(`/api/v1/flashcard-sets/${setId}/cards`, {
+      method: "POST",
+      body: JSON.stringify(cardData),
+    });
   }
 };
