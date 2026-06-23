@@ -47,14 +47,8 @@ const getFlashcardSets = async (queryFilters = {}, userId, userRole) => {
   } else if (userRole === "admin" || userRole === "manager") {
     // Truy vấn tất cả bộ thẻ
     query = {};
-  } else if (userId) {
-    // Truy vấn các bộ thẻ thỏa mãn: public HOẶC do chính user đó tạo
-    query.$or = [
-      { isPublic: true },
-      { createdBy: userId }
-    ];
   } else {
-    // Khách vãng lai (không có userId): Chỉ xem các bộ thẻ public
+    // Chỉ xem các bộ thẻ public
     query.isPublic = true;
   }
 
