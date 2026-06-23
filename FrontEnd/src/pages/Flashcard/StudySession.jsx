@@ -203,9 +203,9 @@ const StudySession = () => {
           </button>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center p-4">
-          <h3 className="text-xl font-bold text-gray-900 mb-1">Không còn từ ôn tập</h3>
-          <p className="text-gray-500 text-center max-w-sm">
-            Bạn đã luyện tập hết tiến độ của ngày hôm nay. Hãy quay lại vào ngày mai nhé.
+          <h3 className="text-2xl font-bold text-gray-900 mb-2">Hôm nay đã hoàn thành</h3>
+          <p className="text-gray-500 text-center max-w-sm text-lg">
+            Hẹn gặp bạn vào ngày mai!
           </p>
         </div>
       </div>

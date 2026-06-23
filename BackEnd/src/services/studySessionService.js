@@ -271,7 +271,7 @@ exports.getDailyPlan = async (userId, setId) => {
     progress.dailyResetAt = todayStart;
     await progress.save();
 
-    // Reset 30% thẻ đã thuộc sang ôn tập (chỉ lấy random 30%, làm tròn lên)
+    // Reset 30-40% thẻ đã thuộc sang ôn tập ưu tiên độ khó cao
     const memorizedCards = await CardProgress.find({ 
       userId, 
       progressId: progress._id, 
@@ -279,26 +279,43 @@ exports.getDailyPlan = async (userId, setId) => {
     });
 
     if (memorizedCards.length > 0) {
-      const numToReview = Math.ceil(memorizedCards.length * 0.3);
-      // Xáo trộn ngẫu nhiên (Fisher-Yates hoặc sort Math.random)
-      const shuffled = memorizedCards.sort(() => 0.5 - Math.random());
-      const selected = shuffled.slice(0, numToReview);
+      const percentage = 0.3 + Math.random() * 0.1; // 30% - 40%
+      const numToReview = Math.ceil(memorizedCards.length * percentage);
+      
+      // Mức độ ưu tiên dựa trên difficulty: again (cao nhất) -> hard -> good -> easy
+      const difficultyScore = {
+        'again': 4,
+        'hard': 3,
+        'good': 2,
+        'easy': 1
+      };
+
+      const sorted = memorizedCards.sort((a, b) => {
+        const scoreA = difficultyScore[a.difficulty] || 0;
+        const scoreB = difficultyScore[b.difficulty] || 0;
+        if (scoreA !== scoreB) {
+          return scoreB - scoreA; // Giảm dần
+        }
+        // Cùng mức ưu tiên thì xáo trộn ngẫu nhiên
+        return 0.5 - Math.random();
+      });
+
+      const selected = sorted.slice(0, numToReview);
       const selectedIds = selected.map(c => c._id);
       
       await CardProgress.updateMany(
         { _id: { $in: selectedIds } },
-        { $set: { status: 'review' } }
+        { $set: { status: 'review', nextReviewAt: new Date() } }
       );
     }
   }
 
   // 3. Lấy danh sách thẻ cần ôn (Review Cards)
-  // Là những thẻ đã có CardProgress, status là learning/review, và nextReviewAt <= now
+  // Tất cả thẻ đang ở trạng thái learning hoặc review đều phải được ôn tập cho đến khi Đã nhớ
   const reviewCardProgresses = await CardProgress.find({
     userId,
     progressId: progress._id,
-    status: { $in: ["learning", "review"] },
-    nextReviewAt: { $lte: now }
+    status: { $in: ["learning", "review"] }
   }).populate("cardId");
 
   const reviewCards = reviewCardProgresses

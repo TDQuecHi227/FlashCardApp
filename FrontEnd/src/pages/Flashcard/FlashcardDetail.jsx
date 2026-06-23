@@ -16,6 +16,19 @@ const FlashcardDetail = () => {
   });
   const [loading, setLoading] = useState(true);
 
+  // Add Card State
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [isSubmittingCard, setIsSubmittingCard] = useState(false);
+  
+  const [cardTerm, setCardTerm] = useState('');
+  const [formPronunciation, setFormPronunciation] = useState('');
+  const [formPartOfSpeech, setFormPartOfSpeech] = useState('');
+  const [formDefinitionVi, setFormDefinitionVi] = useState('');
+  const [formExample, setFormExample] = useState('');
+  const [formExampleVi, setFormExampleVi] = useState('');
+
+  const [isFetchingDict, setIsFetchingDict] = useState(false);
+
   useEffect(() => {
     fetchData();
   }, [id]);
@@ -23,19 +36,15 @@ const FlashcardDetail = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Fetch Set Details
       const setRes = await flashcardSetService.getFlashcardSetById(id);
       setSetInfo(setRes);
       
-      // Fetch Cards
       const cardsRes = await flashcardSetService.getCardsBySetId(id);
-      // Giả sử backend trả về một mảng hoặc { cards: [...] }
       const cardsList = Array.isArray(cardsRes) ? cardsRes : cardsRes.cards || [];
       setCards(cardsList);
 
       let totalWords = setRes.totalCards || cardsList.length || 0;
 
-      // Fetch Stats if logged in
       if (localStorage.getItem('isLoggedIn') === 'true') {
         try {
           const planRes = await flashcardSetService.getDailyPlan(id);
@@ -54,13 +63,78 @@ const FlashcardDetail = () => {
       } else {
         setStats(prev => ({ ...prev, totalWords }));
       }
-
     } catch (error) {
       console.error('Lỗi khi tải chi tiết bộ thẻ:', error);
       toast.error("Không thể tải bộ thẻ hoặc bạn không có quyền truy cập.");
       navigate("/flashcards");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAutoFill = async () => {
+    if (!cardTerm.trim()) {
+      toast.error("Vui lòng nhập từ vựng trước");
+      return;
+    }
+    setIsFetchingDict(true);
+    try {
+      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${cardTerm.trim()}`);
+      if (!res.ok) throw new Error("Word not found");
+      const data = await res.json();
+      const entry = data[0];
+      
+      let phonetic = entry.phonetic || "";
+      if (!phonetic && entry.phonetics && entry.phonetics.length > 0) {
+        phonetic = entry.phonetics.find(p => p.text)?.text || "";
+      }
+      
+      if (phonetic) {
+        setFormPronunciation(phonetic);
+        toast.success("Đã lấy được phát âm");
+      } else {
+        toast.warning("Không tìm thấy phát âm cho từ này");
+      }
+    } catch (err) {
+      toast.error("Không tìm thấy thông tin từ vựng trên từ điển");
+    } finally {
+      setIsFetchingDict(false);
+    }
+  };
+
+  const handleAddCardSubmit = async (e) => {
+    e.preventDefault();
+    if (!cardTerm.trim() || !formDefinitionVi.trim()) {
+      return toast.error("Vui lòng điền đủ từ vựng và nghĩa");
+    }
+    
+    setIsSubmittingCard(true);
+    try {
+      const data = {
+        term: cardTerm.trim(),
+        pronunciation: formPronunciation,
+        partOfSpeech: formPartOfSpeech,
+        definitionVi: formDefinitionVi,
+        exampleSentence: formExample,
+        exampleSentenceVi: formExampleVi
+      };
+      await flashcardSetService.createCard(id, data);
+      toast.success("Thêm flashcard thành công");
+      
+      // Reset form
+      setCardTerm('');
+      setFormPronunciation('');
+      setFormPartOfSpeech('');
+      setFormDefinitionVi('');
+      setFormExample('');
+      setFormExampleVi('');
+      
+      setShowAddModal(false);
+      fetchData(); 
+    } catch (err) {
+      toast.error("Lỗi khi thêm thẻ: " + err.message);
+    } finally {
+      setIsSubmittingCard(false);
     }
   };
 
@@ -159,10 +233,23 @@ const FlashcardDetail = () => {
 
         {/* Cards List */}
         <div>
-          <h2 className="text-xl font-extrabold text-gray-900 mb-4 flex items-center gap-2">
-            Danh sách từ vựng
-            <span className="bg-gray-200 text-gray-700 py-0.5 px-2.5 rounded-full text-sm font-bold">{cards.length}</span>
-          </h2>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-extrabold text-gray-900 flex items-center gap-2">
+              Danh sách từ vựng
+              <span className="bg-gray-200 text-gray-700 py-0.5 px-2.5 rounded-full text-sm font-bold">{cards.length}</span>
+            </h2>
+            {localStorage.getItem('isLoggedIn') === 'true' && (
+              <button 
+                onClick={() => setShowAddModal(true)}
+                className="px-4 py-2 bg-white text-[#1f3f2d] border border-[#1f3f2d] rounded-xl font-bold hover:bg-gray-50 transition-all flex items-center gap-2"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Thêm thẻ
+              </button>
+            )}
+          </div>
           
           <div className="space-y-4">
             {cards.length > 0 ? (
@@ -207,8 +294,151 @@ const FlashcardDetail = () => {
         </div>
 
       </div>
+
+      {/* Add Card Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden transform transition-all flex flex-col max-h-[90vh]">
+            <div className="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50 shrink-0">
+              <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                <svg className="w-6 h-6 text-[#1f3f2d]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Thêm thẻ Flashcard
+              </h3>
+              <button 
+                onClick={() => setShowAddModal(false)} 
+                className="text-gray-400 hover:text-gray-600 transition-colors bg-white hover:bg-gray-200 p-1.5 rounded-full"
+              >
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto flex-1">
+              <div className="space-y-6">
+                
+                {/* Term Input & Auto-fill */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Từ vựng (Tiếng Anh) <span className="text-red-500">*</span></label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={cardTerm}
+                      onChange={(e) => setCardTerm(e.target.value)}
+                      placeholder="Nhập từ vựng..."
+                      className="flex-1 px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#1f3f2d] focus:border-[#1f3f2d] transition-all outline-none font-medium text-gray-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAutoFill}
+                      disabled={isFetchingDict}
+                      className="px-5 py-3 bg-blue-50 text-blue-700 border border-blue-200 rounded-xl font-bold hover:bg-blue-100 transition-colors disabled:opacity-50 flex items-center gap-2 whitespace-nowrap"
+                    >
+                      {isFetchingDict ? (
+                        <div className="w-5 h-5 border-2 border-blue-700/30 border-t-blue-700 rounded-full animate-spin"></div>
+                      ) : (
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                      )}
+                      Điền phát âm
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Pronunciation */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Phát âm</label>
+                    <input
+                      type="text"
+                      value={formPronunciation}
+                      onChange={(e) => setFormPronunciation(e.target.value)}
+                      placeholder="VD: /həˈləʊ/"
+                      className="w-full px-4 py-3 rounded-xl border transition-all outline-none font-mono bg-white border-gray-200 focus:ring-2 focus:ring-[#1f3f2d]"
+                    />
+                  </div>
+                  {/* Part of Speech */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Loại từ</label>
+                    <input
+                      type="text"
+                      value={formPartOfSpeech}
+                      onChange={(e) => setFormPartOfSpeech(e.target.value)}
+                      placeholder="VD: noun, verb, adjective..."
+                      className="w-full px-4 py-3 rounded-xl border transition-all outline-none bg-white border-gray-200 focus:ring-2 focus:ring-[#1f3f2d]"
+                    />
+                  </div>
+                </div>
+
+                {/* Definition */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Nghĩa (Tiếng Việt) <span className="text-red-500">*</span></label>
+                  <textarea
+                    value={formDefinitionVi}
+                    onChange={(e) => setFormDefinitionVi(e.target.value)}
+                    rows={2}
+                    placeholder="Nhập nghĩa tiếng Việt..."
+                    className="w-full px-4 py-3 rounded-xl border transition-all outline-none resize-none bg-white border-gray-200 focus:ring-2 focus:ring-[#1f3f2d]"
+                  ></textarea>
+                </div>
+
+                {/* Example EN */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Câu ví dụ (Tiếng Anh)</label>
+                  <textarea
+                    value={formExample}
+                    onChange={(e) => setFormExample(e.target.value)}
+                    rows={2}
+                    placeholder="Ví dụ sử dụng từ..."
+                    className="w-full px-4 py-3 rounded-xl border transition-all outline-none resize-none bg-white border-gray-200 focus:ring-2 focus:ring-[#1f3f2d]"
+                  ></textarea>
+                </div>
+
+                {/* Example VI */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">Dịch câu ví dụ (Tiếng Việt)</label>
+                  <textarea
+                    value={formExampleVi}
+                    onChange={(e) => setFormExampleVi(e.target.value)}
+                    rows={2}
+                    placeholder="Nghĩa của câu ví dụ..."
+                    className="w-full px-4 py-3 rounded-xl border transition-all outline-none resize-none bg-white border-gray-200 focus:ring-2 focus:ring-[#1f3f2d]"
+                  ></textarea>
+                </div>
+
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 border-t border-gray-100 bg-gray-50 flex gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="flex-1 px-4 py-3 rounded-xl font-bold text-gray-700 bg-white border border-gray-300 hover:bg-gray-100 transition-colors"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={handleAddCardSubmit}
+                disabled={isSubmittingCard}
+                className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-[#1f3f2d] hover:bg-[#152a1e] transition-all shadow-lg shadow-green-900/20 disabled:opacity-70 flex justify-center items-center"
+              >
+                {isSubmittingCard ? (
+                  <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                ) : 'Lưu Flashcard'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };
 
 export default FlashcardDetail;
+
