@@ -16,6 +16,10 @@ const FlashcardDetail = () => {
   });
   const [loading, setLoading] = useState(true);
 
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const cardsPerPage = 10;
+
   // Add Card State
   const [showAddModal, setShowAddModal] = useState(false);
   const [isSubmittingCard, setIsSubmittingCard] = useState(false);
@@ -151,6 +155,14 @@ const FlashcardDetail = () => {
 
   if (!setInfo) return null;
 
+  // Pagination Logic
+  const indexOfLastCard = currentPage * cardsPerPage;
+  const indexOfFirstCard = indexOfLastCard - cardsPerPage;
+  const currentCards = cards.slice(indexOfFirstCard, indexOfLastCard);
+  const totalPages = Math.ceil(cards.length / cardsPerPage);
+
+  const paginate = (pageNumber) => setCurrentPage(pageNumber);
+
   return (
     <div className="min-h-screen bg-gray-50 pt-24 pb-12">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -252,8 +264,8 @@ const FlashcardDetail = () => {
           </div>
           
           <div className="space-y-4">
-            {cards.length > 0 ? (
-              cards.map((card, index) => (
+            {currentCards.length > 0 ? (
+              currentCards.map((card, index) => (
                 <div key={card._id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow flex flex-col md:flex-row gap-6 items-center">
                   <div className="w-full md:w-1/3 border-b md:border-b-0 md:border-r border-gray-100 pb-4 md:pb-0 md:pr-6">
                     <h3 className="text-xl font-bold text-[#1f3f2d]">{card.term}</h3>
@@ -291,6 +303,43 @@ const FlashcardDetail = () => {
               </div>
             )}
           </div>
+          
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="mt-8 flex justify-center items-center gap-2">
+              <button
+                onClick={() => paginate(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="px-4 py-2 border border-gray-200 rounded-xl font-medium text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Trước
+              </button>
+              
+              <div className="flex gap-1">
+                {Array.from({ length: totalPages }).map((_, index) => (
+                  <button
+                    key={index}
+                    onClick={() => paginate(index + 1)}
+                    className={`w-10 h-10 rounded-xl font-bold transition-all ${
+                      currentPage === index + 1
+                        ? 'bg-[#1f3f2d] text-white shadow-md'
+                        : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                    }`}
+                  >
+                    {index + 1}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={() => paginate(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="px-4 py-2 border border-gray-200 rounded-xl font-medium text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Sau
+              </button>
+            </div>
+          )}
         </div>
 
       </div>
