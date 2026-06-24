@@ -357,6 +357,29 @@ const orderCreateSchema = Joi.object({
     .optional(),
 });
 
+// Validate Community Post & Comment
+const postCreateSchema = Joi.object({
+  title: Joi.string().required().trim().messages({
+    "string.empty": "Tiêu đề bài viết không được để trống.",
+    "any.required": "Tiêu đề bài viết không được để trống.",
+  }),
+  content: Joi.string().required().trim().messages({
+    "string.empty": "Nội dung bài viết không được để trống.",
+    "any.required": "Nội dung bài viết không được để trống.",
+  }),
+  category: Joi.string()
+    .valid("Question", "Study Group", "Success Story", "Discussion")
+    .default("Discussion")
+    .optional(),
+});
+
+const commentCreateSchema = Joi.object({
+  content: Joi.string().required().trim().messages({
+    "string.empty": "Nội dung bình luận không được để trống.",
+    "any.required": "Nội dung bình luận không được để trống.",
+  }),
+});
+
 const validateLogin = validate(loginSchema);
 const validateProfileUpdate = validate(profileUpdateSchema);
 const validateForgotPassword = validate(forgotPasswordSchema);
@@ -376,6 +399,8 @@ const validateLessonUpdate = validate(lessonUpdateSchema);
 const validateCourseModeration = validate(courseModerationSchema);
 const validateFcmToken = validate(fcmTokenSchema);
 const validateOrderCreate = validate(orderCreateSchema);
+const validatePostCreate = validate(postCreateSchema);
+const validateCommentCreate = validate(commentCreateSchema);
 
 module.exports = {
   validateLogin,
@@ -397,4 +422,7 @@ module.exports = {
   validateCourseModeration,
   validateFcmToken,
   validateOrderCreate,
+  validatePostCreate,
+  validateCommentCreate,
 };
+

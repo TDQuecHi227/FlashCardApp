@@ -16,7 +16,9 @@ const {
   validateLessonUpdate,
   validateCourseModeration,
   validateFcmToken,
-  validateOrderCreate
+  validateOrderCreate,
+  validatePostCreate,
+  validateCommentCreate
 } = require("../validations/validator");
 
 const profileController = require("../controllers/profileController");
@@ -31,6 +33,7 @@ const notificationController = require("../controllers/notificationController");
 const orderController = require("../controllers/orderController");
 const teacherController = require("../controllers/teacherController");
 const reviewController = require("../controllers/reviewController");
+const communityController = require("../controllers/communityController");
 
 const initAPI = (app) => {
   router.get("/", (req, res) => {
@@ -221,6 +224,15 @@ const initAPI = (app) => {
   router.delete("/orders/:id", verifyToken, orderController.cancelOrder);
   router.post("/orders/payment-callback", orderController.handlePaymentCallback);
   // End Api Order
+
+  // Api Community (Forum)
+  router.get("/posts", parseTokenOptional, communityController.getAllPosts);
+  router.post("/posts", verifyToken, validatePostCreate, communityController.createPost);
+  router.post("/posts/:id/like", verifyToken, communityController.toggleLikePost);
+  router.get("/posts/:id/comments", communityController.getPostComments);
+  router.post("/posts/:id/comments", verifyToken, validateCommentCreate, communityController.createComment);
+  router.delete("/posts/:id", verifyToken, communityController.deletePost);
+  // End Api Community
 
   return app.use("/api/v1", router);
 };

@@ -12,64 +12,67 @@ import {
   ShieldAlert,
   ChevronRight,
   Clock,
-  Heart
+  Heart,
+  Loader2,
+  Trash2
 } from 'lucide-react';
 import { authService } from '../../services/auth.service';
+import { communityService } from '../../services/community.service';
 
 const Community = () => {
   const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
   const [user, setUser] = useState(null);
+  const [composerTitle, setComposerTitle] = useState('');
   const [composerText, setComposerText] = useState('');
-  const [posts, setPosts] = useState([
-    {
-      id: 1,
-      author: {
-        name: 'Minh Anh Lê',
-        avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150',
-      },
-      time: '2 giờ trước',
-      category: 'Question',
-      categoryColor: 'bg-purple-50 text-purple-600 border-purple-100',
-      title: 'Làm sao để phân biệt "In time" và "On time" một cách chính xác nhất?',
-      content: 'Chào mọi người, mình hay bị nhầm lẫn giữa hai cụm từ này khi làm bài viết luận. Ai có mẹo nào dễ nhớ hay ví dụ cụ thể không ạ? Cảm ơn cả nhà!',
-      hasImage: true,
-      likes: 124,
-      comments: 45,
-      liked: false,
-    },
-    {
-      id: 2,
-      author: {
-        name: 'Hoàng Nam',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
-      },
-      time: '5 giờ trước',
-      category: 'Study Group',
-      categoryColor: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-      title: 'Tìm đồng đội ôn luyện IELTS Speaking 7.0+',
-      content: 'Mình dự định thi vào cuối tháng tới. Đang tìm 1-2 bạn có cùng target để luyện tập qua Zoom vào mỗi tối thứ 3 và thứ 5. Ai quan tâm thì comment mình add vào nhóm nhé!',
-      hasImage: false,
-      likes: 56,
-      comments: 89,
-      liked: false,
-    },
-    {
-      id: 3,
-      author: {
-        name: 'Thu Thảo',
-        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
-      },
-      time: 'Hôm qua',
-      category: 'Success Story',
-      categoryColor: 'bg-blue-50 text-blue-600 border-blue-100',
-      title: 'Hành trình từ mất gốc đến 6.5 IELTS chỉ trong 6 tháng!',
-      content: 'Mình vừa nhận được kết quả sáng nay và thực sự không tin nổi vào mắt mình. Bí quyết của mình không có gì cao siêu, chỉ là sự kiên trì với lộ trình của EduLingo mỗi ngày...',
-      hasImage: false,
-      likes: 842,
-      comments: 152,
-      liked: false,
+  const [composerCategory, setComposerCategory] = useState('Discussion');
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [postCommentsState, setPostCommentsState] = useState({});
+
+  const getAvatarUrl = (avatar, name = 'User') => {
+    if (!avatar || avatar === 'default-avatar.png') {
+      return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=064E3B&color=fff`;
     }
-  ]);
+    return avatar;
+  };
+
+  const getCategoryStyle = (category) => {
+    switch (category) {
+      case 'Question':
+        return 'bg-purple-50 text-purple-600 border-purple-100';
+      case 'Study Group':
+        return 'bg-emerald-50 text-emerald-600 border-emerald-100';
+      case 'Success Story':
+        return 'bg-blue-50 text-blue-600 border-blue-100';
+      default: // Discussion
+        return 'bg-orange-50 text-orange-600 border-orange-100';
+    }
+  };
+
+  const formatTimeAgo = (dateString) => {
+    if (!dateString) return 'Vừa xong';
+    const now = new Date();
+    const date = new Date(dateString);
+    const secondsAgo = Math.floor((now - date) / 1000);
+
+    if (secondsAgo < 60) return 'Vừa xong';
+    
+    const minutesAgo = Math.floor(secondsAgo / 60);
+    if (minutesAgo < 60) return `${minutesAgo} phút trước`;
+
+    const hoursAgo = Math.floor(minutesAgo / 60);
+    if (hoursAgo < 24) return `${hoursAgo} giờ trước`;
+
+    const daysAgo = Math.floor(hoursAgo / 24);
+    if (daysAgo === 1) return 'Hôm qua';
+    if (daysAgo < 30) return `${daysAgo} ngày trước`;
+
+    return date.toLocaleDateString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+  };
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -89,9 +92,31 @@ const Community = () => {
     fetchProfile();
   }, []);
 
-  const handleLike = (id) => {
-    setPosts(posts.map(post => {
-      if (post.id === id) {
+  const fetchPosts = async () => {
+    try {
+      setLoading(true);
+      const data = await communityService.getPosts();
+      setPosts(data);
+    } catch (error) {
+      console.error("Failed to fetch posts:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPosts();
+  }, []);
+
+  const handleLike = async (postId) => {
+    if (!isLoggedIn) {
+      alert("Vui lòng đăng nhập để thích bài viết.");
+      return;
+    }
+    
+    // Optimistic UI Update
+    setPosts(prevPosts => prevPosts.map(post => {
+      if (post.id === postId) {
         return {
           ...post,
           likes: post.liked ? post.likes - 1 : post.likes + 1,
@@ -100,35 +125,138 @@ const Community = () => {
       }
       return post;
     }));
+
+    try {
+      const res = await communityService.toggleLikePost(postId);
+      setPosts(prevPosts => prevPosts.map(post => {
+        if (post.id === postId) {
+          return {
+            ...post,
+            likes: res.likes,
+            liked: res.liked
+          };
+        }
+        return post;
+      }));
+    } catch (error) {
+      console.error("Failed to toggle like:", error);
+      // Rollback
+      setPosts(prevPosts => prevPosts.map(post => {
+        if (post.id === postId) {
+          return {
+            ...post,
+            likes: post.liked ? post.likes - 1 : post.likes + 1,
+            liked: !post.liked
+          };
+        }
+        return post;
+      }));
+    }
   };
 
-  const handlePostSubmit = (e) => {
+  const handlePostSubmit = async (e) => {
     e.preventDefault();
-    if (!composerText.trim()) return;
+    if (!composerTitle.trim() || !composerText.trim()) return;
 
-    const newPost = {
-      id: posts.length + 1,
-      author: {
-        name: user?.profile?.fullName || user?.username || 'Minh (Bạn)',
-        avatar: user?.profile?.avatarUrl || `https://ui-avatars.com/api/?name=${user?.username || 'Minh'}&background=064E3B&color=fff`,
-      },
-      time: 'Vừa xong',
-      category: 'Discussion',
-      categoryColor: 'bg-orange-50 text-orange-600 border-orange-100',
-      title: composerText.split('\n')[0].substring(0, 80) || 'Chia sẻ mới',
-      content: composerText,
-      hasImage: false,
-      likes: 0,
-      comments: 0,
-      liked: false,
-    };
+    try {
+      const newPost = await communityService.createPost({
+        title: composerTitle,
+        content: composerText,
+        category: composerCategory
+      });
 
-    setPosts([newPost, ...posts]);
-    setComposerText('');
+      setPosts(prevPosts => [newPost, ...prevPosts]);
+      setComposerTitle('');
+      setComposerText('');
+      setComposerCategory('Discussion');
+    } catch (error) {
+      console.error("Failed to submit post:", error);
+      alert(error.message || "Không thể đăng bài viết");
+    }
   };
 
-  const displayName = user?.profile?.fullName || user?.username || 'Minh';
-  const displayAvatar = user?.profile?.avatarUrl || `https://ui-avatars.com/api/?name=${displayName}&background=064E3B&color=fff`;
+  const toggleComments = async (postId) => {
+    const currentState = postCommentsState[postId] || { open: false, comments: [], loading: false, text: '' };
+    if (currentState.open) {
+      setPostCommentsState(prev => ({
+        ...prev,
+        [postId]: { ...prev[postId], open: false }
+      }));
+    } else {
+      setPostCommentsState(prev => ({
+        ...prev,
+        [postId]: { ...(prev[postId] || { comments: [], text: '' }), open: true, loading: true }
+      }));
+
+      try {
+        const res = await communityService.getComments(postId);
+        setPostCommentsState(prev => ({
+          ...prev,
+          [postId]: { ...prev[postId], comments: res, loading: false }
+        }));
+      } catch (error) {
+        console.error("Failed to load comments:", error);
+        setPostCommentsState(prev => ({
+          ...prev,
+          [postId]: { ...prev[postId], loading: false }
+        }));
+      }
+    }
+  };
+
+  const handleCommentTextChange = (postId, text) => {
+    setPostCommentsState(prev => ({
+      ...prev,
+      [postId]: {
+        ...(prev[postId] || { comments: [], loading: false, open: true, text: '' }),
+        text: text
+      }
+    }));
+  };
+
+  const handleCommentSubmit = async (e, postId) => {
+    e.preventDefault();
+    const commentText = postCommentsState[postId]?.text || '';
+    if (!commentText.trim()) return;
+
+    try {
+      const newComment = await communityService.createComment(postId, { content: commentText });
+      
+      setPostCommentsState(prev => ({
+        ...prev,
+        [postId]: {
+          ...prev[postId],
+          comments: [...(prev[postId]?.comments || []), newComment],
+          text: ''
+        }
+      }));
+
+      setPosts(prevPosts => prevPosts.map(p => {
+        if (p.id === postId) {
+          return { ...p, comments: p.comments + 1 };
+        }
+        return p;
+      }));
+    } catch (error) {
+      console.error("Failed to post comment:", error);
+      alert(error.message || "Không thể gửi bình luận");
+    }
+  };
+
+  const handleDeletePost = async (postId) => {
+    if (!window.confirm("Bạn có chắc chắn muốn xóa bài viết này không?")) return;
+
+    try {
+      await communityService.deletePost(postId);
+      setPosts(prevPosts => prevPosts.filter(post => post.id !== postId));
+    } catch (error) {
+      console.error("Failed to delete post:", error);
+      alert(error.message || "Không thể xóa bài viết");
+    }
+  };
+
+  const displayName = user?.profile?.fullName || user?.username || 'Bạn';
+  const displayAvatar = getAvatarUrl(user?.profile?.avatarUrl, displayName);
 
   return (
     <div className="min-h-screen bg-[#f4f9f6] pt-28 pb-20">
@@ -153,12 +281,19 @@ const Community = () => {
                     />
                     
                     {/* Text Input area */}
-                    <div className="flex-grow">
+                    <div className="flex-grow space-y-3">
+                      <input
+                        type="text"
+                        value={composerTitle}
+                        onChange={(e) => setComposerTitle(e.target.value)}
+                        placeholder="Tiêu đề bài viết..."
+                        className="w-full bg-[#f4f9f6]/80 text-sm font-bold text-gray-800 placeholder-gray-400 px-4 py-2.5 rounded-xl border-0 focus:ring-2 focus:ring-[#064E3B]/20 outline-none"
+                      />
                       <textarea 
                         value={composerText}
                         onChange={(e) => setComposerText(e.target.value)}
                         placeholder="Bạn muốn chia sẻ điều gì hôm nay?"
-                        rows="2"
+                        rows="3"
                         className="w-full bg-[#f4f9f6]/80 text-sm text-gray-800 placeholder-gray-400 p-4 rounded-2xl border-0 focus:ring-2 focus:ring-[#064E3B]/20 outline-none resize-none"
                       ></textarea>
                     </div>
@@ -192,13 +327,26 @@ const Community = () => {
                       </button>
                     </div>
 
-                    <button 
-                      type="submit" 
-                      disabled={!composerText.trim()}
-                      className="px-6 py-2.5 bg-[#064E3B] hover:bg-[#043427] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer"
-                    >
-                      Đăng bài
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={composerCategory}
+                        onChange={(e) => setComposerCategory(e.target.value)}
+                        className="bg-[#f4f9f6] text-xs font-semibold text-[#064E3B] border border-emerald-100 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-[#064E3B]/20 cursor-pointer"
+                      >
+                        <option value="Discussion">Discussion</option>
+                        <option value="Question">Question</option>
+                        <option value="Study Group">Study Group</option>
+                        <option value="Success Story">Success Story</option>
+                      </select>
+
+                      <button 
+                        type="submit" 
+                        disabled={!composerTitle.trim() || !composerText.trim()}
+                        className="px-6 py-2.5 bg-[#064E3B] hover:bg-[#043427] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer"
+                      >
+                        Đăng bài
+                      </button>
+                    </div>
                   </div>
                 </form>
               </div>
@@ -206,89 +354,139 @@ const Community = () => {
 
             {/* Posts Feed */}
             <div className="space-y-6">
-              {posts.map((post) => (
-                <div key={post.id} className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 space-y-4 hover:shadow-md transition-all">
-                  
-                  {/* Feed Item Header */}
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                      <img 
-                        src={post.author.avatar} 
-                        alt={post.author.name} 
-                        className="w-10 h-10 rounded-full border border-gray-100 object-cover"
-                      />
-                      <div>
-                        <h4 className="text-sm font-extrabold text-gray-900">{post.author.name}</h4>
-                        <p className="text-[10px] text-gray-400 font-semibold mt-0.5">{post.time}</p>
-                      </div>
-                    </div>
-
-                    <span className={`px-3 py-1 border text-[10px] font-black rounded-full uppercase tracking-wider ${post.categoryColor}`}>
-                      {post.category}
-                    </span>
-                  </div>
-
-                  {/* Title & Body */}
-                  <div className="space-y-2">
-                    <h3 className="text-base font-extrabold text-gray-900 leading-snug">{post.title}</h3>
-                    <p className="text-xs text-gray-500 leading-relaxed font-medium whitespace-pre-wrap">{post.content}</p>
-                  </div>
-
-                  {/* Conditional image graphic (exactly matches post 1) */}
-                  {post.hasImage && (
-                    <div className="bg-[#0f2f1d] rounded-2xl p-6 flex items-center justify-between overflow-hidden relative shadow-inner">
-                      {/* Background decorations */}
-                      <div className="absolute -left-12 -bottom-12 w-28 h-28 rounded-full bg-emerald-500/10 blur-xl"></div>
-                      
-                      <div className="w-1/2 pr-4 space-y-3 z-10">
-                        {/* Clock visuals mockup */}
-                        <div className="flex gap-4">
-                          <div className="w-12 h-12 rounded-full border-2 border-emerald-500/30 flex items-center justify-center bg-[#071c11]">
-                            <Clock size={20} className="text-emerald-400" />
-                          </div>
-                          <div className="w-10 h-10 rounded-full border border-emerald-500/20 flex items-center justify-center bg-[#071c11] mt-3">
-                            <Clock size={14} className="text-emerald-500/70" />
-                          </div>
-                        </div>
-                        <h3 className="text-2xl font-black text-emerald-400 tracking-wider">IN TIME</h3>
-                      </div>
-
-                      <div className="w-1/2 pl-4 border-l border-emerald-500/10 z-10">
-                        <p className="text-[8px] sm:text-[10px] text-emerald-200/60 font-mono tracking-widest uppercase leading-normal">
-                          Lesson Tip:<br/>
-                          "In time" means early enough, with time to spare.<br/>
-                          Example:<br/>
-                          "We arrived in time to catch the train."
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Feed Item Footer Actions */}
-                  <div className="flex items-center gap-6 pt-2 border-t border-gray-50 text-xs font-semibold text-gray-500">
-                    <button 
-                      onClick={() => handleLike(post.id)}
-                      className={`flex items-center gap-1.5 py-1.5 hover:text-emerald-600 transition-colors cursor-pointer ${
-                        post.liked ? 'text-emerald-600 font-bold' : ''
-                      }`}
-                    >
-                      <ThumbsUp size={16} className={post.liked ? 'fill-emerald-600' : ''} />
-                      <span>{post.likes}</span>
-                    </button>
-
-                    <button className="flex items-center gap-1.5 py-1.5 hover:text-blue-600 transition-colors cursor-pointer">
-                      <MessageSquare size={16} />
-                      <span>{post.comments}</span>
-                    </button>
-
-                    <button className="flex items-center gap-1.5 py-1.5 hover:text-orange-600 transition-colors cursor-pointer ml-auto">
-                      <Share2 size={16} />
-                      <span>Chia sẻ</span>
-                    </button>
-                  </div>
-
+              {loading ? (
+                <div className="flex flex-col items-center justify-center py-20 space-y-4 bg-white rounded-3xl border border-gray-100 shadow-sm">
+                  <Loader2 size={40} className="text-[#064E3B] animate-spin" />
+                  <p className="text-sm font-semibold text-gray-500">Đang tải bảng tin cộng đồng...</p>
                 </div>
-              ))}
+              ) : posts.length === 0 ? (
+                <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-10 text-center space-y-4">
+                  <p className="text-gray-500 font-semibold">Chưa có bài đăng nào trong cộng đồng.</p>
+                  <p className="text-xs text-gray-400">Hãy là người đầu tiên chia sẻ suy nghĩ hoặc câu hỏi của bạn!</p>
+                </div>
+              ) : (
+                posts.map((post) => (
+                  <div key={post.id} className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 space-y-4 hover:shadow-md transition-all">
+                    
+                    {/* Feed Item Header */}
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-3">
+                        <img 
+                          src={getAvatarUrl(post.author.avatar, post.author.name)} 
+                          alt={post.author.name} 
+                          className="w-10 h-10 rounded-full border border-gray-100 object-cover"
+                        />
+                        <div>
+                          <h4 className="text-sm font-extrabold text-gray-900">{post.author.name}</h4>
+                          <p className="text-[10px] text-gray-400 font-semibold mt-0.5">{formatTimeAgo(post.time)}</p>
+                        </div>
+                      </div>
+
+                      <span className={`px-3 py-1 border text-[10px] font-black rounded-full uppercase tracking-wider ${getCategoryStyle(post.category)}`}>
+                        {post.category}
+                      </span>
+                    </div>
+
+                    {/* Title & Body */}
+                    <div className="space-y-2">
+                      <h3 className="text-base font-extrabold text-gray-900 leading-snug">{post.title}</h3>
+                      <p className="text-xs text-gray-500 leading-relaxed font-medium whitespace-pre-wrap">{post.content}</p>
+                    </div>
+
+                    {/* Feed Item Footer Actions */}
+                    <div className="flex items-center gap-6 pt-2 border-t border-gray-50 text-xs font-semibold text-gray-500">
+                      <button 
+                        onClick={() => handleLike(post.id)}
+                        className={`flex items-center gap-1.5 py-1.5 hover:text-emerald-600 transition-colors cursor-pointer ${
+                          post.liked ? 'text-emerald-600 font-bold' : ''
+                        }`}
+                      >
+                        <ThumbsUp size={16} className={post.liked ? 'fill-emerald-600' : ''} />
+                        <span>{post.likes}</span>
+                      </button>
+
+                      <button 
+                        onClick={() => toggleComments(post.id)}
+                        className={`flex items-center gap-1.5 py-1.5 hover:text-blue-600 transition-colors cursor-pointer ${
+                          postCommentsState[post.id]?.open ? 'text-blue-600 font-bold' : ''
+                        }`}
+                      >
+                        <MessageSquare size={16} />
+                        <span>{post.comments}</span>
+                      </button>
+
+                      {isLoggedIn && (post.authorId === user?.userId || user?.role === 'admin' || user?.role === 'manager') && (
+                        <button 
+                          onClick={() => handleDeletePost(post.id)}
+                          className="flex items-center gap-1.5 py-1.5 hover:text-red-600 text-red-500 font-bold transition-colors cursor-pointer ml-auto"
+                        >
+                          <Trash2 size={16} />
+                          <span>Xóa</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Comments Section */}
+                    {postCommentsState[post.id]?.open && (
+                      <div className="mt-4 pt-4 border-t border-gray-100 space-y-4">
+                        {/* Comments List */}
+                        <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+                          {postCommentsState[post.id]?.loading ? (
+                            <div className="text-center py-4 text-xs text-gray-400 font-semibold flex justify-center items-center gap-2">
+                              <Loader2 size={14} className="text-[#064E3B] animate-spin" />
+                              <span>Đang tải bình luận...</span>
+                            </div>
+                          ) : !postCommentsState[post.id]?.comments || postCommentsState[post.id].comments.length === 0 ? (
+                            <p className="text-center py-4 text-xs text-gray-400 font-medium">Chưa có bình luận nào. Hãy là người đầu tiên!</p>
+                          ) : (
+                            postCommentsState[post.id].comments.map((comment) => (
+                              <div key={comment.id} className="flex gap-3 text-xs bg-[#f4f9f6]/40 p-3 rounded-2xl border border-gray-50/50">
+                                <img 
+                                  src={getAvatarUrl(comment.author?.avatar, comment.author?.name)} 
+                                  alt={comment.author?.name} 
+                                  className="w-8 h-8 rounded-full border border-gray-100 object-cover shrink-0"
+                                />
+                                <div className="flex-grow space-y-1">
+                                  <div className="flex justify-between items-center">
+                                    <span className="font-extrabold text-gray-900">{comment.author?.name}</span>
+                                    <span className="text-[9px] text-gray-400 font-semibold">{formatTimeAgo(comment.time)}</span>
+                                  </div>
+                                  <p className="text-gray-600 font-medium whitespace-pre-wrap leading-relaxed">{comment.content}</p>
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+
+                        {/* Post Comment Input */}
+                        {isLoggedIn ? (
+                          <form onSubmit={(e) => handleCommentSubmit(e, post.id)} className="flex gap-2">
+                            <input 
+                              type="text"
+                              value={postCommentsState[post.id]?.text || ''}
+                              onChange={(e) => handleCommentTextChange(post.id, e.target.value)}
+                              placeholder="Viết bình luận của bạn..."
+                              className="flex-grow bg-[#f4f9f6] text-xs text-gray-800 placeholder-gray-400 px-4 py-2.5 rounded-xl border-0 focus:ring-2 focus:ring-[#064E3B]/20 outline-none"
+                            />
+                            <button 
+                              type="submit"
+                              disabled={!(postCommentsState[post.id]?.text || '').trim()}
+                              className="px-4 py-2.5 bg-[#064E3B] hover:bg-[#043427] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-sm transition-all cursor-pointer shrink-0"
+                            >
+                              Gửi
+                            </button>
+                          </form>
+                        ) : (
+                          <p className="text-center text-[11px] text-[#064E3B] font-semibold bg-[#f4f9f6] py-2 rounded-xl border border-dashed border-emerald-200">
+                            Bạn cần đăng nhập để bình luận.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                  </div>
+                ))
+              )}
             </div>
 
           </div>
