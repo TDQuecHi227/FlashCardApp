@@ -13,15 +13,29 @@ const TeacherDashboard = () => {
   const [teacherProfile, setTeacherProfile] = useState(null);
   const [recentCourses, setRecentCourses] = useState([]);
 
-  // UI placeholder — sẽ thay bằng API riêng khi backend có sẵn
-  const recentReviews = [
-    { name: 'Hoàng Anh', avatar: 'https://ui-avatars.com/api/?name=Hoang+Anh&background=fbbf24&color=fff', rating: 5, time: '2 giờ trước', comment: 'Khóa học rất hay và dễ hiểu. Thầy hướng dẫn gần các kỹ thuật Writing cực kỳ tận huyện. Em đã cải thiện điểm rõ rệt.' },
-    { name: 'Minh Thư', avatar: 'https://ui-avatars.com/api/?name=Minh+Thu&background=60a5fa&color=fff', rating: 4, time: '1 ngày trước', comment: 'Nội dung phong phú, nhưng một số bài tập Writing hơi so với trình độ cơ bản của em. Tuy nhiên vẫn học được rất nhiều.' },
-  ];
+  const recentReviews = data?.recentReviews || [];
   const pendingQAs = [
     { name: 'Lê Quốc Bảo', avatar: 'https://ui-avatars.com/api/?name=Le+Quoc+Bao&background=f97316&color=fff', time: '09:15 AM', question: 'Làm sao để em triển khai ý tưởng trong bài Essay Writing Task 2 khi gặp chủ đề về Environment?' },
     { name: 'Nguyễn Mai Phương', avatar: 'https://ui-avatars.com/api/?name=Nguyen+Mai+Phuong&background=a78bfa&color=fff', time: '12:30 AM', question: 'Làm sao để phát âm chuẩn âm đuôi /s/ và /z/ trong tiếng Anh hàng ngày?' },
   ];
+
+  const formatTimeAgo = (dateString) => {
+    if (!dateString) return 'Vừa xong';
+    const now = new Date();
+    const date = new Date(dateString);
+    const secondsAgo = Math.floor((now - date) / 1000);
+
+    if (secondsAgo < 60) return 'Vừa xong';
+    const minutesAgo = Math.floor(secondsAgo / 60);
+    if (minutesAgo < 60) return `${minutesAgo} phút trước`;
+    const hoursAgo = Math.floor(minutesAgo / 60);
+    if (hoursAgo < 24) return `${hoursAgo} giờ trước`;
+    const daysAgo = Math.floor(hoursAgo / 24);
+    if (daysAgo === 1) return 'Hôm qua';
+    if (daysAgo < 30) return `${daysAgo} ngày trước`;
+
+    return date.toLocaleDateString('vi-VN');
+  };
 
   const navigate = useNavigate();
 
@@ -290,22 +304,33 @@ const TeacherDashboard = () => {
               </button>
             </div>
             <div className="divide-y divide-gray-50">
-              {recentReviews.map((r, i) => (
-                <div key={i} className="p-5">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2.5">
-                      <img src={r.avatar} className="w-9 h-9 rounded-full" alt={r.name} />
-                      <div>
-                        <p className="text-sm font-bold text-gray-900">{r.name}</p>
-                        <div className="flex text-yellow-400 text-xs">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</div>
-                      </div>
-                    </div>
-                    <span className="text-xs text-gray-400 font-medium">{r.time}</span>
-                  </div>
-                  <p className="text-sm text-gray-600 leading-relaxed mb-3 italic">"{r.comment}"</p>
-                  <button className="text-xs font-bold text-[#2f6345] hover:underline">↩ Trả lời</button>
+              {recentReviews.length === 0 ? (
+                <div className="p-8 text-center text-sm text-gray-400 font-semibold">
+                  Chưa có đánh giá nào cho các khóa học của bạn.
                 </div>
-              ))}
+              ) : (
+                recentReviews.map((r, i) => (
+                  <div key={r.id || i} className="p-5">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2.5">
+                        <img src={r.avatar} className="w-9 h-9 rounded-full object-cover" alt={r.name} />
+                        <div>
+                          <p className="text-sm font-bold text-gray-900">{r.name}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <div className="flex text-yellow-400 text-xs">
+                              {'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}
+                            </div>
+                            <span className="text-[10px] text-gray-400 font-semibold">({r.courseTitle})</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-gray-400 font-semibold">{formatTimeAgo(r.time)}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 leading-relaxed mb-3 italic">"{r.comment}"</p>
+                    <button className="text-xs font-bold text-[#2f6345] hover:underline">↩ Trả lời</button>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 

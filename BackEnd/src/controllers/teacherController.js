@@ -141,6 +141,31 @@ const getDashboard = async (req, res) => {
       : 0;
     const totalRatings = ratingAgg[0]?.totalRatings || 0;
 
+    // Lấy 5 reviews gần nhất thuộc các khóa học của giảng viên này
+    const Review = require("../models/Review");
+    const dbReviews = await Review.find({ courseId: { $in: courseIds } })
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .populate("userId", "username profile")
+      .populate("courseId", "title");
+
+    const formattedReviews = dbReviews.map((r) => {
+      const studentName = r.userId?.profile?.fullName || r.userId?.username || "Học viên";
+      const studentAvatar = r.userId?.profile?.avatarUrl && r.userId?.profile?.avatarUrl !== "default-avatar.png"
+        ? r.userId.profile.avatarUrl
+        : `https://ui-avatars.com/api/?name=${encodeURIComponent(studentName)}&background=064E3B&color=fff`;
+
+      return {
+        id: r._id,
+        name: studentName,
+        avatar: studentAvatar,
+        rating: r.rating,
+        time: r.createdAt,
+        comment: r.comment || "Không để lại nhận xét.",
+        courseTitle: r.courseId?.title || "Khóa học",
+      };
+    });
+
     return res.status(httpStatus.OK).json({
       overview: {
         currentMonthRevenue,
@@ -156,6 +181,7 @@ const getDashboard = async (req, res) => {
       studentsByCourse,
       topCourses: analytics.topCourses || [],
       financials: analytics.financials || {},
+      recentReviews: formattedReviews,
     });
   } catch (error) {
     console.error("Teacher getDashboard error:", error);

@@ -155,3 +155,12 @@ export const getLeaderboard = async (type = 'friends') => {
     method: 'GET',
   });
 };
+
+export const uploadImageAPI = async (file) => {
+  const formData = new FormData();
+  formData.append('image', file);
+  return await apiCall('/api/v1/upload', {
+    method: 'POST',
+    body: formData,
+  });
+};

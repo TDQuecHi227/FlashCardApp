@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { 
   Star, Users, Settings, Plus, Edit2, ChevronDown, ChevronRight,
-  Video, FileText, CheckCircle, LayoutList, Trash2
+  Video, FileText, CheckCircle, LayoutList, Trash2, Image as ImageIcon
 } from 'lucide-react';
 import AddLessonForm from './components/AddLessonForm';
 import AddAssignmentForm from './components/AddAssignmentForm';
 import AddQuizForm from './components/AddQuizForm';
-import { getCourseById, getLessonsByCourse, createLesson, deleteLesson, updateCourse, getCourseStudents } from '../../services/api';
+import { getCourseById, getLessonsByCourse, createLesson, deleteLesson, updateCourse, getCourseStudents, uploadImageAPI } from '../../services/api';
 import { toast } from '../../components/common/Toast';
 
 const TeacherCourseDetail = () => {
@@ -29,9 +29,29 @@ const TeacherCourseDetail = () => {
     title: '',
     description: '',
     category: '',
-    level: ''
+    level: '',
+    thumbnailUrl: '',
+    tags: []
   });
   const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
+  const [newTag, setNewTag] = useState('');
+
+  const handleThumbnailUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setIsUploadingThumbnail(true);
+    try {
+      const res = await uploadImageAPI(file);
+      setSettingsForm(prev => ({ ...prev, thumbnailUrl: res.url }));
+      toast.success("Tải lên thumbnail thành công!");
+    } catch (err) {
+      toast.error(err.message || "Tải lên thumbnail thất bại!");
+    } finally {
+      setIsUploadingThumbnail(false);
+    }
+  };
 
   const fetchData = async () => {
     try {
@@ -42,7 +62,9 @@ const TeacherCourseDetail = () => {
         title: courseData.title || '',
         description: courseData.description || '',
         category: courseData.category || '',
-        level: courseData.level || ''
+        level: courseData.level || '',
+        thumbnailUrl: courseData.thumbnailUrl || '',
+        tags: courseData.tags || []
       });
 
       const lessonsRes = await getLessonsByCourse(id);
@@ -531,15 +553,55 @@ const TeacherCourseDetail = () => {
                   className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#1f3f2d]/20 focus:border-[#1f3f2d] outline-none resize-none"
                 />
               </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Hình ảnh thu nhỏ (Thumbnail)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  id="settings-thumbnail-upload"
+                  onChange={handleThumbnailUpload}
+                  disabled={isUploadingThumbnail}
+                />
+                <div className="flex gap-4 items-center">
+                  <div className="w-36 h-20 rounded-xl overflow-hidden border border-gray-200 bg-gray-50 flex items-center justify-center shrink-0">
+                    {settingsForm.thumbnailUrl ? (
+                      <img src={settingsForm.thumbnailUrl} className="w-full h-full object-cover" alt="Thumbnail Preview" />
+                    ) : (
+                      <ImageIcon className="text-gray-300 w-8 h-8" />
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <label htmlFor="settings-thumbnail-upload" className={`px-4 py-2 text-xs font-bold text-[#1f3f2d] bg-green-50 border border-green-100 hover:bg-green-100 rounded-xl cursor-pointer transition-colors shadow-sm inline-block ${isUploadingThumbnail ? 'opacity-50 pointer-events-none' : ''}`}>
+                      {isUploadingThumbnail ? 'Đang tải lên...' : 'Tải lên hình ảnh mới'}
+                    </label>
+                    <p className="text-[10px] text-gray-500">Khuyên dùng tỷ lệ 16:9, dung lượng dưới 5MB</p>
+                  </div>
+                </div>
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Danh mục</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Danh mục (Chọn hoặc Tự nhập)</label>
                   <input 
                     type="text" 
+                    list="detail-category-options"
                     value={settingsForm.category}
                     onChange={(e) => setSettingsForm({...settingsForm, category: e.target.value})}
+                    placeholder="Chọn hoặc tự nhập danh mục..."
                     className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#1f3f2d]/20 focus:border-[#1f3f2d] outline-none"
                   />
+                  <datalist id="detail-category-options">
+                    <option value="IELTS" />
+                    <option value="TOEIC" />
+                    <option value="Giao tiếp" />
+                    <option value="Tiếng Anh Trẻ Em" />
+                    <option value="Ngữ Pháp" />
+                    <option value="Từ Vựng" />
+                    <option value="Phát Âm" />
+                    <option value="Tiếng Anh Công Việc" />
+                    <option value="Tiếng Anh Du Lịch" />
+                    <option value="Luyện Viết" />
+                  </datalist>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1.5">Cấp độ</label>
@@ -553,6 +615,33 @@ const TeacherCourseDetail = () => {
                     <option value="advanced">Nâng cao (Advanced)</option>
                   </select>
                 </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Từ khóa (Tags)</label>
+                <div className="flex flex-wrap gap-2 p-2 border border-gray-200 rounded-xl">
+                  {(settingsForm.tags || []).map((tag, idx) => (
+                    <span key={idx} className="px-3 py-1 bg-green-50 text-green-700 text-xs font-bold rounded-full flex items-center gap-1">
+                      {tag} <button type="button" onClick={() => setSettingsForm({...settingsForm, tags: settingsForm.tags.filter((_, i) => i !== idx)})} className="hover:text-red-500 font-bold ml-1">×</button>
+                    </span>
+                  ))}
+                  <input 
+                    type="text" 
+                    placeholder="Thêm từ khóa..." 
+                    className="outline-none text-sm px-2 py-1 flex-1 min-w-[100px]" 
+                    value={newTag} 
+                    onChange={e => setNewTag(e.target.value)} 
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (newTag && newTag.trim()) {
+                          setSettingsForm({...settingsForm, tags: [...(settingsForm.tags || []), newTag.trim()]});
+                          setNewTag('');
+                        }
+                      }
+                    }}
+                  />
+                </div>
+                <p className="text-xs text-gray-500 mt-1">Nhấn Enter để thêm từ khóa mới.</p>
               </div>
               <div className="pt-4 border-t border-gray-100 flex justify-end">
                 <button 

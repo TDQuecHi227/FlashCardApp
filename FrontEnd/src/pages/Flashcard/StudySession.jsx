@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { flashcardSetService } from '../../services/flashcardSet.service';
 import { studySessionService } from '../../services/studySession.service';
@@ -21,6 +21,9 @@ const StudySession = () => {
   const [quizOptions, setQuizOptions] = useState([]);
   const [selectedOption, setSelectedOption] = useState(null);
   const [isAnswered, setIsAnswered] = useState(false);
+
+  // Đo thời gian trả lời từng thẻ
+  const cardStartTimeRef = useRef(null);
 
   // Stats kết quả phiên học
   const [sessionStats, setSessionStats] = useState({ correct: 0, total: 0 });
@@ -74,6 +77,8 @@ const StudySession = () => {
   };
 
   const prepareCurrentCard = (card, allCardsList = allCards) => {
+    // Ghi lại thời điểm thẻ được hiển thị
+    cardStartTimeRef.current = Date.now();
     setIsFlipped(false);
     setIsAnswered(false);
     setSelectedOption(null);
@@ -96,13 +101,18 @@ const StudySession = () => {
   const handleFlashcardAnswer = async (difficulty) => {
     const card = queue[currentIndex];
     
+    // Tính thời gian user đã dành cho thẻ này
+    const timeSpentMs = cardStartTimeRef.current
+      ? Date.now() - cardStartTimeRef.current
+      : 0;
+
     // Lưu kết quả
     try {
       await studySessionService.saveAnswer(sessionInfo._id, {
         cardId: card._id,
         questionType: "flashcard",
         difficulty,
-        timeSpentMs: 5000, // Tạm fix
+        timeSpentMs,
       });
     } catch (err) {
       console.error("Lỗi lưu kết quả:", err);
@@ -126,13 +136,18 @@ const StudySession = () => {
     const card = queue[currentIndex];
     const isCorrect = option.isCorrect;
 
+    // Tính thời gian user đã dành cho thẻ này
+    const timeSpentMs = cardStartTimeRef.current
+      ? Date.now() - cardStartTimeRef.current
+      : 0;
+
     try {
       await studySessionService.saveAnswer(sessionInfo._id, {
         cardId: card._id,
         questionType: "multiple_choice",
         isCorrect,
         userAnswer: option.text,
-        timeSpentMs: 5000, // Tạm fix
+        timeSpentMs,
       });
     } catch (err) {
       console.error("Lỗi lưu kết quả:", err);

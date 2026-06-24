@@ -5,7 +5,7 @@ import {
   Plus, Edit2, Trash2, Settings, BookOpen, AlertCircle, FileText, CheckCircle,
   Star, Clock, TrendingUp
 } from 'lucide-react';
-import { createCourse, createLesson, submitCourse } from '../../services/api';
+import { createCourse, createLesson, submitCourse, uploadImageAPI } from '../../services/api';
 import { toast } from '../../components/common/Toast';
 
 const STEPS = [
@@ -26,6 +26,7 @@ const TeacherCreateCourse = () => {
     detailedDescription: '',
     category: '',
     level: '',
+    thumbnailUrl: '',
     targetLanguage: 'Tiếng Anh (English)',
     teachingLanguage: 'Tiếng Việt',
     tags: ['IELTS Writing', 'Academic'],
@@ -57,6 +58,39 @@ const TeacherCreateCourse = () => {
   });
   const [isPublishing, setIsPublishing] = useState(false);
   const [modalState, setModalState] = useState({ isOpen: false, type: null, sectionId: null, lessonId: null, value: '', subValue: 'video' });
+  const [newObjective, setNewObjective] = useState('');
+  const [newPrerequisite, setNewPrerequisite] = useState('');
+  const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
+
+  const handleThumbnailUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setIsUploadingThumbnail(true);
+    try {
+      const res = await uploadImageAPI(file);
+      setFormData(prev => ({ ...prev, thumbnailUrl: res.url }));
+      toast.success("Tải lên thumbnail thành công!");
+    } catch (err) {
+      toast.error(err.message || "Tải lên thumbnail thất bại!");
+    } finally {
+      setIsUploadingThumbnail(false);
+    }
+  };
+
+  const addObjective = () => {
+    if (!newObjective.trim()) return;
+    setFormData(f => ({ ...f, objectives: [...f.objectives, newObjective.trim()] }));
+    setNewObjective('');
+  };
+  const removeObjective = (i) => setFormData(f => ({ ...f, objectives: f.objectives.filter((_, idx) => idx !== i) }));
+
+  const addPrerequisite = () => {
+    if (!newPrerequisite.trim()) return;
+    setFormData(f => ({ ...f, prerequisites: [...f.prerequisites, newPrerequisite.trim()] }));
+    setNewPrerequisite('');
+  };
+  const removePrerequisite = (i) => setFormData(f => ({ ...f, prerequisites: f.prerequisites.filter((_, idx) => idx !== i) }));
 
   const handleNext = () => setCurrentStep(p => Math.min(4, p + 1));
   const handlePrev = () => setCurrentStep(p => Math.max(1, p - 1));
@@ -158,6 +192,7 @@ const TeacherCreateCourse = () => {
         description: formData.detailedDescription || formData.shortDescription,
         category: formData.category,
         level: formData.level || 'beginner',
+        thumbnailUrl: formData.thumbnailUrl,
         tags: formData.tags
       };
 
@@ -266,13 +301,27 @@ const TeacherCreateCourse = () => {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Danh mục</label>
-            <select className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none" value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})}>
-              <option value="">Chọn danh mục</option>
-              <option value="IELTS">IELTS</option>
-              <option value="TOEIC">TOEIC</option>
-              <option value="Giao tiếp">Giao tiếp</option>
-            </select>
+            <label className="block text-sm font-semibold text-gray-700 mb-2">Danh mục (Chọn hoặc Tự nhập)</label>
+            <input 
+              type="text" 
+              list="category-options" 
+              placeholder="Chọn hoặc tự nhập danh mục..."
+              className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-[#1f3f2d]/20 focus:border-[#1f3f2d]" 
+              value={formData.category} 
+              onChange={e => setFormData({...formData, category: e.target.value})} 
+            />
+            <datalist id="category-options">
+              <option value="IELTS" />
+              <option value="TOEIC" />
+              <option value="Giao tiếp" />
+              <option value="Tiếng Anh Trẻ Em" />
+              <option value="Ngữ Pháp" />
+              <option value="Từ Vựng" />
+              <option value="Phát Âm" />
+              <option value="Tiếng Anh Công Việc" />
+              <option value="Tiếng Anh Du Lịch" />
+              <option value="Luyện Viết" />
+            </datalist>
           </div>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">Cấp độ</label>
@@ -306,12 +355,15 @@ const TeacherCreateCourse = () => {
           <div className="flex flex-wrap gap-2 p-2 border border-gray-200 rounded-xl">
             {formData.tags.map((tag, idx) => (
               <span key={idx} className="px-3 py-1 bg-green-50 text-green-700 text-xs font-bold rounded-full flex items-center gap-1">
-                {tag} <button className="hover:text-red-500">×</button>
+                {tag} <button type="button" onClick={() => setFormData({...formData, tags: formData.tags.filter((_, i) => i !== idx)})} className="hover:text-red-500 font-bold ml-1">×</button>
               </span>
             ))}
-            <input type="text" placeholder="Thêm từ khóa..." className="outline-none text-sm px-2 py-1 flex-1 min-w-[100px]" value={formData.newTag} onChange={e => setFormData({...formData, newTag: e.target.value})} onKeyDown={e => {
-              if (e.key === 'Enter' && formData.newTag.trim()) {
-                setFormData({...formData, tags: [...formData.tags, formData.newTag.trim()], newTag: ''});
+            <input type="text" placeholder="Thêm từ khóa..." className="outline-none text-sm px-2 py-1 flex-1 min-w-[100px]" value={formData.newTag || ''} onChange={e => setFormData({...formData, newTag: e.target.value})} onKeyDown={e => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (formData.newTag && formData.newTag.trim()) {
+                  setFormData({...formData, tags: [...formData.tags, formData.newTag.trim()], newTag: ''});
+                }
               }
             }}/>
           </div>
@@ -322,11 +374,44 @@ const TeacherCreateCourse = () => {
       <div className="space-y-6">
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-2">Hình ảnh thu nhỏ (Thumbnail)</label>
-          <div className="border-2 border-dashed border-green-200 bg-green-50/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center hover:bg-green-50 cursor-pointer transition-colors">
-            <ImageIcon size={32} className="text-green-600 mb-3" />
-            <p className="text-sm font-semibold text-gray-700">Kéo thả hoặc <span className="text-[#1f3f2d] underline">tải lên từ máy</span></p>
-            <p className="text-xs text-gray-500 mt-1">Khuyên dùng 16:9, tối thiểu 1280x720px</p>
-          </div>
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            id="thumbnail-upload-input"
+            onChange={handleThumbnailUpload}
+            disabled={isUploadingThumbnail}
+          />
+          {formData.thumbnailUrl ? (
+            <div className="relative rounded-2xl overflow-hidden border border-gray-200 group aspect-video bg-gray-100 flex items-center justify-center">
+              <img src={formData.thumbnailUrl} className="w-full h-full object-cover" alt="Course Thumbnail" />
+              <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                <label htmlFor="thumbnail-upload-input" className="px-4 py-2 bg-white/90 backdrop-blur hover:bg-white text-[#1f3f2d] text-xs font-bold rounded-xl cursor-pointer transition-colors shadow-md">
+                  Thay đổi ảnh
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, thumbnailUrl: '' }))}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-colors shadow-md"
+                >
+                  Xóa ảnh
+                </button>
+              </div>
+            </div>
+          ) : (
+            <label
+              htmlFor="thumbnail-upload-input"
+              className={`border-2 border-dashed border-green-200 bg-green-50/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center hover:bg-green-50 cursor-pointer transition-colors block ${
+                isUploadingThumbnail ? 'opacity-50 pointer-events-none' : ''
+              }`}
+            >
+              <ImageIcon size={32} className={`text-green-600 mb-3 ${isUploadingThumbnail ? 'animate-bounce' : ''}`} />
+              <p className="text-sm font-semibold text-gray-700">
+                {isUploadingThumbnail ? 'Đang tải lên...' : 'Kéo thả hoặc tải lên từ máy'}
+              </p>
+              <p className="text-xs text-gray-500 mt-1">Khuyên dùng 16:9, tối thiểu 1280x720px</p>
+            </label>
+          )}
         </div>
         
         <div>
@@ -341,11 +426,15 @@ const TeacherCreateCourse = () => {
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-2">Học viên sẽ thấy thế này</label>
           <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
-            <div className="h-40 bg-[#1f3f2d] relative flex items-center justify-center">
-               <span className="text-white/50 font-bold text-xl">Course Preview Image</span>
+            <div className="h-40 bg-[#1f3f2d] relative flex items-center justify-center overflow-hidden">
+               {formData.thumbnailUrl ? (
+                 <img src={formData.thumbnailUrl} className="w-full h-full object-cover" alt="Course Preview" />
+               ) : (
+                 <span className="text-white/50 font-bold text-xl">Course Preview Image</span>
+               )}
                <div className="absolute top-3 left-3 flex gap-2">
-                 <span className="px-2 py-1 bg-green-500 text-white text-xs font-bold rounded">B1</span>
-                 <span className="px-2 py-1 bg-white text-gray-800 text-xs font-bold rounded shadow-sm">IELTS</span>
+                 <span className="px-2 py-1 bg-green-500 text-white text-xs font-bold rounded uppercase">{formData.level || 'Cơ bản'}</span>
+                 <span className="px-2 py-1 bg-white text-gray-800 text-xs font-bold rounded shadow-sm">{formData.category || 'Danh mục'}</span>
                </div>
             </div>
             <div className="p-4 space-y-3">
@@ -391,7 +480,7 @@ const TeacherCreateCourse = () => {
             
             {section.expanded && (
               <div className="p-4 space-y-3">
-                {section.lessons.map(lesson => (
+                {section.lessons.map((lesson, lessonIdx) => (
                   <div key={lesson.id} className="flex items-center justify-between p-3 border border-gray-100 rounded-lg hover:border-green-200 transition-colors group">
                     <div className="flex items-start gap-3">
                        <div className="cursor-grab text-gray-300 mt-1 hover:text-gray-500">⋮⋮</div>
@@ -403,7 +492,7 @@ const TeacherCreateCourse = () => {
                          {lesson.type === 'video' ? <Video size={16}/> : lesson.type === 'reading' ? <FileText size={16}/> : <CheckCircle size={16}/>}
                        </div>
                        <div>
-                         <p className="text-sm font-bold text-gray-900 leading-tight">{lesson.id}.{lesson.id} {lesson.title}</p>
+                         <p className="text-sm font-bold text-gray-900 leading-tight">{lessonIdx + 1}. {lesson.title}</p>
                          <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
                            {lesson.type === 'video' ? '🎥 Video Lesson' : lesson.type === 'reading' ? '📄 Bài đọc' : lesson.type === 'quiz' ? '📝 Quiz' : '📋 Assignment'}
                            {lesson.duration && <span>• {lesson.duration}</span>}
@@ -526,17 +615,26 @@ const TeacherCreateCourse = () => {
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <h4 className="font-bold text-sm text-gray-900">Mục tiêu khóa học</h4>
-                  <p className="text-[10px] text-gray-400">What will students learn?</p>
+                  <p className="text-[10px] text-gray-400">Học viên sẽ đạt được gì?</p>
                 </div>
-                <button className="text-xs font-bold text-green-600 hover:text-green-700 flex items-center gap-1"><Plus size={12}/> Thêm mục tiêu</button>
               </div>
               <div className="space-y-2">
                 {formData.objectives.map((obj, i) => (
                   <div key={i} className="flex items-center gap-2 p-3 bg-gray-50 border border-gray-100 rounded-xl text-sm text-gray-700">
-                    <div className="cursor-grab text-gray-400 hover:text-gray-600">⋮⋮</div>
-                    <span>{obj}</span>
+                    <span className="flex-1">{obj}</span>
+                    <button onClick={() => removeObjective(i)} className="text-gray-300 hover:text-red-500 shrink-0"><Trash2 size={14}/></button>
                   </div>
                 ))}
+                <div className="flex gap-2">
+                  <input
+                    type="text" value={newObjective}
+                    onChange={e => setNewObjective(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && addObjective()}
+                    placeholder="Thêm mục tiêu mới, nhấn Enter..."
+                    className="flex-1 p-3 bg-white border border-dashed border-gray-300 rounded-xl text-sm outline-none focus:border-green-400"
+                  />
+                  <button onClick={addObjective} className="px-3 py-2 bg-green-50 text-green-700 rounded-xl font-bold text-sm hover:bg-green-100"><Plus size={16}/></button>
+                </div>
               </div>
             </div>
 
@@ -544,18 +642,26 @@ const TeacherCreateCourse = () => {
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <h4 className="font-bold text-sm text-gray-900">Yêu cầu tham gia</h4>
-                  <p className="text-[10px] text-gray-400">Prerequisites for the course</p>
+                  <p className="text-[10px] text-gray-400">Điều kiện học viên cần có</p>
                 </div>
-                <button className="text-xs font-bold text-green-600 hover:text-green-700 flex items-center gap-1"><Plus size={12}/> Thêm yêu cầu</button>
               </div>
               <div className="space-y-2">
                 {formData.prerequisites.map((req, i) => (
                   <div key={i} className="flex items-center gap-2 p-3 bg-gray-50 border border-gray-100 rounded-xl text-sm text-gray-700">
-                    <div className="cursor-grab text-gray-400 hover:text-gray-600">⋮⋮</div>
-                    <span>{req}</span>
+                    <span className="flex-1">{req}</span>
+                    <button onClick={() => removePrerequisite(i)} className="text-gray-300 hover:text-red-500 shrink-0"><Trash2 size={14}/></button>
                   </div>
                 ))}
-                <input type="text" placeholder="Nhập yêu cầu mới..." className="w-full p-3 bg-white border border-dashed border-gray-300 rounded-xl text-sm outline-none focus:border-green-400" />
+                <div className="flex gap-2">
+                  <input
+                    type="text" value={newPrerequisite}
+                    onChange={e => setNewPrerequisite(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && addPrerequisite()}
+                    placeholder="Thêm yêu cầu mới, nhấn Enter..."
+                    className="flex-1 p-3 bg-white border border-dashed border-gray-300 rounded-xl text-sm outline-none focus:border-green-400"
+                  />
+                  <button onClick={addPrerequisite} className="px-3 py-2 bg-green-50 text-green-700 rounded-xl font-bold text-sm hover:bg-green-100"><Plus size={16}/></button>
+                </div>
               </div>
             </div>
           </div>
@@ -633,86 +739,102 @@ const TeacherCreateCourse = () => {
         <p className="text-sm text-gray-500">Kiểm tra lại tất cả thông tin khóa học của bạn trước khi đưa lên hệ thống chính thức.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        {/* Course Card Preview Full */}
-        <div className="md:col-span-1">
-          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">BẢN XEM TRƯỚC THẺ KHÓA HỌC</p>
-          <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
-            <div className="aspect-video relative">
-              <img src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80" alt="Preview" className="w-full h-full object-cover"/>
-              <div className="absolute top-3 left-3 flex gap-2">
-                 <span className="bg-[#1f3f2d] text-white text-[10px] font-bold px-2 py-0.5 rounded">Level B2</span>
-                 <span className="bg-white text-gray-900 text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">English</span>
-              </div>
+      {/* Quick Summary Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm text-center">
+          <p className="text-2xl font-black text-[#1f3f2d]">{formData.sections.length}</p>
+          <p className="text-xs text-gray-500 font-semibold mt-1">Chương học</p>
+        </div>
+        <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm text-center">
+          <p className="text-2xl font-black text-blue-600">{formData.sections.reduce((a,s)=>a+s.lessons.length,0)}</p>
+          <p className="text-xs text-gray-500 font-semibold mt-1">Bài học</p>
+        </div>
+        <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm text-center">
+          <p className="text-2xl font-black text-orange-600">{formData.pricingType === 'free' ? 'Miễn phí' : `${parseInt(formData.discountPrice||formData.originalPrice||0).toLocaleString('vi-VN')}đ`}</p>
+          <p className="text-xs text-gray-500 font-semibold mt-1">Giá bán</p>
+        </div>
+        <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm text-center">
+          <p className="text-2xl font-black text-purple-600">{formData.certificate ? '✓' : '✗'}</p>
+          <p className="text-xs text-gray-500 font-semibold mt-1">Chứng chỉ</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        {/* Left: Course info */}
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
+          <h3 className="font-bold text-gray-900 border-b border-gray-100 pb-3">Thông tin khóa học</h3>
+          <div>
+            <p className="text-xs text-gray-400 font-semibold uppercase mb-1">Tiêu đề</p>
+            <p className="font-bold text-gray-900">{formData.title || <span className="text-red-400 font-normal italic">Chưa nhập</span>}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-400 font-semibold uppercase mb-1">Mô tả ngắn</p>
+            <p className="text-sm text-gray-600">{formData.shortDescription || <span className="text-gray-300 italic">Chưa nhập</span>}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-xs text-gray-400 font-semibold uppercase mb-1">Danh mục</p>
+              <p className="text-sm font-semibold text-gray-700">{formData.category || '—'}</p>
             </div>
-            <div className="p-5">
-              <p className="text-[10px] font-bold text-[#10B981] mb-1 uppercase tracking-wider">MỚI</p>
-              <h3 className="text-lg font-bold text-gray-900 leading-tight mb-2">Mastering Business English: Professional Communication</h3>
-              <p className="text-xs text-gray-500 line-clamp-2 mb-4">Học cách giao tiếp tự tin trong môi trường quốc tế, từ đàm phán đến thuyết trình.</p>
-              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                <span className="text-xs text-gray-500 flex items-center gap-1"><Clock size={12}/> 24 giờ học</span>
-                <span className="text-lg font-black text-[#1f3f2d]">1.250.000đ</span>
-              </div>
+            <div>
+              <p className="text-xs text-gray-400 font-semibold uppercase mb-1">Cấp độ</p>
+              <p className="text-sm font-semibold text-gray-700 capitalize">{formData.level || '—'}</p>
             </div>
           </div>
+          {formData.tags.length > 0 && (
+            <div>
+              <p className="text-xs text-gray-400 font-semibold uppercase mb-2">Tags</p>
+              <div className="flex flex-wrap gap-1">{formData.tags.map((t,i)=><span key={i} className="px-2 py-0.5 bg-green-50 text-green-700 text-xs font-bold rounded-full">{t}</span>)}</div>
+            </div>
+          )}
         </div>
 
-        {/* Summary Details */}
-        <div className="md:col-span-2 space-y-6">
-          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">TÓM TẮT CẤU TRÚC KHÓA HỌC</p>
-          
-          <div className="grid grid-cols-3 gap-4">
-            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 text-center">
-              <div className="w-10 h-10 mx-auto bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-2"><BookOpen size={18}/></div>
-              <p className="text-xs text-gray-500 font-semibold mb-0.5">Số chương</p>
-              <p className="text-lg font-black text-gray-900">12 Chương</p>
-              <p className="text-[10px] text-gray-400 mt-1">Gồm 48 bài giảng video và 12 bài thực hành.</p>
-            </div>
-            <div className="bg-green-50 rounded-xl p-4 border border-green-100 text-center">
-              <div className="w-10 h-10 mx-auto bg-green-200 text-green-700 rounded-full flex items-center justify-center mb-2"><CheckCircle size={18}/></div>
-              <p className="text-xs text-green-700 font-semibold mb-0.5">Chứng chỉ</p>
-              <p className="text-lg font-black text-green-900">Có hỗ trợ</p>
-              <p className="text-[10px] text-green-600/70 mt-1">Chứng chỉ hoàn thành tiêu chuẩn LingoCorp.</p>
-            </div>
-            <div className="bg-orange-50 rounded-xl p-4 border border-orange-100 text-center">
-              <div className="w-10 h-10 mx-auto bg-orange-200 text-orange-700 rounded-full flex items-center justify-center mb-2"><TrendingUp size={18}/></div>
-              <p className="text-xs text-orange-700 font-semibold mb-0.5">Loại phí</p>
-              <p className="text-lg font-black text-orange-900">Trả phí</p>
-              <p className="text-[10px] text-orange-600/70 mt-1">Phân khúc cao cấp, truy cập vĩnh viễn.</p>
-            </div>
-          </div>
-
+        {/* Right: Objectives & Prerequisites */}
+        <div className="space-y-4">
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-            <h3 className="font-bold text-gray-900 mb-4">Trạng thái hoàn thiện</h3>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2 text-green-600 font-semibold"><CheckCircle size={16}/> Thông tin cơ bản & Hình ảnh khóa học</div>
-                <span className="text-xs text-gray-400">Hoàn tất</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2 text-green-600 font-semibold"><CheckCircle size={16}/> Cấu trúc chương trình học (12/12 chương)</div>
-                <span className="text-xs text-gray-400">Hoàn tất</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2 text-green-600 font-semibold"><CheckCircle size={16}/> Cài đặt giá & Khuyến mãi</div>
-                <span className="text-xs text-gray-400">Hoàn tất</span>
-              </div>
-              <div className="flex items-center justify-between text-sm border-t border-gray-100 pt-3">
-                <div className="flex items-center gap-2 text-gray-500 font-semibold"><AlertCircle size={16}/> Tài liệu đính kèm (File PDF/Docx)</div>
-                <span className="text-xs text-gray-400">Không yêu cầu</span>
-              </div>
-            </div>
+            <h3 className="font-bold text-gray-900 mb-3">Mục tiêu ({formData.objectives.length})</h3>
+            {formData.objectives.length === 0
+              ? <p className="text-sm text-gray-400 italic">Chưa có mục tiêu nào.</p>
+              : <ul className="space-y-2">{formData.objectives.map((o,i)=><li key={i} className="flex items-start gap-2 text-sm text-gray-700"><CheckCircle size={14} className="text-green-500 shrink-0 mt-0.5"/>{o}</li>)}</ul>
+            }
           </div>
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <h3 className="font-bold text-gray-900 mb-3">Yêu cầu ({formData.prerequisites.length})</h3>
+            {formData.prerequisites.length === 0
+              ? <p className="text-sm text-gray-400 italic">Chưa có yêu cầu nào.</p>
+              : <ul className="space-y-2">{formData.prerequisites.map((r,i)=><li key={i} className="flex items-start gap-2 text-sm text-gray-700"><AlertCircle size={14} className="text-orange-400 shrink-0 mt-0.5"/>{r}</li>)}</ul>
+            }
+          </div>
+        </div>
+      </div>
 
-          <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex gap-3 items-start">
-            <AlertCircle size={20} className="text-green-600 shrink-0 mt-0.5"/>
-            <div>
-              <p className="font-bold text-green-800 text-sm mb-1">Ghi chú quan trọng</p>
-              <p className="text-xs text-green-700 leading-relaxed">
-                Khi bạn nhấn "Xuất bản ngay", khóa học sẽ hiển thị ngay lập tức trên kho khóa học EduLingo. Nếu chọn "Gửi duyệt", đội ngũ chuyên gia của chúng tôi sẽ kiểm tra nội dung trong vòng 24-48 giờ.
-              </p>
+      {/* Completion checklist */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+        <h3 className="font-bold text-gray-900 mb-4">Trạng thái hoàn thiện</h3>
+        <div className="space-y-3">
+          {[
+            { label: 'Tiêu đề khóa học', ok: !!formData.title },
+            { label: 'Mô tả ngắn', ok: !!formData.shortDescription },
+            { label: 'Danh mục & Cấp độ', ok: !!(formData.category && formData.level) },
+            { label: `Cấu trúc bài học (${formData.sections.length} chương, ${formData.sections.reduce((a,s)=>a+s.lessons.length,0)} bài)`, ok: formData.sections.length > 0 },
+            { label: 'Giá khóa học', ok: formData.pricingType === 'free' || !!formData.originalPrice },
+            { label: `Mục tiêu (${formData.objectives.length})`, ok: formData.objectives.length > 0 },
+          ].map((item, i) => (
+            <div key={i} className="flex items-center justify-between text-sm">
+              <div className={`flex items-center gap-2 font-semibold ${item.ok ? 'text-green-600' : 'text-red-400'}`}>
+                {item.ok ? <CheckCircle size={16}/> : <AlertCircle size={16}/>} {item.label}
+              </div>
+              <span className={`text-xs font-bold ${item.ok ? 'text-green-500' : 'text-red-400'}`}>{item.ok ? 'Hoàn tất' : 'Cần bổ sung'}</span>
             </div>
-          </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex gap-3 items-start">
+        <AlertCircle size={20} className="text-green-600 shrink-0 mt-0.5"/>
+        <div>
+          <p className="font-bold text-green-800 text-sm mb-1">Ghi chú quan trọng</p>
+          <p className="text-xs text-green-700 leading-relaxed">Khi nhấn "Gửi duyệt", đội ngũ EduLingo sẽ kiểm tra nội dung trong 24-48 giờ. "Lưu nháp" giúp bạn tiếp tục chỉnh sửa sau.</p>
         </div>
       </div>
     </div>
