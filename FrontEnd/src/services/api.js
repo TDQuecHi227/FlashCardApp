@@ -61,6 +61,12 @@ export const getLessonsByCourse = async (courseId) => {
   return await apiCall(`/api/v1/courses/${courseId}/lessons`);
 };
 
+export const completeLesson = async (courseId) => {
+  return await apiCall(`/api/v1/courses/${courseId}/complete-lesson`, {
+    method: "POST"
+  });
+};
+
 // ============== TEACHER APIs ==============
 export const getTeacherDashboard = async () => {
   return await apiCall('/api/v1/teacher/dashboard');

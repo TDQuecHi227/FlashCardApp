@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { getCourseById, getCourses, createOrder, getLessonsByCourse } from '../../services/api';
+import { getCourseById, getCourses, createOrder, getLessonsByCourse, completeLesson } from '../../services/api';
 import CourseCard from '../../components/common/CourseCard';
 import { toast } from '../../components/common/Toast';
 import CourseReviews from './components/CourseReviews';
@@ -39,6 +39,7 @@ const CourseDetail = () => {
   // Student Specific States
   const [activeTabStudent, setActiveTabStudent] = useState('Nội dung');
   const [expandedSections, setExpandedSections] = useState([1]);
+  const [playingVideo, setPlayingVideo] = useState(null);
 
   useEffect(() => {
     const fetchDetail = async () => {
@@ -114,90 +115,88 @@ const CourseDetail = () => {
   };
 
   const groupLessonsToSections = () => {
-    if (!lessons || lessons.length === 0) {
-      // Fallback static list matching LE-71 template structure
-      return [
-        {
-          id: 1,
-          title: "Section 1: Giới thiệu chung",
-          lessons: 3,
-          duration: "15 phút",
-          items: [
-            { id: 'fb1.1', title: "Bài 1.1 Welcome to the Course", type: 'video', status: 'completed' },
-            { id: 'fb1.2', title: "Bài 1.2 Course overview & Objectives", type: 'video', status: 'completed' },
-            { id: 'fb1.3', title: "Bài 1.3 Learning path & Methodology", type: 'video', status: 'active' },
-          ]
-        },
-        {
-          id: 2,
-          title: "Section 2: Speaking Foundations",
-          lessons: 8,
-          duration: "120 phút",
-          items: [
-            { id: 'fb2.1', title: "Phát âm chuẩn IPA", type: 'video', status: 'locked' },
-            { id: 'fb2.2', title: "Trọng âm và ngữ điệu", type: 'video', status: 'locked' },
-          ]
-        },
-        {
-          id: 3,
-          title: "Section 3: Part 1 - Daily Conversations",
-          lessons: 9,
-          duration: "9 bài học",
-          items: [
-            { id: 'fb3.1', title: "Giao tiếp hàng ngày cơ bản", type: 'video', status: 'locked' },
-          ]
+    if (!lessons || lessons.length === 0) return [];
+
+    const parsedSections = [];
+    let currentSection = null;
+    let actualLessonIndex = 0; // index of actual lessons (ignoring section headers)
+
+    lessons.forEach((lesson) => {
+      if (lesson.title.startsWith('[SECTION] ')) {
+        if (currentSection) parsedSections.push(currentSection);
+        currentSection = {
+          id: lesson._id,
+          title: lesson.title.replace('[SECTION] ', ''),
+          items: []
+        };
+      } else {
+        if (!currentSection) {
+          currentSection = { id: 'default', title: 'Chương 1', items: [] };
         }
-      ];
-    }
-
-    const sections = [];
-    const sectionSize = 5;
-
-    for (let i = 0; i < lessons.length; i += sectionSize) {
-      const chunk = lessons.slice(i, i + sectionSize);
-      const sectionNum = Math.floor(i / sectionSize) + 1;
-
-      let sectionTitle = `Section ${sectionNum}: `;
-      if (sectionNum === 1) sectionTitle += "Giới thiệu & Kiến thức nền tảng";
-      else if (sectionNum === 2) sectionTitle += "Trọng tâm & Luyện tập giao tiếp";
-      else sectionTitle += "Kiểm tra & Thực hành nâng cao";
-
-      sections.push({
-        id: sectionNum,
-        title: sectionTitle,
-        lessons: chunk.length,
-        duration: `${chunk.length * 30} phút`,
-        items: chunk.map((lesson, index) => {
-          // Determine status for mock classroom progression
-          let status = 'locked';
-          const totalIndex = i + index;
-
-          if (course?.enrollment) {
-            const completedLessons = course.enrollment.lessonsCompleted || 0;
-            if (totalIndex < completedLessons) {
-              status = 'completed';
-            } else if (totalIndex === completedLessons) {
-              status = 'active';
-            }
-          } else {
-            // Fallback default
-            if (totalIndex === 0) status = 'active';
-            else if (totalIndex === 1) status = 'completed';
+        
+        let status = 'locked';
+        if (course?.enrollment) {
+          const completedLessons = course.enrollment.lessonsCompleted || 0;
+          if (actualLessonIndex < completedLessons) {
+            status = 'completed';
+          } else if (actualLessonIndex === completedLessons) {
+            status = 'active';
           }
+        } else {
+          if (actualLessonIndex === 0) status = 'active';
+          else if (actualLessonIndex === 1) status = 'completed';
+        }
 
-          return {
-            id: lesson._id,
-            title: lesson.title,
-            type: lesson.type || 'video',
-            status: status,
-            flashcardSetId: lesson.flashcardSetId
-          };
-        })
+        currentSection.items.push({
+          id: lesson._id,
+          title: lesson.title,
+          type: lesson.type || 'video',
+          status: status,
+          flashcardSetId: lesson.flashcardSetId,
+          videoUrl: lesson.videoUrl,
+          description: lesson.description,
+          duration: lesson.duration || ''
+        });
+        
+        actualLessonIndex++;
+      }
+    });
+
+    if (currentSection) parsedSections.push(currentSection);
+
+    parsedSections.forEach(sec => {
+      sec.lessons = sec.items.length;
+      
+      let totalSeconds = 0;
+      sec.items.forEach(item => {
+        if (item.duration) {
+          const parts = item.duration.split(':');
+          if (parts.length === 2) {
+            totalSeconds += parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+          } else if (parts.length === 3) {
+            totalSeconds += parseInt(parts[0], 10) * 3600 + parseInt(parts[1], 10) * 60 + parseInt(parts[2], 10);
+          }
+        }
       });
-    }
 
-    return sections;
+      if (totalSeconds > 0) {
+        const h = Math.floor(totalSeconds / 3600);
+        const m = Math.floor((totalSeconds % 3600) / 60);
+        const s = totalSeconds % 60;
+        if (h > 0) {
+          sec.duration = `${h} giờ ${m} phút`;
+        } else {
+          sec.duration = `${m} phút ${s > 0 ? s + ' giây' : ''}`.trim();
+        }
+      } else {
+        sec.duration = '';
+      }
+    });
+
+    return parsedSections;
   };
+
+  const studentSections = groupLessonsToSections();
 
   const handleLessonClick = (item) => {
     if (item.status === 'locked') {
@@ -208,9 +207,37 @@ const CourseDetail = () => {
     if (item.type === 'flashcard' && item.flashcardSetId) {
       navigate(`/flashcards/${item.flashcardSetId}/study`);
     } else if (item.type === 'video') {
-      toast.info(`Bắt đầu xem video bài giảng: ${item.title}`);
+      if (item.videoUrl) {
+        setPlayingVideo(item);
+      } else {
+        toast.info(`Bài giảng "${item.title}" chưa có video.`);
+      }
     } else {
       toast.info(`Bắt đầu bài học: ${item.title}`);
+    }
+  };
+
+  const handleCompleteLesson = async () => {
+    try {
+      const res = await completeLesson(course._id);
+      toast.success(res.message || "Đã đánh dấu hoàn thành bài học!");
+      
+      // Update local state
+      setCourse(prev => {
+        if (!prev) return prev;
+        const currentLessonsCompleted = prev.enrollment?.lessonsCompleted || 0;
+        return {
+          ...prev,
+          enrollment: {
+            ...prev.enrollment,
+            progressPercent: res.progressPercent,
+            lessonsCompleted: currentLessonsCompleted + 1
+          }
+        };
+      });
+      setPlayingVideo(null);
+    } catch (error) {
+      toast.error(error.message || "Lỗi khi cập nhật tiến độ.");
     }
   };
 
@@ -243,7 +270,6 @@ const CourseDetail = () => {
   // 1. STUDENT VIEW (IF COURSE IS ENROLLED/PAID)
   // =========================================================================
   if (course.isEnrolled) {
-    const studentSections = groupLessonsToSections();
     const progressPercent = course.enrollment?.progressPercent || 0;
 
     // Find current active lesson to display on "Tiếp tục học"
@@ -295,7 +321,7 @@ const CourseDetail = () => {
             </div>
 
             <div className="flex gap-3">
-              {['Học viên', course.category, course.level === 'beginner' ? 'Cơ bản' : course.level === 'intermediate' ? 'Trung cấp' : 'Nâng cao', `${lessons.length} bài học`].filter(Boolean).map(tag => (
+              {['Học viên', course.category, course.level === 'beginner' ? 'Cơ bản' : course.level === 'intermediate' ? 'Trung cấp' : 'Nâng cao', `${lessons.filter(l => !l.title.startsWith('[SECTION]')).length} bài học`].filter(Boolean).map(tag => (
                 <span key={tag} className="px-3 py-1 bg-white/10 rounded-md text-xs font-medium border border-white/10">{tag}</span>
               ))}
             </div>
@@ -325,8 +351,13 @@ const CourseDetail = () => {
             {activeTabStudent === 'Nội dung' && (
               <section className="space-y-4">
                 <h2 className="text-2xl font-bold mb-6">Nội dung khóa học</h2>
-                <div className="space-y-4">
-                  {studentSections.map(section => (
+                {studentSections.length === 0 ? (
+                  <div className="text-center py-12 bg-gray-50 rounded-2xl border border-gray-100 text-gray-500 font-medium">
+                    Nội dung khóa học đang được giáo viên cập nhật.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {studentSections.map(section => (
                     <div key={section.id} className="border border-gray-100 rounded-xl overflow-hidden shadow-sm">
                       <button
                         onClick={() => toggleSection(section.id)}
@@ -357,6 +388,7 @@ const CourseDetail = () => {
                               </div>
                               <div className="flex items-center gap-3">
                                 {item.status === 'active' && <span className="bg-[#10B981] text-white text-[10px] font-bold px-2 py-0.5 rounded">ĐANG HỌC</span>}
+                                {item.duration && <span className="text-xs text-gray-400 font-bold bg-gray-100 px-2 py-0.5 rounded">{item.duration}</span>}
                                 <PlayCircle size={18} className="text-gray-300 group-hover:text-[#10B981] transition-colors" />
                               </div>
                             </div>
@@ -366,6 +398,7 @@ const CourseDetail = () => {
                     </div>
                   ))}
                 </div>
+                )}
               </section>
             )}
 
@@ -441,7 +474,7 @@ const CourseDetail = () => {
                   <div className="relative w-14 h-14">
                     <svg className="w-full h-full" viewBox="0 0 36 36">
                       <circle cx="18" cy="18" r="16" fill="none" className="stroke-gray-100" strokeWidth="3"></circle>
-                      <circle cx="18" cy="18" r="16" fill="none" className="stroke-[#10B981]" strokeWidth="3" strokeDasharray="100" strokeDashoffset={100 - progressPercent} strokeLinecap="round"></circle>
+                      <circle cx="18" cy="18" r="16" fill="none" className="stroke-[#10B981]" strokeWidth="3" strokeDasharray="100.5" strokeDashoffset={100.5 - (progressPercent * 100.5) / 100} strokeLinecap="round" transform="rotate(-90 18 18)"></circle>
                     </svg>
                     <div className="absolute inset-0 flex items-center justify-center">
                       <span className="text-xs font-bold">{progressPercent}%</span>
@@ -460,13 +493,13 @@ const CourseDetail = () => {
                 <div className="mt-8 space-y-4">
                   <p className="text-sm font-bold">Khóa học bao gồm:</p>
                   {[
-                    { icon: <PlayCircle size={16} />, text: `${lessons.filter(l => l.type === 'video').length || 1} video bài giảng chất lượng` },
-                    { icon: <FileText size={16} />, text: "Bài tập thực hành rèn luyện" },
-                    { icon: <MessageSquare size={16} />, text: "Hệ thống Flashcard từ vựng thông minh" },
+                    lessons.filter(l => l.type === 'video' && !l.title.startsWith('[SECTION]')).length > 0 && { icon: <PlayCircle size={16} />, text: `${lessons.filter(l => l.type === 'video' && !l.title.startsWith('[SECTION]')).length} video bài giảng chất lượng` },
+                    lessons.filter(l => l.type === 'quiz').length > 0 && { icon: <FileText size={16} />, text: `${lessons.filter(l => l.type === 'quiz').length} bài tập & kiểm tra rèn luyện` },
+                    lessons.filter(l => l.type === 'flashcard').length > 0 && { icon: <MessageSquare size={16} />, text: `${lessons.filter(l => l.type === 'flashcard').length} bộ Flashcard từ vựng thông minh` },
                     { icon: <BookOpen size={16} />, text: "Tài liệu học tập đi kèm" },
                     { icon: <Award size={16} />, text: "Chứng chỉ hoàn thành" },
                     { icon: <Smartphone size={16} />, text: "Truy cập trọn đời trên web & mobile" }
-                  ].map((item, idx) => (
+                  ].filter(Boolean).map((item, idx) => (
                     <div key={idx} className="flex items-center gap-3 text-gray-600">
                       <span className="text-[#10B981]">{item.icon}</span>
                       <span className="text-xs font-medium">{item.text}</span>
@@ -486,6 +519,70 @@ const CourseDetail = () => {
             </div>
           </aside>
         </main>
+
+        {/* Video Player Modal */}
+        {playingVideo && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-4xl bg-gray-900 rounded-2xl overflow-hidden relative shadow-2xl flex flex-col max-h-[95vh] h-auto">
+              <div className="flex justify-between items-center p-4 bg-black text-white shrink-0 border-b border-gray-800">
+                <h3 className="font-bold text-lg truncate pr-4">{playingVideo.title}</h3>
+                <button 
+                  onClick={() => setPlayingVideo(null)}
+                  className="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 rounded-full p-2 transition-all cursor-pointer shrink-0"
+                >
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              
+              <div className="w-full bg-black shrink-0 flex items-center justify-center" style={{ maxHeight: '55vh' }}>
+                <div className="w-full aspect-video h-full max-h-[55vh]">
+                  {playingVideo.videoUrl.includes('youtube.com') || playingVideo.videoUrl.includes('youtu.be') ? (
+                    <iframe 
+                      className="w-full h-full"
+                      src={playingVideo.videoUrl.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/').split('&')[0]} 
+                      title={playingVideo.title}
+                      frameBorder="0" 
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                      allowFullScreen
+                    ></iframe>
+                  ) : (
+                    <video 
+                      className="w-full h-full object-contain bg-black"
+                      controls 
+                      autoPlay
+                      controlsList="nodownload"
+                    >
+                      <source src={playingVideo.videoUrl} type="video/mp4" />
+                      Trình duyệt của bạn không hỗ trợ thẻ video.
+                    </video>
+                  )}
+                </div>
+              </div>
+              
+              {playingVideo.description ? (
+                <div className="p-5 bg-gray-900 text-gray-300 text-sm overflow-y-auto flex-1 min-h-[60px]">
+                  <h4 className="font-bold text-white mb-2">Ghi chú bài học:</h4>
+                  <p className="whitespace-pre-wrap leading-relaxed">{playingVideo.description}</p>
+                </div>
+              ) : (
+                <div className="flex-1 bg-gray-900 min-h-0"></div>
+              )}
+
+              <div className="p-4 bg-gray-900 border-t border-gray-800 flex justify-end shrink-0">
+                <button
+                  onClick={handleCompleteLesson}
+                  className="px-6 py-2.5 bg-[#10B981] hover:bg-[#0da271] text-white font-bold rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer active:scale-95"
+                >
+                  <CheckCircle2 size={18} />
+                  Hoàn thành bài học
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
       </div>
     );
   }
@@ -736,7 +833,7 @@ const CourseDetail = () => {
               className={`pb-4 text-base font-bold transition-all relative whitespace-nowrap cursor-pointer ${activeTabMarket === 'curriculum' ? 'text-[#1f3f2d]' : 'text-gray-400 hover:text-gray-600'
                 }`}
             >
-              Lộ trình bài học ({lessons.length || 12} bài)
+              Lộ trình bài học ({lessons.filter(l => !l.title.startsWith('[SECTION]')).length || 0} bài)
               {activeTabMarket === 'curriculum' && (
                 <span className="absolute bottom-0 left-0 w-full h-1 bg-[#2f6345] rounded-full" />
               )}
@@ -788,29 +885,31 @@ const CourseDetail = () => {
             )}
 
             {activeTabMarket === 'curriculum' && (
-              <div className="space-y-3">
-                {lessons.length === 0 ? (
-                  ["Giới thiệu tổng quan lộ trình học & phương pháp", "Phát âm nguyên âm & phụ âm chuẩn IPA", "100 Từ vựng thông dụng nhất theo chủ điểm"].map((lesson, idx) => (
-                    <div key={idx} className="p-4 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors flex justify-between items-center">
-                      <div className="flex items-center gap-3">
-                        <span className="w-6 h-6 rounded-full bg-[#1f3f2d]/5 text-[#1f3f2d] flex items-center justify-center text-xs font-bold">
-                          {idx + 1}
-                        </span>
-                        <span className="text-sm font-semibold text-gray-700">{lesson}</span>
-                      </div>
-                      <span className="text-xs text-gray-400">Bài học thử</span>
-                    </div>
-                  ))
+              <div className="space-y-4">
+                {studentSections.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">Khóa học này đang được giáo viên cập nhật nội dung.</div>
                 ) : (
-                  lessons.map((lesson, idx) => (
-                    <div key={lesson._id} className="p-4 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors flex justify-between items-center">
-                      <div className="flex items-center gap-3">
-                        <span className="w-6 h-6 rounded-full bg-[#1f3f2d]/5 text-[#1f3f2d] flex items-center justify-center text-xs font-bold">
-                          {idx + 1}
-                        </span>
-                        <span className="text-sm font-semibold text-gray-700">{lesson.title}</span>
+                  studentSections.map((section, secIdx) => (
+                    <div key={section.id || secIdx} className="border border-gray-100 rounded-xl overflow-hidden">
+                      <div className="bg-gray-50 p-4 font-bold text-gray-800 border-b border-gray-100">
+                        {section.title}
                       </div>
-                      <span className="text-xs text-gray-400 uppercase font-bold text-gray-400">{lesson.type || 'video'}</span>
+                      <div className="divide-y divide-gray-50">
+                        {section.items.map((lesson, idx) => (
+                          <div key={lesson.id} className="p-4 bg-white hover:bg-gray-50 transition-colors flex justify-between items-center">
+                            <div className="flex items-center gap-3">
+                              <span className="w-6 h-6 rounded-full bg-[#1f3f2d]/5 text-[#1f3f2d] flex items-center justify-center text-xs font-bold shrink-0">
+                                {idx + 1}
+                              </span>
+                              <span className="text-sm font-semibold text-gray-700">{lesson.title}</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              {lesson.duration && <span className="text-xs text-gray-400 font-bold bg-gray-100 px-2 py-0.5 rounded">{lesson.duration}</span>}
+                              <span className="text-xs text-gray-400 uppercase font-bold">{lesson.type || 'video'}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   ))
                 )}

@@ -147,6 +147,8 @@ const initAPI = (app) => {
   router.put("/courses/:id", verifyToken, authorizeRole("teacher"), courseController.updateCourse);
   // PUT /api/v1/courses/:id/submit — Teacher gửi khóa học chờ phê duyệt
   router.put("/courses/:id/submit", verifyToken, authorizeRole("teacher"), courseController.submitCourse);
+  // POST /api/v1/courses/:id/complete-lesson — Học viên đánh dấu hoàn thành 1 bài học (cập nhật tiến độ)
+  router.post("/courses/:id/complete-lesson", verifyToken, authorizeRole("user"), courseController.completeLesson);
 
   // Admin Api for Courses
   router.get("/admin/courses/pending", verifyToken, authorizeRole("admin"), courseController.getPendingCourses);
