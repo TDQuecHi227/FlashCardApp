@@ -187,6 +187,26 @@ const updateCourse = async (req, res) => {
     }
 };
 
+const completeLesson = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+        const enrollment = await courseService.completeLesson(id, userId);
+        return res.status(httpStatus.OK).json({ 
+            message: "Đã đánh dấu hoàn thành bài học", 
+            progressPercent: enrollment.progressPercent 
+        });
+    } catch (error) {
+        if (error.message === "ENROLLMENT_NOT_FOUND") {
+            return res.status(httpStatus.NOT_FOUND).json({ message: "Bạn chưa đăng ký khóa học này." });
+        }
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+            message: "Lỗi khi cập nhật tiến độ.",
+            error: error.message,
+        });
+    }
+};
+
 module.exports = {
     getAllCourses,
     getCourseDetail,
@@ -195,5 +215,6 @@ module.exports = {
     getPendingCourses,
     moderateCourse,
     getMyCourses,
-    updateCourse
+    updateCourse,
+    completeLesson
 }

@@ -55,7 +55,7 @@ const getProfile = async (req, res) => {
     }
     
     const streak = await UserStreak.findOne({ userId: req.user.id });
-    const totalLearned = await CardProgress.countDocuments({
+    const totalLearned = await CardProgress.countDocsuments({
       userId: req.user.id,
       status: { $in: ["review", "memorized"] }
     });
