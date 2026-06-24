@@ -55,7 +55,7 @@ const getProfile = async (req, res) => {
     }
     
     const streak = await UserStreak.findOne({ userId: req.user.id });
-    const totalLearned = await CardProgress.countDocuments({
+    const totalLearned = await CardProgress.countDocsuments({
       userId: req.user.id,
       status: { $in: ["review", "memorized"] }
     });
@@ -66,7 +66,6 @@ const getProfile = async (req, res) => {
 
     const studyProgress = { totalLearned, totalMemorized };
     const profileResponse = buildProfileResponse(user, streak, studyProgress);
-    console.log("Backend getProfile - response data:", JSON.stringify(profileResponse, null, 2));
 
     return res.status(httpStatus.OK).json({
       message: "Lấy thông tin profile thành công",
