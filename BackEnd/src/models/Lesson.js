@@ -46,6 +46,10 @@ const lessonSchema = new mongoose.Schema(
       type: Number,
       default: 0, // giây
     },
+    duration: {
+      type: String,
+      default: "", // ví dụ: "10:30"
+    },
 
     // Gắn bộ flashcard (nếu type = "flashcard" hoặc "mixed")
     flashcardSetId: {

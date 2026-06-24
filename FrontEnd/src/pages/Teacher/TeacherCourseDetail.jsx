@@ -23,6 +23,7 @@ const TeacherCourseDetail = () => {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalState, setModalState] = useState({ isOpen: false, value: '' });
+  const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, id: null });
 
   // Settings State
   const [settingsForm, setSettingsForm] = useState({
@@ -103,10 +104,16 @@ const TeacherCourseDetail = () => {
   };
 
   const handleDeleteLesson = async (lessonId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa mục này không? Hành động này không thể hoàn tác.')) return;
+    setDeleteConfirm({ isOpen: true, id: lessonId });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteConfirm.id) return;
     try {
       setLoading(true);
-      await deleteLesson(lessonId);
+      setDeleteConfirm({ isOpen: false, id: null });
+      await deleteLesson(deleteConfirm.id);
+      toast.success('Xóa mục thành công!');
       await fetchData();
     } catch (err) {
       toast.error(err.message || 'Lỗi khi xóa');
@@ -178,6 +185,35 @@ const TeacherCourseDetail = () => {
                 <button onClick={() => setModalState({isOpen: false, value: ''})} className="px-4 py-2 text-sm font-bold text-gray-500 hover:bg-gray-100 rounded-xl transition-colors">Hủy</button>
                 <button onClick={handleAddSection} className="px-5 py-2 text-sm font-bold text-white bg-[#1f3f2d] hover:bg-[#152a1e] rounded-xl transition-colors shadow-sm">Thêm mới</button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirm.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 w-[400px] max-w-[90%] text-center">
+            <div className="w-12 h-12 rounded-full bg-red-100 text-red-500 flex items-center justify-center mx-auto mb-4">
+              <Trash2 size={24} />
+            </div>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Xác nhận xóa</h3>
+            <p className="text-sm text-gray-500 mb-6">
+              Bạn có chắc chắn muốn xóa mục này không? Hành động này không thể hoàn tác.
+            </p>
+            <div className="flex justify-center gap-3">
+              <button 
+                onClick={() => setDeleteConfirm({ isOpen: false, id: null })} 
+                className="px-5 py-2.5 text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
+              >
+                Hủy bỏ
+              </button>
+              <button 
+                onClick={confirmDelete} 
+                className="px-5 py-2.5 text-sm font-bold text-white bg-red-500 hover:bg-red-600 rounded-xl transition-colors shadow-sm"
+              >
+                Xóa ngay
+              </button>
             </div>
           </div>
         </div>

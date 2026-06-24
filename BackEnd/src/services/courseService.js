@@ -297,6 +297,41 @@ const updateCourse = async (courseId, updateData, teacherId) => {
   }
 };
 
+const completeLesson = async (courseId, userId) => {
+  try {
+    const enrollment = await Enrollment.findOne({ courseId, userId, status: "active" });
+    if (!enrollment) {
+      const err = new Error("ENROLLMENT_NOT_FOUND");
+      err.statusCode = 404;
+      throw err;
+    }
+    
+    const Lesson = require("../models/Lesson.js");
+    const totalLessons = await Lesson.countDocuments({ 
+      courseId,
+      title: { $not: /^\[SECTION\]/ }
+    });
+
+    enrollment.lessonsCompleted += 1;
+    if (totalLessons > 0 && enrollment.lessonsCompleted > totalLessons) {
+      enrollment.lessonsCompleted = totalLessons;
+    }
+    
+    enrollment.progressPercent = totalLessons === 0 ? 0 : Math.round((enrollment.lessonsCompleted / totalLessons) * 100);
+    if (enrollment.progressPercent >= 100) {
+      enrollment.progressPercent = 100;
+      if (!enrollment.completedAt) enrollment.completedAt = new Date();
+    }
+    
+    enrollment.lastAccessedAt = new Date();
+    await enrollment.save();
+    return enrollment;
+  } catch (error) {
+    console.log("Error in courseService.completeLesson: ", error);
+    throw error;
+  }
+};
+
 module.exports = {
   getAllCourses,
   getCourseById,
@@ -306,4 +341,5 @@ module.exports = {
   moderateCourse,
   getMyCourses,
   updateCourse,
+  completeLesson,
 };

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { UploadCloud, Trash2, Bold, Italic, Underline, List, Link as LinkIcon, Image as ImageIcon, Plus, FileText } from 'lucide-react';
 import { createLesson, updateLesson, uploadDocumentAPI } from '../../../services/api';
 import { toast } from '../../../components/common/Toast';
@@ -6,9 +6,11 @@ import { toast } from '../../../components/common/Toast';
 const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
   const [title, setTitle] = useState(initialData?.title || '');
   const [videoFile, setVideoFile] = useState(null);
+  const [videoUrl, setVideoUrl] = useState(initialData?.videoUrl || '');
   const [content, setContent] = useState(initialData?.description || '');
   const [saving, setSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [duration, setDuration] = useState(initialData?.duration || '');
   const [attachments, setAttachments] = useState(initialData?.attachments || []);
   
   const fileInputRef = useRef(null);
@@ -16,9 +18,78 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
 
   const handleFileSelect = (e) => {
     if (e.target.files && e.target.files[0]) {
-      setVideoFile(e.target.files[0]);
+      const file = e.target.files[0];
+      setVideoFile(file);
+      setVideoUrl(''); // Xóa URL cũ nếu chọn file mới
+
+      // Tự động lấy thời lượng video
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+      video.onloadedmetadata = function() {
+        window.URL.revokeObjectURL(video.src);
+        const minutes = Math.floor(video.duration / 60);
+        const seconds = Math.floor(video.duration % 60);
+        setDuration(`${minutes}:${seconds < 10 ? '0' : ''}${seconds}`);
+      };
+      video.src = URL.createObjectURL(file);
     }
   };
+
+  useEffect(() => {
+    if (!videoUrl || videoFile) return;
+
+    // Lấy Youtube ID từ URL
+    const match = videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^&?]+)/);
+    const videoId = match ? match[1] : null;
+
+    if (videoId) {
+      const loadYoutubeApi = () => {
+        return new Promise((resolve) => {
+          if (window.YT && window.YT.Player) {
+            resolve(window.YT);
+            return;
+          }
+          const tag = document.createElement('script');
+          tag.src = 'https://www.youtube.com/iframe_api';
+          const firstScriptTag = document.getElementsByTagName('script')[0];
+          firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+          window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+        });
+      };
+
+      loadYoutubeApi().then((YT) => {
+        let playerDiv = document.getElementById('hidden-yt-player');
+        if (!playerDiv) {
+          playerDiv = document.createElement('div');
+          playerDiv.id = 'hidden-yt-player';
+          playerDiv.style.display = 'none';
+          document.body.appendChild(playerDiv);
+        }
+
+        const player = new YT.Player('hidden-yt-player', {
+          height: '0',
+          width: '0',
+          videoId: videoId,
+          events: {
+            onReady: (event) => {
+              const seconds = event.target.getDuration();
+              if (seconds > 0) {
+                const m = Math.floor(seconds / 60);
+                const s = Math.floor(seconds % 60);
+                setDuration(`${m}:${s < 10 ? '0' : ''}${s}`);
+                toast.success("Đã lấy thời lượng YouTube tự động!");
+              }
+              event.target.destroy();
+              if (document.getElementById('hidden-yt-player')) document.getElementById('hidden-yt-player').remove();
+            },
+            onError: (event) => {
+              if (document.getElementById('hidden-yt-player')) document.getElementById('hidden-yt-player').remove();
+            }
+          }
+        });
+      });
+    }
+  }, [videoUrl, videoFile]);
 
   const handleAttachmentSelect = async (e) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -48,10 +119,21 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
     if (!title.trim()) return toast.warning('Vui lòng nhập tiêu đề bài giảng!');
     setSaving(true);
     try {
+      let finalVideoUrl = videoUrl;
+
+      // Nếu có file video mới thì ưu tiên upload file
+      if (videoFile) {
+        toast.info("Đang tải video lên, vui lòng đợi...");
+        const res = await uploadDocumentAPI(videoFile);
+        finalVideoUrl = res.url;
+      }
+
       const payload = {
         title,
-        type: videoFile ? 'video' : 'reading',
+        type: finalVideoUrl ? 'video' : 'reading',
         description: content,
+        videoUrl: finalVideoUrl,
+        duration: duration || '0:00',
         attachments: attachments.map(a => {
           if (typeof a === 'string') return { name: a.split('/').pop(), url: a };
           return { name: a.name, url: a.url };
@@ -64,6 +146,7 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
       } else {
         await createLesson(courseId, payload);
       }
+      toast.success('Lưu bài giảng thành công!');
       onSave(); // return to list and refresh
     } catch (err) {
       toast.error(err.message || 'Lỗi khi lưu bài giảng');
@@ -118,12 +201,44 @@ const AddLessonForm = ({ courseId, initialData, onCancel, onSave }) => {
               <p className="text-xs text-gray-500">Kéo và thả tệp hoặc <span className="text-green-600 font-semibold underline">chọn từ máy tính</span></p>
             </div>
 
-            {videoFile && (
+            {videoFile ? (
               <div className="bg-gray-50 rounded-lg p-3 border border-gray-100 flex justify-between items-center">
                 <span className="text-xs font-semibold text-gray-700 flex items-center gap-2 truncate">🎬 {videoFile.name}</span>
                 <button onClick={() => setVideoFile(null)} className="text-red-500 hover:text-red-700"><Trash2 size={16} /></button>
               </div>
+            ) : videoUrl ? (
+              <div className="bg-gray-50 rounded-lg p-3 border border-gray-100 flex justify-between items-center">
+                <span className="text-xs font-semibold text-gray-700 flex items-center gap-2 truncate">
+                  <a href={videoUrl} target="_blank" rel="noreferrer" className="hover:underline text-[#1f3f2d]">🎬 Xem Video bài giảng</a>
+                </span>
+                <button onClick={() => setVideoUrl('')} className="text-red-500 hover:text-red-700"><Trash2 size={16} /></button>
+              </div>
+            ) : null}
+
+            {!videoFile && !videoUrl && (
+              <div className="mt-4 border-t border-gray-100 pt-4">
+                <label className="block text-xs font-semibold text-gray-500 mb-2">Hoặc dán link YouTube/Vimeo (Tùy chọn)</label>
+                <input 
+                  type="text" 
+                  placeholder="https://youtube.com/watch?v=..." 
+                  className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition-all text-sm"
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                />
+              </div>
             )}
+            
+            <div className="mt-4 border-t border-gray-100 pt-4">
+              <label className="block text-xs font-semibold text-gray-500 mb-2">Thời lượng video (Phút:Giây)</label>
+              <input 
+                type="text" 
+                placeholder="Ví dụ: 10:30"
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none text-sm"
+              />
+              <p className="text-[10px] text-gray-400 mt-1">Hệ thống sẽ tự động trích xuất thời lượng nếu bạn tải file video lên.</p>
+            </div>
           </div>
 
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
