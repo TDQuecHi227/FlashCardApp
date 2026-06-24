@@ -145,8 +145,13 @@ export const getCourseReviews = async (courseId, page = 1, limit = 5) => {
 
 export const submitCourseReview = async (courseId, rating, comment) => {
   return await apiCall(`/api/v1/courses/${courseId}/reviews`, {
-    method: 'POST',
+    method: "POST",
     body: JSON.stringify({ rating, comment }),
   });
 };
 
+export const getLeaderboard = async (type = 'friends') => {
+  return await apiCall(`/api/v1/leaderboard?type=${type}`, {
+    method: 'GET',
+  });
+};

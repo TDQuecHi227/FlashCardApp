@@ -34,6 +34,7 @@ const orderController = require("../controllers/orderController");
 const teacherController = require("../controllers/teacherController");
 const reviewController = require("../controllers/reviewController");
 const communityController = require("../controllers/communityController");
+const leaderboardController = require("../controllers/leaderboardController");
 
 const initAPI = (app) => {
   router.get("/", (req, res) => {
@@ -233,6 +234,9 @@ const initAPI = (app) => {
   router.post("/posts/:id/comments", verifyToken, validateCommentCreate, communityController.createComment);
   router.delete("/posts/:id", verifyToken, communityController.deletePost);
   // End Api Community
+
+  // Leaderboard API
+  router.get("/leaderboard", verifyToken, leaderboardController.getLeaderboard);
 
   return app.use("/api/v1", router);
 };

@@ -16,33 +16,176 @@ import {
   Users
 } from 'lucide-react';
 import { authService } from '../../services/auth.service';
+import { getLeaderboard } from '../../services/api';
+import { jsPDF } from 'jspdf';
+
+const removeAccents = (str) => {
+  if (!str) return '';
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
+};
 
 const Achievements = () => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [leaderboardType, setLeaderboardType] = useState('friends'); // 'friends' or 'global'
+  const [leaderboardType, setLeaderboardType] = useState('global');
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [userRank, setUserRank] = useState(null);
+  const [userXp, setUserXp] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchProfile = async () => {
       const isLoggedIn = localStorage.getItem('isLoggedIn');
       const role = localStorage.getItem('role');
-      if (isLoggedIn === 'true' && role) {
-        try {
-          const res = await authService.getProfile(role);
-          if (res && res.data) {
-            setUser(res.data);
-          }
-        } catch (error) {
-          console.error("Failed to fetch user profile for achievements", error);
+      if (isLoggedIn !== 'true' || !role) {
+        navigate('/login');
+        return;
+      }
+      try {
+        const res = await authService.getProfile(role);
+        console.log("Achievements - isLoggedIn:", isLoggedIn, "role:", role, "res:", res);
+        if (res && res.data) {
+          setUser(res.data);
         }
+      } catch (error) {
+        console.error("Failed to fetch user profile for achievements", error);
+        navigate('/login');
       }
       setLoading(false);
     };
     fetchProfile();
-  }, []);
+  }, [navigate]);
 
-  // Format creation date: "Thành viên từ tháng 1, 2024"
+  const fetchLeaderboard = async () => {
+    try {
+      const res = await getLeaderboard(leaderboardType);
+      if (res) {
+        setLeaderboard(res.leaderboard || []);
+        setUserRank(res.userRank);
+        setUserXp(res.userXp);
+      }
+    } catch (error) {
+      console.error("Failed to fetch leaderboard", error);
+    }
+  };
+
+  const handleDownloadCertificate = (courseTitle, completionDate, score) => {
+    console.log("Achievements - user state when downloading:", user);
+    const doc = new jsPDF({
+      orientation: 'landscape',
+      unit: 'mm',
+      format: 'a4'
+    });
+
+    // Outer border
+    doc.setLineWidth(1.5);
+    doc.setDrawColor(6, 78, 59); // #064E3B
+    doc.rect(10, 10, 277, 190);
+
+    // Inner border
+    doc.setLineWidth(0.5);
+    doc.setDrawColor(16, 185, 129); // #10B981
+    doc.rect(12, 12, 273, 186);
+
+    // Corners
+    doc.setFillColor(6, 78, 59);
+    doc.rect(10, 10, 8, 8, 'F');
+    doc.rect(279, 10, 8, 8, 'F');
+    doc.rect(10, 192, 8, 8, 'F');
+    doc.rect(279, 192, 8, 8, 'F');
+
+    // Title
+    doc.setFont('times', 'bold');
+    doc.setFontSize(30);
+    doc.setTextColor(6, 78, 59);
+    doc.text('CERTIFICATE OF COMPLETION', 148.5, 45, { align: 'center' });
+
+    // Subtitle
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(14);
+    doc.setTextColor(100, 116, 139);
+    doc.text('This certificate is proudly presented to', 148.5, 65, { align: 'center' });
+
+    // Name
+    const nameToPrint = removeAccents(user?.profile?.fullName || user?.username || 'Student');
+    doc.setFont('times', 'bolditalic');
+    doc.setFontSize(26);
+    doc.setTextColor(30, 41, 59);
+    doc.text(nameToPrint, 148.5, 82, { align: 'center' });
+
+    // Line under name
+    doc.setLineWidth(0.5);
+    doc.setDrawColor(100, 116, 139);
+    doc.line(78.5, 87, 218.5, 87);
+
+    // Description
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(12);
+    doc.setTextColor(100, 116, 139);
+    doc.text('for successfully completing the online English course', 148.5, 100, { align: 'center' });
+
+    // Course Name
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.setTextColor(6, 78, 59);
+    doc.text(courseTitle, 148.5, 115, { align: 'center' });
+
+    // Passing Details
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(11);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`Grade: ${score} • Completion Date: ${completionDate}`, 148.5, 128, { align: 'center' });
+
+    // Badge
+    doc.setFillColor(245, 158, 11); // Amber
+    doc.circle(148.5, 150, 12, 'F');
+    doc.setFont('times', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(255, 255, 255);
+    doc.text('PASSED', 148.5, 151, { align: 'center' });
+
+    // Signatures
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(51, 65, 85);
+    doc.text('EduLingo Academy', 50, 165);
+    doc.setLineWidth(0.3);
+    doc.setDrawColor(148, 163, 184);
+    doc.line(30, 170, 90, 170);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(148, 163, 184);
+    doc.text('EduLingo English Academy', 50, 175);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(51, 65, 85);
+    doc.text('Director of Education', 247, 165, { align: 'center' });
+    doc.line(217, 170, 277, 170);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(148, 163, 184);
+    doc.text('Learning Platform Board', 247, 175, { align: 'center' });
+
+    // ID
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(148, 163, 184);
+    const certId = 'CERT-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+    doc.text(`Certificate ID: ${certId}`, 15, 195);
+
+    // Save
+    doc.save(`Certificate_${courseTitle.replace(/\s+/g, '_')}.pdf`);
+  };
+
+  useEffect(() => {
+    fetchLeaderboard();
+  }, [leaderboardType]);
+
   const getJoinedDateText = () => {
     if (user && user.createdAt) {
       const date = new Date(user.createdAt);
@@ -51,29 +194,23 @@ const Achievements = () => {
     return "Thành viên từ tháng 1, 2024";
   };
 
-  // Helper values
-  const displayName = user?.profile?.fullName || user?.username || 'Minh';
-  const displayAvatar = user?.profile?.avatarUrl || `https://ui-avatars.com/api/?name=${displayName}&background=064E3B&color=fff&size=128`;
-  const streakCount = user?.streak?.currentStreak !== undefined ? user.streak.currentStreak : 14;
+  const getAvatarUrl = (avatar, name = 'User') => {
+    if (!avatar || avatar === 'default-avatar.png') {
+      return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=064E3B&color=fff`;
+    }
+    return avatar;
+  };
+
+  const displayName = user?.profile?.fullName || user?.username || 'Bạn';
+  const displayAvatar = getAvatarUrl(user?.profile?.avatarUrl, displayName);
+  const streakCount = user?.streak?.currentStreak !== undefined ? user.streak.currentStreak : 0;
 
   const defaultAvatar = `https://ui-avatars.com/api/?name=${displayName}&background=064E3B&color=fff`;
 
-  // Leaderboard data
-  const friendsLeaderboard = [
-    { rank: 1, name: 'Linh Chi', xp: '6.2k XP', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150', isUser: false, trophyColor: 'text-yellow-500' },
-    { rank: 2, name: 'Tuấn Anh', xp: '5.9k XP', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150', isUser: false, trophyColor: 'text-gray-400' },
-    { rank: 3, name: 'Ngọc Ánh', xp: '5.1k XP', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150', isUser: false, trophyColor: 'text-amber-600' },
-    { rank: 4, name: `${displayName} (Bạn)`, xp: '4.8k XP', avatar: displayAvatar, isUser: true },
-  ];
-
-  const globalLeaderboard = [
-    { rank: 1, name: 'Alex Nguyen', xp: '12.4k XP', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150', isUser: false, trophyColor: 'text-yellow-500' },
-    { rank: 2, name: 'Jessica Taylor', xp: '10.8k XP', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150', isUser: false, trophyColor: 'text-gray-400' },
-    { rank: 3, name: 'Linh Chi', xp: '6.2k XP', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150', isUser: false, trophyColor: 'text-amber-600' },
-    { rank: 18, name: `${displayName} (Bạn)`, xp: '4.8k XP', avatar: displayAvatar, isUser: true },
-  ];
-
-  const leaderboard = leaderboardType === 'friends' ? friendsLeaderboard : globalLeaderboard;
+  const xp = user?.xp !== undefined ? user.xp : userXp;
+  const level = Math.floor(xp / 1000) + 1;
+  const currentXpInLevel = xp % 1000;
+  const progressPercent = (currentXpInLevel / 1000) * 100;
 
   return (
     <div className="min-h-screen bg-[#f4f9f6] pt-28 pb-20">
@@ -96,19 +233,19 @@ const Achievements = () => {
             </div>
 
             {/* Profile info & progress bar */}
-            <div className="flex-1 text-center sm:text-left">
+            <div className="flex-grow text-center sm:text-left">
               <h1 className="text-2xl font-bold text-gray-900 mb-1">Chào mừng trở lại, {displayName}!</h1>
               <p className="text-sm text-gray-500 mb-4 font-semibold">
-                Học giả cấp độ 12 • {getJoinedDateText()}
+                Học giả cấp độ {level} • {getJoinedDateText()}
               </p>
               
               {/* Level XP Progress Bar */}
               <div className="w-full sm:w-80">
                 <div className="w-full h-3 bg-gray-100 rounded-full overflow-hidden mb-2">
-                  <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-700 rounded-full" style={{ width: '75%' }}></div>
+                  <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-700 rounded-full" style={{ width: `${progressPercent}%` }}></div>
                 </div>
                 <div className="text-xs text-gray-400 font-bold">
-                  750 / 1000 XP để lên cấp 13
+                  {currentXpInLevel} / 1000 XP để lên cấp {level + 1}
                 </div>
               </div>
             </div>
@@ -130,7 +267,9 @@ const Achievements = () => {
               <div className="w-10 h-10 rounded-full bg-violet-100 flex items-center justify-center mb-2">
                 <Star className="text-violet-600 fill-violet-600" size={20} />
               </div>
-              <span className="text-xl font-bold text-gray-900">4.8k</span>
+              <span className="text-xl font-bold text-gray-900">
+                {xp >= 1000 ? `${(xp / 1000).toFixed(1)}k` : xp}
+              </span>
               <span className="text-[10px] sm:text-xs text-gray-500 font-semibold mt-0.5">Tổng XP</span>
             </div>
 
@@ -139,8 +278,10 @@ const Achievements = () => {
               <div className="w-10 h-10 rounded-full bg-gray-200/60 flex items-center justify-center mb-2">
                 <Trophy className="text-gray-700" size={20} />
               </div>
-              <span className="text-xl font-bold text-gray-900">#4</span>
-              <span className="text-[10px] sm:text-xs text-gray-500 font-semibold mt-0.5">Hạng tuần</span>
+              <span className="text-xl font-bold text-gray-900">
+                {userRank ? `#${userRank}` : '--'}
+              </span>
+              <span className="text-[10px] sm:text-xs text-gray-500 font-semibold mt-0.5">Hạng của bạn</span>
             </div>
           </div>
         </div>
@@ -252,7 +393,10 @@ const Achievements = () => {
                     </div>
                   </div>
                   
-                  <button className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#064E3B] hover:bg-[#043427] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-[#064E3B]/10 cursor-pointer self-start sm:self-auto">
+                  <button 
+                    onClick={() => handleDownloadCertificate('Basic Conversational English (A1)', '12/02/2024', '94%')}
+                    className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#064E3B] hover:bg-[#043427] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-[#064E3B]/10 cursor-pointer self-start sm:self-auto"
+                  >
                     <Download size={14} />
                     Tải xuống
                   </button>
@@ -274,7 +418,10 @@ const Achievements = () => {
                     </div>
                   </div>
                   
-                  <button className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#064E3B] hover:bg-[#043427] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-[#064E3B]/10 cursor-pointer self-start sm:self-auto">
+                  <button 
+                    onClick={() => handleDownloadCertificate('Advanced Grammar: Conditionals', '28/03/2024', '88%')}
+                    className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#064E3B] hover:bg-[#043427] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-[#064E3B]/10 cursor-pointer self-start sm:self-auto"
+                  >
                     <Download size={14} />
                     Tải xuống
                   </button>
@@ -290,91 +437,66 @@ const Achievements = () => {
             {/* Leaderboard Section */}
             <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-base font-extrabold text-gray-900 tracking-tight">Bảng xếp hạng</h2>
-                
-                {/* Friends / Global Toggle */}
-                <div className="bg-gray-100 rounded-full p-1 flex gap-1 text-[10px] font-bold">
-                  <button 
-                    onClick={() => setLeaderboardType('friends')}
-                    className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
-                      leaderboardType === 'friends' 
-                        ? 'bg-white text-gray-800 shadow-sm' 
-                        : 'text-gray-400 hover:text-gray-600'
-                    }`}
-                  >
-                    Bạn bè
-                  </button>
-                  <button 
-                    onClick={() => setLeaderboardType('global')}
-                    className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
-                      leaderboardType === 'global' 
-                        ? 'bg-white text-gray-800 shadow-sm' 
-                        : 'text-gray-400 hover:text-gray-600'
-                    }`}
-                  >
-                    Toàn cầu
-                  </button>
-                </div>
+                <h2 className="text-base font-extrabold text-gray-900 tracking-tight">Bảng xếp hạng toàn cầu</h2>
               </div>
 
               {/* Leaderboard List */}
               <div className="space-y-3 mb-6">
-                {leaderboard.map((item, idx) => (
-                  <div 
-                    key={idx}
-                    className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${
-                      item.isUser 
-                        ? 'bg-[#eefcf5] border-[#10B981]/30 ring-1 ring-[#10B981]/10' 
-                        : 'bg-white border-gray-50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      {/* Rank Number */}
-                      <span className={`w-5 text-center text-sm font-extrabold ${
-                        item.rank === 1 ? 'text-yellow-500' :
-                        item.rank === 2 ? 'text-gray-400' :
-                        item.rank === 3 ? 'text-amber-600' : 'text-gray-500'
-                      }`}>
-                        {item.rank}
-                      </span>
-                      
-                      {/* Avatar */}
-                      <img 
-                        src={item.avatar} 
-                        alt={item.name} 
-                        className="w-9 h-9 rounded-full object-cover border border-gray-100"
-                        onError={(e) => { e.target.src = defaultAvatar; }}
-                      />
+                {leaderboard.length === 0 ? (
+                  <p className="text-center py-6 text-xs text-gray-400 font-medium">Đang tải bảng xếp hạng...</p>
+                ) : (
+                  leaderboard.map((item, idx) => (
+                    <div 
+                      key={idx}
+                      className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${
+                        item.isUser 
+                          ? 'bg-[#eefcf5] border-[#10B981]/30 ring-1 ring-[#10B981]/10' 
+                          : 'bg-white border-gray-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        {/* Rank Number */}
+                        <span className={`w-5 text-center text-sm font-extrabold ${
+                          item.rank === 1 ? 'text-yellow-500' :
+                          item.rank === 2 ? 'text-gray-400' :
+                          item.rank === 3 ? 'text-amber-600' : 'text-gray-500'
+                        }`}>
+                          {item.rank}
+                        </span>
+                        
+                        {/* Avatar */}
+                        <img 
+                          src={getAvatarUrl(item.avatar, item.name)} 
+                          alt={item.name} 
+                          className="w-9 h-9 rounded-full object-cover border border-gray-100"
+                          onError={(e) => { e.target.src = defaultAvatar; }}
+                        />
 
-                      {/* Name & XP */}
+                        {/* Name & XP */}
+                        <div>
+                          <p className={`text-xs font-bold text-gray-900 truncate max-w-[110px] ${item.isUser ? 'text-[#064E3B]' : ''}`}>
+                            {item.name}
+                          </p>
+                          <p className="text-[10px] text-gray-400 font-semibold">{item.xp}</p>
+                        </div>
+                      </div>
+
+                      {/* Trophy Icon or BẠN badge */}
                       <div>
-                        <p className={`text-xs font-bold text-gray-900 truncate max-w-[110px] ${item.isUser ? 'text-[#064E3B]' : ''}`}>
-                          {item.name}
-                        </p>
-                        <p className="text-[10px] text-gray-400 font-semibold">{item.xp}</p>
+                        {item.isUser ? (
+                          <span className="text-[9px] font-black tracking-wider text-emerald-700 bg-emerald-100/60 px-2.5 py-1 rounded-md uppercase">
+                            BẠN
+                          </span>
+                        ) : (
+                          item.rank <= 3 && (
+                            <Trophy className={`${item.trophyColor} fill-current`} size={16} />
+                          )
+                        )}
                       </div>
                     </div>
-
-                    {/* Trophy Icon or BẠN badge */}
-                    <div>
-                      {item.isUser ? (
-                        <span className="text-[9px] font-black tracking-wider text-emerald-700 bg-emerald-100/60 px-2.5 py-1 rounded-md uppercase">
-                          BẠN
-                        </span>
-                      ) : (
-                        item.rank <= 3 && (
-                          <Trophy className={`${item.trophyColor} fill-current`} size={16} />
-                        )
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
-
-              {/* Challenge Button */}
-              <button className="w-full py-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-bold rounded-2xl transition-all flex items-center justify-center gap-1.5 cursor-pointer">
-                Thử thách bạn bè
-              </button>
             </div>
 
             {/* Weekly Goal Section */}

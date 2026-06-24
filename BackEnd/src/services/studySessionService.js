@@ -3,6 +3,7 @@ const UserStudyProgress = require("../models/UserStudyProgress");
 const CardProgress = require("../models/CardProgress");
 const UserStreak = require("../models/UserStreak");
 const Card = require("../models/Card");
+const User = require("../models/User");
 
 exports.startStudySession = async (userId, { setId, sessionType }) => {
   // Tìm hoặc tạo UserStudyProgress cho cặp (userId, setId)
@@ -197,6 +198,12 @@ exports.completeStudySession = async (userId, sessionId) => {
   session.endTime = Date.now();
   session.isCompleted = true;
   await session.save();
+
+  // Tính và cộng XP cho User
+  const sessionXp = (session.cardsStudied * 5) + (session.correctAnswers * 10) + (session.newCardsLearned * 10);
+  if (sessionXp > 0) {
+    await User.findByIdAndUpdate(userId, { $inc: { xp: sessionXp } });
+  }
 
   // Cập nhật UserStudyProgress
   const progress = await UserStudyProgress.findById(session.progressId);

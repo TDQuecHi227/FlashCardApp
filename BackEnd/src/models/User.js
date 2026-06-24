@@ -60,6 +60,10 @@ const userSchema = new mongoose.Schema(
       enum: ["user", "teacher", "manager", "admin"],
       default: "user",
     },
+    xp: {
+      type: Number,
+      default: 0,
+    },
 
     // Thông tin bổ sung cho giáo viên
     teacherProfile: {

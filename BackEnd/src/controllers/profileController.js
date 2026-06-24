@@ -2,12 +2,16 @@ const profileService = require("../services/profileService");
 const httpStatus = require("http-status").status || require("http-status");
 const UserStreak = require("../models/UserStreak");
 const CardProgress = require("../models/CardProgress");
+const User = require("../models/User");
+const { StudySession } = require("../models/StudySession");
+const mongoose = require("mongoose");
 
 const buildProfileResponse = (user, streak, studyProgress) => ({
   userId: user._id,
   username: user.username,
   email: user.email,
   role: user.role,
+  xp: user.xp || 0,
   profile: user.profile,
   streak: streak || {
     currentStreak: 0,
@@ -26,7 +30,29 @@ const buildProfileResponse = (user, streak, studyProgress) => ({
 
 const getProfile = async (req, res) => {
   try {
-    const user = await profileService.getUserProfile(req.user.id);
+    let user = await profileService.getUserProfile(req.user.id);
+    
+    // Auto-recalculate XP if it's 0 but they have historical study sessions
+    if (!user.xp || user.xp === 0) {
+      const stats = await StudySession.aggregate([
+        { $match: { userId: new mongoose.Types.ObjectId(req.user.id), isCompleted: true } },
+        { $group: {
+            _id: null,
+            totalCardsStudied: { $sum: "$cardsStudied" },
+            totalCorrectAnswers: { $sum: "$correctAnswers" },
+            totalNewCardsLearned: { $sum: "$newCardsLearned" }
+          }
+        }
+      ]);
+
+      if (stats && stats.length > 0) {
+        const { totalCardsStudied, totalCorrectAnswers, totalNewCardsLearned } = stats[0];
+        const calculatedXp = (totalCardsStudied * 5) + (totalCorrectAnswers * 10) + (totalNewCardsLearned * 10);
+        if (calculatedXp > 0) {
+          user = await User.findByIdAndUpdate(req.user.id, { xp: calculatedXp }, { new: true });
+        }
+      }
+    }
     
     const streak = await UserStreak.findOne({ userId: req.user.id });
     const totalLearned = await CardProgress.countDocuments({
@@ -39,10 +65,12 @@ const getProfile = async (req, res) => {
     });
 
     const studyProgress = { totalLearned, totalMemorized };
+    const profileResponse = buildProfileResponse(user, streak, studyProgress);
+    console.log("Backend getProfile - response data:", JSON.stringify(profileResponse, null, 2));
 
     return res.status(httpStatus.OK).json({
       message: "Lấy thông tin profile thành công",
-      data: buildProfileResponse(user, streak, studyProgress),
+      data: profileResponse,
     });
   } catch (error) {
     if (error.message === "USER_NOT_FOUND") {
