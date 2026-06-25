@@ -54,7 +54,11 @@ const Login = () => {
           : response.redirect_url.includes('teacher') ? 'teacher'
           : 'user';
         localStorage.setItem('role', role);
-        navigate(response.redirect_url);
+        if (role === 'admin') {
+          navigate('/');
+        } else {
+          navigate(response.redirect_url);
+        }
       } else {
         navigate('/');
       }
@@ -76,7 +80,11 @@ const Login = () => {
           : response.redirect_url.includes('teacher') ? 'teacher'
           : 'user';
         localStorage.setItem('role', role);
-        navigate(response.redirect_url);
+        if (role === 'admin') {
+          navigate('/');
+        } else {
+          navigate(response.redirect_url);
+        }
       } else {
         navigate('/');
       }

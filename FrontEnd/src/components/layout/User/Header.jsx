@@ -154,7 +154,9 @@ const Header = () => {
                     </div>
 
                     <img
-                      src={user.profile?.avatarUrl || `https://ui-avatars.com/api/?name=${user.username}&background=10B981&color=fff`}
+                      src={(!user.profile?.avatarUrl || user.profile?.avatarUrl === 'default-avatar.png')
+                        ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff' style='background:%23045e3f;padding:4px;width:100%;height:100%;'><path fill-rule='evenodd' d='M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z' clip-rule='evenodd' /></svg>"
+                        : user.profile.avatarUrl}
                       className="w-10 h-10 rounded-full border-2 border-[#10B981] object-cover"
                       alt="Avatar"
                     />
@@ -174,6 +176,15 @@ const Header = () => {
                       >
                         Hồ sơ cá nhân
                       </Link>
+                      {user.role === 'admin' && (
+                        <Link
+                          to="/admin/dashboard"
+                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#064E3B] transition-colors font-semibold"
+                          onClick={() => setIsDropdownOpen(false)}
+                        >
+                          Trang quản trị
+                        </Link>
+                      )}
                       <Link
                         to="/my-courses"
                         className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-[#064E3B] transition-colors font-semibold"

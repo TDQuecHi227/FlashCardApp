@@ -115,10 +115,6 @@ export const router = createBrowserRouter([
         element: <Profile />,
       },
       {
-        path: '/admin/profile',
-        element: <Profile />,
-      },
-      {
         path: '/achievements',
         element: <Achievements />,
       },
@@ -205,7 +201,14 @@ export const router = createBrowserRouter([
         path: 'courses',
         element: <CourseMonitor />,
       },
-      // placeholder for others
+      {
+        path: 'profile',
+        element: <Profile />,
+      },
+      {
+        path: 'settings',
+        element: <Profile />,
+      },
     ],
   },
   {

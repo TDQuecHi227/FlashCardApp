@@ -153,6 +153,10 @@ const TeacherProfile = () => {
 
   const defaultAvatar = `https://ui-avatars.com/api/?name=${user?.username}&background=1f3f2d&color=fff&size=128`;
 
+  const displayAvatar = (!formData.avatarUrl || formData.avatarUrl === 'default-avatar.png')
+    ? defaultAvatar
+    : formData.avatarUrl;
+
   return (
     <div className="min-h-screen bg-gray-50/50 pt-8 pb-20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -176,7 +180,7 @@ const TeacherProfile = () => {
                   title="Nhấp vào để đổi ảnh đại diện"
                 >
                   <img 
-                    src={formData.avatarUrl || defaultAvatar} 
+                    src={displayAvatar} 
                     alt="Avatar Preview" 
                     className="w-full h-full object-cover"
                     onError={(e) => { e.target.src = defaultAvatar; }}

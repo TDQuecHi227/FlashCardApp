@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, Users, BookOpen, Settings, Bell, HelpCircle, Search, Plus } from 'lucide-react';
+import { authService } from '../../../services/auth.service';
 
 const AdminLayout = () => {
   const location = useLocation();
@@ -12,17 +13,35 @@ const AdminLayout = () => {
     { name: 'Cài đặt', href: '/admin/settings', icon: Settings },
   ];
 
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      const isLoggedIn = localStorage.getItem('isLoggedIn');
+      const role = localStorage.getItem('role');
+      if (isLoggedIn === 'true' && role) {
+        try {
+          const res = await authService.getProfile(role);
+          setUser(res.data);
+        } catch (error) {
+          console.error("Failed to fetch admin profile", error);
+        }
+      }
+    };
+    fetchUser();
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#f5f7f5] flex">
       {/* Sidebar */}
       <div className="w-64 bg-[#045e3f] text-white flex flex-col fixed h-full z-10">
         <div className="p-6">
-          <div className="flex items-center gap-2 mb-2">
+          <Link to="/" className="flex items-center gap-2 mb-2 hover:opacity-90 transition-opacity">
             <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
               <span className="text-[#045e3f] font-black text-xl">E</span>
             </div>
-            <span className="font-bold text-xl tracking-wide">EduLingo</span>
-          </div>
+            <span className="font-bold text-xl tracking-wide text-white">EduLingo</span>
+          </Link>
           <p className="text-green-200 text-xs font-semibold px-1">Bảng điều khiển quản trị</p>
         </div>
 
@@ -33,11 +52,10 @@ const AdminLayout = () => {
               <Link
                 key={item.name}
                 to={item.href}
-                className={`flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition-colors ${
-                  isActive 
-                    ? 'bg-[#0f7652] text-white' 
-                    : 'text-green-100 hover:bg-[#066a48] hover:text-white'
-                }`}
+                className={`flex items-center gap-3 px-4 py-3 text-sm font-semibold rounded-xl transition-colors ${isActive
+                  ? 'bg-[#0f7652] text-white'
+                  : 'text-green-100 hover:bg-[#066a48] hover:text-white'
+                  }`}
               >
                 <item.icon size={18} />
                 {item.name}
@@ -59,9 +77,9 @@ const AdminLayout = () => {
         <header className="bg-white h-20 border-b border-gray-100 flex items-center justify-between px-8 sticky top-0 z-10">
           <div className="relative w-96">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-            <input 
-              type="text" 
-              placeholder="Tìm kiếm đơn hàng, khóa học, học viên..." 
+            <input
+              type="text"
+              placeholder="Tìm kiếm đơn hàng, khóa học, học viên..."
               className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl text-sm outline-none focus:bg-white focus:border-green-300 transition-all"
             />
           </div>
@@ -75,15 +93,21 @@ const AdminLayout = () => {
               <HelpCircle size={20} />
             </button>
             <div className="h-8 w-px bg-gray-200 mx-2"></div>
-            <div className="flex items-center gap-3">
+            <Link to="/admin/profile" className="flex items-center gap-3 hover:opacity-85 transition-all text-left">
               <div className="text-right">
-                <p className="text-sm font-bold text-gray-900">Bảng điều khiển Admin</p>
-                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">QUẢN TRỊ VIÊN CẤP CAO</p>
+                <p className="text-sm font-bold text-gray-900">{user?.profile?.fullName || user?.username || 'Quản trị viên'}</p>
+                <p className="text-[10px] font-bold text-[#10B981] uppercase tracking-wide">QUẢN TRỊ VIÊN CẤP CAO</p>
               </div>
-              <div className="w-10 h-10 rounded-full bg-green-100 overflow-hidden border-2 border-white shadow-sm">
-                <img src="https://i.pravatar.cc/150?img=11" alt="Admin" className="w-full h-full object-cover"/>
+              <div className="w-10 h-10 rounded-full bg-green-100 overflow-hidden border-2 border-white shadow-sm flex items-center justify-center">
+                <img 
+                  src={(!user?.profile?.avatarUrl || user?.profile?.avatarUrl === 'default-avatar.png')
+                    ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff' style='background:%23045e3f;padding:4px;width:100%;height:100%;'><path fill-rule='evenodd' d='M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z' clip-rule='evenodd' /></svg>"
+                    : user.profile.avatarUrl} 
+                  alt="Admin" 
+                  className="w-full h-full object-cover"
+                />
               </div>
-            </div>
+            </Link>
           </div>
         </header>
 
