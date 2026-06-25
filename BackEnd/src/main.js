@@ -41,6 +41,22 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server đang chạy tại: http://localhost:${PORT}`);
 });
+
+// Khởi tạo Socket.IO và Redis Streams
+const { initSocket } = require("./services/socketService");
+const { connectRedis } = require("./config/redisClient");
+const { startStreamConsumer } = require("./services/redisStreamService");
+
+initSocket(server);
+
+connectRedis()
+  .then(() => {
+    // Start listening on Redis Stream "mystream:notifications"
+    startStreamConsumer("mystream:notifications", "notification-group", "consumer-1");
+  })
+  .catch((err) => {
+    console.error("Lỗi khi kết nối Redis & khởi tạo stream consumer:", err);
+  });

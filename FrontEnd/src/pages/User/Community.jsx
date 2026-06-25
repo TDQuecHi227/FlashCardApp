@@ -1,56 +1,25 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { 
   ThumbsUp, 
   MessageSquare, 
-  Share2, 
   Image as ImageIcon, 
   Tag as TagIcon, 
   Smile, 
-  Users,
   Award,
-  Calendar,
   ShieldAlert,
   ChevronRight,
-  Clock,
-  Heart,
   Loader2,
   Trash2
 } from 'lucide-react';
 import { authService } from '../../services/auth.service';
 import { communityService } from '../../services/community.service';
 
-const UPCOMING_EVENTS = [
-  {
-    id: 1,
-    title: "Workshop: Phá đảo Listening",
-    month: "TH11",
-    day: "24",
-    time: "20:00",
-    location: "Trực tuyến Zoom",
-    duration: "90 phút",
-    organizer: "Đội ngũ chuyên gia EduLingo",
-    description: "Một buổi chia sẻ chuyên sâu về các phương pháp luyện nghe tiếng Anh hiệu quả, cách khắc phục lỗi phân tâm khi nghe và cách tối ưu điểm số phần Listening. Bạn sẽ được cung cấp tài liệu tự học và công thức luyện nghe độc quyền.",
-    image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80",
-    zoomLink: "https://zoom.us/j/84930194857?pwd=EduLingoListeningWorkshop",
-  },
-  {
-    id: 2,
-    title: "Offline: Coffee & English Talk",
-    month: "TH11",
-    day: "28",
-    time: "09:00",
-    location: "Cà phê HighLands, Quận 1, TP.HCM",
-    duration: "180 phút",
-    organizer: "CLB Tiếng Anh EduLingo",
-    description: "Cơ hội gặp gỡ, giao lưu và nói chuyện tiếng Anh trong không gian quán cà phê thoải mái. Buổi offline có sự tham gia của các giáo viên bản xứ, giúp bạn luyện nói phản xạ, sửa phát âm và mở rộng mối quan hệ.",
-    image: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80",
-    zoomLink: "https://zoom.us/j/91029384756?pwd=EduLingoCoffeeTalk",
-  }
-];
-
 const Community = () => {
+  const location = useLocation();
   const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+  const postRefs = useRef({});
+  const commentRefs = useRef({});
   const [user, setUser] = useState(null);
   const [composerTitle, setComposerTitle] = useState('');
   const [composerText, setComposerText] = useState('');
@@ -58,6 +27,8 @@ const Community = () => {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [postCommentsState, setPostCommentsState] = useState({});
+  const [highlightedPostId, setHighlightedPostId] = useState(null);
+  const [highlightedCommentId, setHighlightedCommentId] = useState(null);
   const [topContributors, setTopContributors] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [registeringEventId, setRegisteringEventId] = useState(null);
@@ -293,6 +264,34 @@ const Community = () => {
     }
   };
 
+  const openComments = async (postId) => {
+    const currentState = postCommentsState[postId] || { open: false, comments: [], loading: false, text: '' };
+    if (currentState.open && currentState.comments?.length) {
+      return currentState.comments;
+    }
+
+    setPostCommentsState(prev => ({
+      ...prev,
+      [postId]: { ...(prev[postId] || { comments: [], text: '' }), open: true, loading: true }
+    }));
+
+    try {
+      const res = await communityService.getComments(postId);
+      setPostCommentsState(prev => ({
+        ...prev,
+        [postId]: { ...prev[postId], comments: res, loading: false }
+      }));
+      return res;
+    } catch (error) {
+      console.error("Failed to load comments:", error);
+      setPostCommentsState(prev => ({
+        ...prev,
+        [postId]: { ...prev[postId], loading: false }
+      }));
+      return [];
+    }
+  };
+
   const toggleComments = async (postId) => {
     const currentState = postCommentsState[postId] || { open: false, comments: [], loading: false, text: '' };
     if (currentState.open) {
@@ -301,26 +300,58 @@ const Community = () => {
         [postId]: { ...prev[postId], open: false }
       }));
     } else {
-      setPostCommentsState(prev => ({
-        ...prev,
-        [postId]: { ...(prev[postId] || { comments: [], text: '' }), open: true, loading: true }
-      }));
-
-      try {
-        const res = await communityService.getComments(postId);
-        setPostCommentsState(prev => ({
-          ...prev,
-          [postId]: { ...prev[postId], comments: res, loading: false }
-        }));
-      } catch (error) {
-        console.error("Failed to load comments:", error);
-        setPostCommentsState(prev => ({
-          ...prev,
-          [postId]: { ...prev[postId], loading: false }
-        }));
-      }
+      await openComments(postId);
     }
   };
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const targetPostId = params.get('postId');
+    const targetCommentId = params.get('commentId');
+
+    if (!targetPostId || loading || posts.length === 0) return;
+
+    const targetPost = posts.find(post => String(post.id) === targetPostId);
+    if (!targetPost) return;
+
+    let cancelled = false;
+    let clearHighlightTimer;
+
+    const focusDeepLinkedComment = async () => {
+      setHighlightedPostId(targetPostId);
+      if (targetCommentId) {
+        setHighlightedCommentId(targetCommentId);
+      }
+
+      await openComments(targetPostId);
+      if (cancelled) return;
+
+      requestAnimationFrame(() => {
+        const targetElement = targetCommentId
+          ? commentRefs.current[targetCommentId]
+          : postRefs.current[targetPostId];
+
+        (targetElement || postRefs.current[targetPostId])?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      });
+
+      clearHighlightTimer = window.setTimeout(() => {
+        setHighlightedPostId(null);
+        setHighlightedCommentId(null);
+      }, 4500);
+    };
+
+    focusDeepLinkedComment();
+
+    return () => {
+      cancelled = true;
+      if (clearHighlightTimer) {
+        window.clearTimeout(clearHighlightTimer);
+      }
+    };
+  }, [location.search, loading, posts]);
 
   const handleCommentTextChange = (postId, text) => {
     setPostCommentsState(prev => ({
@@ -485,7 +516,13 @@ const Community = () => {
                 </div>
               ) : (
                 posts.map((post) => (
-                  <div key={post.id} className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 space-y-4 hover:shadow-md transition-all">
+                  <div
+                    key={post.id}
+                    ref={(node) => { postRefs.current[String(post.id)] = node; }}
+                    className={`bg-white rounded-3xl border border-gray-100 shadow-sm p-6 space-y-4 hover:shadow-md transition-all ${
+                      highlightedPostId === String(post.id) ? 'ring-2 ring-emerald-400 border-emerald-200 shadow-lg' : ''
+                    }`}
+                  >
                     
                     {/* Feed Item Header */}
                     <div className="flex justify-between items-center">
@@ -559,7 +596,15 @@ const Community = () => {
                             <p className="text-center py-4 text-xs text-gray-400 font-medium">Chưa có bình luận nào. Hãy là người đầu tiên!</p>
                           ) : (
                             postCommentsState[post.id].comments.map((comment) => (
-                              <div key={comment.id} className="flex gap-3 text-xs bg-[#f4f9f6]/40 p-3 rounded-2xl border border-gray-50/50">
+                              <div
+                                key={comment.id}
+                                ref={(node) => { commentRefs.current[String(comment.id)] = node; }}
+                                className={`flex gap-3 text-xs p-3 rounded-2xl border transition-all ${
+                                  highlightedCommentId === String(comment.id)
+                                    ? 'bg-blue-50 border-blue-200 ring-2 ring-blue-300'
+                                    : 'bg-[#f4f9f6]/40 border-gray-50/50'
+                                }`}
+                              >
                                 <img 
                                   src={getAvatarUrl(comment.author?.avatar, comment.author?.name)} 
                                   alt={comment.author?.name} 

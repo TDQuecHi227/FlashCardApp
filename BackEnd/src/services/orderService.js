@@ -191,6 +191,24 @@ const processPayment = async (
       } catch (revError) {
         console.error("Lỗi khi cập nhật thống kê doanh thu: ", revError);
       }
+
+      // Publish COURSE_PURCHASE_SUCCESS to Redis Stream
+      try {
+        const { publishEvent } = require("./redisStreamService");
+        const { NOTIFICATION_EVENT_TYPES } = require("../utils/notificationConstants");
+        
+        await publishEvent("mystream:notifications", {
+          eventType: NOTIFICATION_EVENT_TYPES.COURSE_PURCHASE_SUCCESS,
+          recipientId: order.userId.toString(),
+          payload: {
+            courseId: course._id.toString(),
+            courseName: course.title,
+          },
+          createdAt: new Date().toISOString()
+        });
+      } catch (streamError) {
+        console.error("Lỗi khi publish event mua khóa học vào Redis Stream:", streamError);
+      }
     }
   }
 

@@ -1,6 +1,5 @@
 const notificationService = require("../services/notificationService");
 const UserNotificationToken = require("../models/UserNotificationToken");
-const Card = require("../models/Card");
 const admin = require("../config/firebase");
 const httpStatus = require("http-status").status || require("http-status");
 
@@ -28,7 +27,6 @@ const saveFcmToken = async (req, res) => {
  */
 const sendTestNotification = async (req, res) => {
   try {
-    // 1. Lấy tất cả FCM token trong hệ thống (lọc trùng lặp)
     const tokenRecords = await UserNotificationToken.find({});
     const fcmTokens = [...new Set(tokenRecords.map(record => record.fcmToken).filter(token => !!token))];
 
@@ -38,7 +36,6 @@ const sendTestNotification = async (req, res) => {
       });
     }
 
-    // 2. Chuẩn bị thông báo nhắc nhở học tập
     const message = {
       tokens: fcmTokens,
       notification: {
@@ -47,7 +44,6 @@ const sendTestNotification = async (req, res) => {
       },
     };
 
-    // 3. Gửi thông báo đến tất cả các token (Multicast)
     const response = await admin.messaging().sendEachForMulticast(message);
 
     return res.status(httpStatus.OK).json({
@@ -64,7 +60,89 @@ const sendTestNotification = async (req, res) => {
   }
 };
 
+/**
+ * Get notifications for authenticated user
+ */
+const getNotifications = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const notifications = await notificationService.getUserNotifications(userId);
+    return res.status(httpStatus.OK).json(notifications);
+  } catch (error) {
+    console.error("Get Notifications Error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+      message: "Lỗi khi lấy danh sách thông báo.",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Get unread count for authenticated user
+ */
+const getUnreadCount = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const count = await notificationService.getUnreadCount(userId);
+    return res.status(httpStatus.OK).json({ count });
+  } catch (error) {
+    console.error("Get Unread Count Error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+      message: "Lỗi khi lấy số lượng thông báo chưa đọc.",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Mark a notification as read
+ */
+const markNotificationRead = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const notificationId = req.params.id;
+    const updated = await notificationService.markAsRead(notificationId, userId);
+    
+    if (!updated) {
+      return res.status(httpStatus.NOT_FOUND).json({
+        message: "Không tìm thấy thông báo hoặc bạn không có quyền.",
+      });
+    }
+
+    return res.status(httpStatus.OK).json(updated);
+  } catch (error) {
+    console.error("Mark Notification Read Error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+      message: "Lỗi khi đánh dấu thông báo đã đọc.",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Mark all notifications as read
+ */
+const markAllRead = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    await notificationService.markAllAsRead(userId);
+    return res.status(httpStatus.OK).json({
+      message: "Đã đánh dấu tất cả thông báo là đã đọc.",
+    });
+  } catch (error) {
+    console.error("Mark All Read Error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+      message: "Lỗi khi đánh dấu tất cả thông báo đã đọc.",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   saveFcmToken,
   sendTestNotification,
+  getNotifications,
+  getUnreadCount,
+  markNotificationRead,
+  markAllRead,
 };

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { authService } from '../../../services/auth.service';
 import { ShoppingCart, Bell } from 'lucide-react';
+import { useNotifications } from '../../../hooks/useNotifications';
+import NotificationDropdown from './components/NotificationDropdown';
 
 const Header = () => {
   const [user, setUser] = useState(null);
@@ -9,6 +11,7 @@ const Header = () => {
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const { notifications, unreadCount, markAllRead, markRead } = useNotifications(!!user);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -132,10 +135,12 @@ const Header = () => {
                   <ShoppingCart size={20} />
                 </Link>
 
-                <button className="p-2 text-gray-500 hover:bg-gray-100 rounded-full relative cursor-pointer transition-colors">
-                  <Bell size={20} />
-                  <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
-                </button>
+                <NotificationDropdown
+                  notifications={notifications}
+                  unreadCount={unreadCount}
+                  markAllRead={markAllRead}
+                  markRead={markRead}
+                />
 
                 <div className="h-6 w-px bg-gray-200 mx-1"></div>
 
