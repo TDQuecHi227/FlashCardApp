@@ -98,6 +98,21 @@ export const getTeacherDashboard = async () => {
   return await apiCall('/api/v1/teacher/dashboard');
 };
 
+export const getTeacherPendingSubmissions = async () => {
+  return await apiCall('/api/v1/teacher/submissions/pending');
+};
+
+export const getTeacherReviewsList = async () => {
+  return await apiCall('/api/v1/teacher/reviews');
+};
+
+export const replyToReview = async (reviewId, replyText) => {
+  return await apiCall(`/api/v1/teacher/reviews/${reviewId}/reply`, {
+    method: 'PUT',
+    body: JSON.stringify({ replyText })
+  });
+};
+
 export const getTeacherCourses = async (params = {}) => {
   const query = new URLSearchParams(params).toString();
   return await apiCall(`/api/v1/teacher/courses?${query}`);

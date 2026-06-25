@@ -30,6 +30,8 @@ import TeacherCourseContent from '../pages/Teacher/TeacherCourseContent';
 import TeacherCreateCourse from '../pages/Teacher/TeacherCreateCourse';
 import TeacherCourseDetail from '../pages/Teacher/TeacherCourseDetail';
 import TeacherProfile from '../pages/Teacher/TeacherProfile';
+import TeacherSubmissions from '../pages/Teacher/TeacherSubmissions';
+import TeacherReviews from '../pages/Teacher/TeacherReviews';
 
 // Admin pages
 import AdminLayout from '../components/layout/Admin/AdminLayout';
@@ -189,6 +191,14 @@ export const router = createBrowserRouter([
       {
         path: 'courses/:id/content',
         element: <TeacherCourseContent />,
+      },
+      {
+        path: 'submissions',
+        element: <TeacherSubmissions />,
+      },
+      {
+        path: 'reviews',
+        element: <TeacherReviews />,
       },
     ],
   },
