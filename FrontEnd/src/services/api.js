@@ -67,6 +67,21 @@ export const completeLesson = async (courseId) => {
   });
 };
 
+export const getLessonById = async (lessonId) => {
+  return await apiCall(`/api/v1/lessons/${lessonId}`);
+};
+
+export const submitQuizAttempt = async (courseId, lessonId, data) => {
+  return await apiCall(`/api/v1/courses/${courseId}/lessons/${lessonId}/attempts`, {
+    method: "POST",
+    body: JSON.stringify(data)
+  });
+};
+
+export const getQuizAttempts = async (courseId, lessonId) => {
+  return await apiCall(`/api/v1/courses/${courseId}/lessons/${lessonId}/attempts`);
+};
+
 // ============== TEACHER APIs ==============
 export const getTeacherDashboard = async () => {
   return await apiCall('/api/v1/teacher/dashboard');

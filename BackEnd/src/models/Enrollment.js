@@ -40,6 +40,10 @@ const enrollmentSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    completedQuizzes: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Lesson"
+    }],
     lastAccessedAt: {
       type: Date,
       default: null,

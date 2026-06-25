@@ -20,6 +20,7 @@ import StudySession from '../pages/Flashcard/StudySession';
 import PaymentSuccess from '../pages/Payment/PaymentSuccess';
 import PaymentFailed from '../pages/Payment/PaymentFailed';
 import Checkout from '../pages/Payment/Checkout';
+import TakeQuiz from '../pages/Course/TakeQuiz';
 
 // Teacher pages
 import TeacherLayout from '../components/layout/Teacher/TeacherLayout';
@@ -96,6 +97,10 @@ export const router = createBrowserRouter([
       {
         path: '/courses/:id',
         element: <CourseDetail />,
+      },
+      {
+        path: '/courses/:courseId/quiz/:lessonId',
+        element: <TakeQuiz />,
       },
       {
         path: '/courses',
