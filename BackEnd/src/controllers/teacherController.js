@@ -163,6 +163,40 @@ const getDashboard = async (req, res) => {
         time: r.createdAt,
         comment: r.comment || "Không để lại nhận xét.",
         courseTitle: r.courseId?.title || "Khóa học",
+        teacherReply: r.teacherReply,
+      };
+    });
+
+    // Lấy bài tập chờ chấm (isGraded: false)
+    const QuizAttempt = require("../models/QuizAttempt");
+    const totalPendingSubmissions = await QuizAttempt.countDocuments({
+      courseId: { $in: courseIds },
+      isGraded: false,
+    });
+
+    const pendingSubmissionsDb = await QuizAttempt.find({
+      courseId: { $in: courseIds },
+      isGraded: false,
+    })
+      .sort({ createdAt: 1 }) // Bài nộp cũ nhất lên trước
+      .limit(5)
+      .populate("userId", "username profile")
+      .populate("lessonId", "title")
+      .populate("courseId", "title");
+
+    const pendingSubmissions = pendingSubmissionsDb.map((s) => {
+      const studentName = s.userId?.profile?.fullName || s.userId?.username || "Học viên";
+      const studentAvatar = s.userId?.profile?.avatarUrl && s.userId?.profile?.avatarUrl !== "default-avatar.png"
+        ? s.userId.profile.avatarUrl
+        : `https://ui-avatars.com/api/?name=${encodeURIComponent(studentName)}&background=f97316&color=fff`;
+
+      return {
+        id: s._id,
+        name: studentName,
+        avatar: studentAvatar,
+        time: s.createdAt,
+        lessonTitle: s.lessonId?.title || "Bài tập",
+        courseTitle: s.courseId?.title || "Khóa học",
       };
     });
 
@@ -176,12 +210,14 @@ const getDashboard = async (req, res) => {
         pendingCourses,
         draftCourses,
         totalCourses,
+        totalPendingSubmissions,
       },
       monthlyRevenue: monthlyData,
       studentsByCourse,
       topCourses: analytics.topCourses || [],
       financials: analytics.financials || {},
       recentReviews: formattedReviews,
+      pendingSubmissions,
     });
   } catch (error) {
     console.error("Teacher getDashboard error:", error);
@@ -304,8 +340,141 @@ const getCourseStudents = async (req, res) => {
   }
 };
 
+/**
+ * GET /api/v1/teacher/submissions/pending
+ * Lấy danh sách toàn bộ bài tập chờ chấm của giảng viên
+ */
+const getPendingSubmissionsList = async (req, res) => {
+  try {
+    const teacherId = req.user.id;
+    const courseIds = await Course.find({ teacherId }).distinct("_id");
+    const QuizAttempt = require("../models/QuizAttempt");
+    const pendingSubmissionsDb = await QuizAttempt.find({
+      courseId: { $in: courseIds },
+      isGraded: false,
+    })
+      .sort({ createdAt: 1 })
+      .populate("userId", "username profile email")
+      .populate("lessonId", "title")
+      .populate("courseId", "title");
+
+    const pendingSubmissions = pendingSubmissionsDb.map((s) => {
+      const studentName = s.userId?.profile?.fullName || s.userId?.username || "Học viên";
+      const studentAvatar = s.userId?.profile?.avatarUrl && s.userId?.profile?.avatarUrl !== "default-avatar.png"
+        ? s.userId.profile.avatarUrl
+        : `https://ui-avatars.com/api/?name=${encodeURIComponent(studentName)}&background=f97316&color=fff`;
+
+      return {
+        id: s._id,
+        name: studentName,
+        email: s.userId?.email,
+        avatar: studentAvatar,
+        time: s.createdAt,
+        lessonTitle: s.lessonId?.title || "Bài tập",
+        courseTitle: s.courseId?.title || "Khóa học",
+        lessonId: s.lessonId?._id,
+        courseId: s.courseId?._id,
+        answers: s.answers,
+      };
+    });
+
+    return res.status(httpStatus.OK).json({ submissions: pendingSubmissions });
+  } catch (error) {
+    console.error("Teacher getPendingSubmissions error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+      message: "Lỗi khi lấy danh sách bài tập chờ chấm.",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * GET /api/v1/teacher/reviews
+ * Lấy toàn bộ đánh giá của học viên cho các khóa học của teacher
+ */
+const getTeacherReviewsList = async (req, res) => {
+  try {
+    const teacherId = req.user.id;
+    const courseIds = await Course.find({ teacherId }).distinct("_id");
+    const Review = require("../models/Review");
+
+    const dbReviews = await Review.find({ courseId: { $in: courseIds } })
+      .sort({ createdAt: -1 })
+      .populate("userId", "username profile")
+      .populate("courseId", "title");
+
+    const formattedReviews = dbReviews.map((r) => {
+      const studentName = r.userId?.profile?.fullName || r.userId?.username || "Học viên";
+      const studentAvatar = r.userId?.profile?.avatarUrl && r.userId?.profile?.avatarUrl !== "default-avatar.png"
+        ? r.userId.profile.avatarUrl
+        : `https://ui-avatars.com/api/?name=${encodeURIComponent(studentName)}&background=064E3B&color=fff`;
+
+      return {
+        id: r._id,
+        name: studentName,
+        avatar: studentAvatar,
+        rating: r.rating,
+        time: r.createdAt,
+        comment: r.comment || "Không để lại nhận xét.",
+        courseTitle: r.courseId?.title || "Khóa học",
+        courseId: r.courseId?._id,
+        teacherReply: r.teacherReply || "",
+      };
+    });
+
+    return res.status(httpStatus.OK).json({ reviews: formattedReviews });
+  } catch (error) {
+    console.error("Teacher getTeacherReviewsList error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+      message: "Lỗi khi lấy danh sách đánh giá.",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * PUT /api/v1/teacher/reviews/:id/reply
+ * Giáo viên trả lời một đánh giá
+ */
+const replyToReview = async (req, res) => {
+  try {
+    const teacherId = req.user.id;
+    const reviewId = req.params.id;
+    const { replyText } = req.body;
+
+    const Review = require("../models/Review");
+    const review = await Review.findById(reviewId).populate("courseId");
+
+    if (!review) {
+      return res.status(httpStatus.NOT_FOUND).json({ message: "Không tìm thấy đánh giá." });
+    }
+
+    // Kiểm tra quyền: khóa học của review này có phải của teacher này không
+    if (review.courseId.teacherId.toString() !== teacherId) {
+      return res.status(httpStatus.FORBIDDEN).json({ message: "Bạn không có quyền trả lời đánh giá này." });
+    }
+
+    review.teacherReply = replyText;
+    await review.save();
+
+    return res.status(httpStatus.OK).json({
+      message: "Đã trả lời đánh giá.",
+      review,
+    });
+  } catch (error) {
+    console.error("Teacher replyToReview error:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
+      message: "Lỗi khi trả lời đánh giá.",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   getDashboard,
   getTeacherCourses,
   getCourseStudents,
+  getPendingSubmissionsList,
+  getTeacherReviewsList,
+  replyToReview,
 };

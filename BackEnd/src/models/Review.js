@@ -23,6 +23,11 @@ const reviewSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    teacherReply: {
+      type: String,
+      default: "",
+      trim: true,
+    },
   },
   { timestamps: true }
 );

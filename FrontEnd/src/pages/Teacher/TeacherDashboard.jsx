@@ -6,18 +6,19 @@ import {
 } from 'lucide-react';
 import { getTeacherDashboard, getTeacherCourses } from '../../services/api';
 import { authService } from '../../services/auth.service';
+import GradingModal from './components/GradingModal';
+import ReplyReviewModal from './components/ReplyReviewModal';
 
 const TeacherDashboard = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [teacherProfile, setTeacherProfile] = useState(null);
   const [recentCourses, setRecentCourses] = useState([]);
+  const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const [selectedReview, setSelectedReview] = useState(null);
 
-  const recentReviews = data?.recentReviews || [];
-  const pendingQAs = [
-    { name: 'Lê Quốc Bảo', avatar: 'https://ui-avatars.com/api/?name=Le+Quoc+Bao&background=f97316&color=fff', time: '09:15 AM', question: 'Làm sao để em triển khai ý tưởng trong bài Essay Writing Task 2 khi gặp chủ đề về Environment?' },
-    { name: 'Nguyễn Mai Phương', avatar: 'https://ui-avatars.com/api/?name=Nguyen+Mai+Phuong&background=a78bfa&color=fff', time: '12:30 AM', question: 'Làm sao để phát âm chuẩn âm đuôi /s/ và /z/ trong tiếng Anh hàng ngày?' },
-  ];
+  const [recentReviews, setRecentReviews] = useState([]);
+  const [pendingSubmissions, setPendingSubmissions] = useState([]);
 
   const formatTimeAgo = (dateString) => {
     if (!dateString) return 'Vừa xong';
@@ -50,6 +51,8 @@ const TeacherDashboard = () => {
         // 2. Lấy dashboard analytics thực
         const dashRes = await getTeacherDashboard();
         setData(dashRes);
+        setPendingSubmissions(dashRes?.pendingSubmissions || []);
+        setRecentReviews(dashRes?.recentReviews || []);
 
         // 3. Lấy danh sách khóa học thực (top 5)
         const coursesRes = await getTeacherCourses({ page: 1, limit: 5 });
@@ -176,9 +179,9 @@ const TeacherDashboard = () => {
           />
           <StatCard
             icon={MessageSquare}
-            label="Câu hỏi chờ"
-            value={pendingQAs.length}
-            sub="Cần phản hồi ngay"
+            label="Bài tập chờ chấm"
+            value={overview.totalPendingSubmissions || 0}
+            sub="Cần đánh giá ngay"
             color="red"
           />
         </div>
@@ -299,9 +302,9 @@ const TeacherDashboard = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="flex items-center justify-between p-6 border-b border-gray-50">
               <h2 className="text-base font-bold text-gray-900">Đánh giá gần đây</h2>
-              <button className="text-sm font-bold text-[#2f6345] hover:text-[#1f3f2d] flex items-center gap-1 transition-colors">
+              <Link to="/teacher/reviews" className="text-sm font-bold text-[#2f6345] hover:text-[#1f3f2d] flex items-center gap-1 transition-colors">
                 Xem tất cả <ArrowRight size={14} />
-              </button>
+              </Link>
             </div>
             <div className="divide-y divide-gray-50">
               {recentReviews.length === 0 ? (
@@ -327,49 +330,97 @@ const TeacherDashboard = () => {
                       <span className="text-[10px] text-gray-400 font-semibold">{formatTimeAgo(r.time)}</span>
                     </div>
                     <p className="text-xs text-gray-500 leading-relaxed mb-3 italic">"{r.comment}"</p>
-                    <button className="text-xs font-bold text-[#2f6345] hover:underline">↩ Trả lời</button>
+                    {r.teacherReply ? (
+                      <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 mt-2">
+                        <p className="text-[11px] font-bold text-gray-700 mb-1">Phản hồi của bạn:</p>
+                        <p className="text-xs text-gray-600 italic">"{r.teacherReply}"</p>
+                      </div>
+                    ) : (
+                      <button 
+                        className="text-xs font-bold text-[#2f6345] hover:underline"
+                        onClick={() => setSelectedReview(r)}
+                      >
+                        ↩ Trả lời
+                      </button>
+                    )}
                   </div>
                 ))
               )}
             </div>
           </div>
 
-          {/* Pending Q&A */}
+          {/* Pending Submissions */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="flex items-center justify-between p-6 border-b border-gray-50">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-gray-900">Câu hỏi chờ</h2>
-                <span className="w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">{pendingQAs.length}</span>
+                <h2 className="text-base font-bold text-gray-900">Bài tập chờ chấm</h2>
+                <span className="w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">{overview.totalPendingSubmissions || 0}</span>
               </div>
-              <button className="text-sm font-bold text-[#2f6345] hover:text-[#1f3f2d] flex items-center gap-1 transition-colors">
-                Phản hồi tất cả <ArrowRight size={14} />
-              </button>
+              <Link to="/teacher/submissions" className="text-sm font-bold text-[#2f6345] hover:text-[#1f3f2d] flex items-center gap-1 transition-colors">
+                Xem tất cả <ArrowRight size={14} />
+              </Link>
             </div>
             <div className="divide-y divide-gray-50">
-              {pendingQAs.map((q, i) => (
-                <div key={i} className="p-5">
-                  <div className="flex items-start gap-3">
-                    <img src={q.avatar} className="w-9 h-9 rounded-full shrink-0 mt-0.5" alt={q.name} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
-                        <p className="text-sm font-bold text-gray-900">{q.name}</p>
-                        <div className="flex items-center gap-1.5 text-xs text-gray-400">
-                          <Clock size={11} /> {q.time}
+              {pendingSubmissions.length === 0 ? (
+                <div className="p-8 text-center text-sm text-gray-400 font-semibold">
+                  Tuyệt vời! Không có bài tập nào đang chờ chấm.
+                </div>
+              ) : (
+                pendingSubmissions.map((s, i) => (
+                  <div key={s.id || i} className="p-5 hover:bg-gray-50/50 transition-colors">
+                    <div className="flex items-start gap-3">
+                      <img src={s.avatar} className="w-9 h-9 rounded-full shrink-0 mt-0.5 object-cover" alt={s.name} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between mb-1">
+                          <p className="text-sm font-bold text-gray-900 truncate">{s.name}</p>
+                          <div className="flex items-center gap-1.5 text-xs text-gray-400 whitespace-nowrap">
+                            <Clock size={11} /> {formatTimeAgo(s.time)}
+                          </div>
                         </div>
+                        <p className="text-sm font-semibold text-[#2f6345] mb-1 truncate">{s.lessonTitle}</p>
+                        <p className="text-xs text-gray-500 mb-3 truncate">Khóa: {s.courseTitle}</p>
+                        <button 
+                          className="px-3.5 py-1.5 bg-[#1f3f2d] hover:bg-[#152a1e] text-white text-xs font-bold rounded-lg transition-all shadow-sm"
+                          onClick={() => setSelectedSubmission(s)}
+                        >
+                          Chấm điểm
+                        </button>
                       </div>
-                      <p className="text-sm text-gray-600 leading-relaxed mb-3">"{q.question}"</p>
-                      <button className="px-3.5 py-1.5 bg-[#1f3f2d] hover:bg-[#152a1e] text-white text-xs font-bold rounded-lg transition-all">
-                        Trả lời
-                      </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
 
         </div>
       </div>
+
+      {selectedSubmission && (
+        <GradingModal
+          submission={selectedSubmission}
+          onClose={() => setSelectedSubmission(null)}
+          onSuccess={(id) => {
+            setPendingSubmissions(prev => prev.filter(s => s.id !== id));
+            setSelectedSubmission(null);
+            // Optionally update total pending
+            if (data && data.overview) {
+              setData({ ...data, overview: { ...data.overview, totalPendingSubmissions: Math.max(0, data.overview.totalPendingSubmissions - 1) } });
+            }
+          }}
+        />
+      )}
+
+      {selectedReview && (
+        <ReplyReviewModal
+          review={selectedReview}
+          onClose={() => setSelectedReview(null)}
+          onSuccess={(id, replyText) => {
+            setRecentReviews(prev => prev.map(r => r.id === id ? { ...r, teacherReply: replyText } : r));
+            setSelectedReview(null);
+          }}
+        />
+      )}
     </div>
   );
 };

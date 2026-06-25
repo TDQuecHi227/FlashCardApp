@@ -34,7 +34,7 @@ const verifyVNPayReturn = (vnpParams) => {
 
   const hmac = crypto.createHmac(
     "sha512",
-    process.env.VNP_HASHSECRET
+    (process.env.VNP_HASHSECRET || "1WGCCFFCQXYNFXWFUHK6N8D80CNKFEL0").trim()
   );
 
   const signed = hmac

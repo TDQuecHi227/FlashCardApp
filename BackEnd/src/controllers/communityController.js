@@ -181,6 +181,30 @@ const createComment = async (req, res) => {
       },
     };
 
+    // Publish POST_COMMENTED event to Redis Stream if someone else comments on their post
+    if (post.author && post.author.toString() !== authorId.toString()) {
+      try {
+        const { publishEvent } = require("../services/redisStreamService");
+        const { NOTIFICATION_EVENT_TYPES } = require("../utils/notificationConstants");
+
+        const commenterName = comment.author?.profile?.fullName || comment.author?.username || "Thành viên";
+        await publishEvent("mystream:notifications", {
+          eventType: NOTIFICATION_EVENT_TYPES.POST_COMMENTED,
+          recipientId: post.author.toString(),
+          payload: {
+            postId: post._id.toString(),
+            postTitle: post.title,
+            commentId: comment._id.toString(),
+            authorId: authorId.toString(),
+            authorName: commenterName,
+          },
+          createdAt: new Date().toISOString()
+        });
+      } catch (streamError) {
+        console.error("Lỗi khi publish event bình luận bài viết vào Redis Stream:", streamError);
+      }
+    }
+
     return res.status(httpStatus.CREATED).json(formattedComment);
   } catch (error) {
     console.error("Error in createComment:", error);

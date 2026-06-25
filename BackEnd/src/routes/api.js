@@ -132,6 +132,24 @@ const initAPI = (app) => {
     teacherController.getCourseStudents,
   );
   router.get(
+    "/teacher/submissions/pending",
+    verifyToken,
+    authorizeRole("teacher"),
+    teacherController.getPendingSubmissionsList,
+  );
+  router.get(
+    "/teacher/reviews",
+    verifyToken,
+    authorizeRole("teacher"),
+    teacherController.getTeacherReviewsList,
+  );
+  router.put(
+    "/teacher/reviews/:id/reply",
+    verifyToken,
+    authorizeRole("teacher"),
+    teacherController.replyToReview,
+  );
+  router.get(
     "/teacher/analytics",
     verifyToken,
     authorizeRole("teacher"),
@@ -237,6 +255,10 @@ const initAPI = (app) => {
   // Api Notification
   router.post("/fcm-token", notificationController.saveFcmToken);
   router.get("/test-fcm", notificationController.sendTestNotification);
+  router.get("/notifications", verifyToken, notificationController.getNotifications);
+  router.get("/notifications/unread-count", verifyToken, notificationController.getUnreadCount);
+  router.patch("/notifications/read-all", verifyToken, notificationController.markAllRead);
+  router.patch("/notifications/:id/read", verifyToken, notificationController.markNotificationRead);
   // End Api Notification
 
   // Api Order
