@@ -400,8 +400,10 @@ const Home = () => {
                 const userName = review.userId?.profile?.fullName
                   || review.userId?.username
                   || 'Học viên';
-                const avatarUrl = review.userId?.profile?.avatarUrl
-                  || `https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}&background=random&color=fff`;
+                const userAvatar = review.userId?.profile?.avatarUrl;
+                const avatarUrl = (!userAvatar || userAvatar === 'default-avatar.png')
+                  ? `https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}&background=random&color=fff`
+                  : userAvatar;
                 return (
                   <div key={review._id} className="bg-white p-8 rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-50">
                     <div className="flex items-center gap-4 mb-6">

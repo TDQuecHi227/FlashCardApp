@@ -79,7 +79,9 @@ const TeacherHeader = ({ user, handleLogout }) => {
                     <p className="text-[10px] text-[#10B981] font-bold uppercase tracking-wide">Teacher</p>
                   </div>
                   <img
-                    src={user.profile?.avatarUrl || `https://ui-avatars.com/api/?name=${user.username}&background=10B981&color=fff`}
+                    src={(!user.profile?.avatarUrl || user.profile?.avatarUrl === 'default-avatar.png')
+                      ? `https://ui-avatars.com/api/?name=${user.username}&background=10B981&color=fff`
+                      : user.profile.avatarUrl}
                     className="w-9 h-9 rounded-full border-2 border-[#10B981] object-cover"
                     alt="Avatar"
                   />

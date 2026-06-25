@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   ThumbsUp, 
   MessageSquare, 
@@ -19,6 +20,35 @@ import {
 import { authService } from '../../services/auth.service';
 import { communityService } from '../../services/community.service';
 
+const UPCOMING_EVENTS = [
+  {
+    id: 1,
+    title: "Workshop: Phá đảo Listening",
+    month: "TH11",
+    day: "24",
+    time: "20:00",
+    location: "Trực tuyến Zoom",
+    duration: "90 phút",
+    organizer: "Đội ngũ chuyên gia EduLingo",
+    description: "Một buổi chia sẻ chuyên sâu về các phương pháp luyện nghe tiếng Anh hiệu quả, cách khắc phục lỗi phân tâm khi nghe và cách tối ưu điểm số phần Listening. Bạn sẽ được cung cấp tài liệu tự học và công thức luyện nghe độc quyền.",
+    image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80",
+    zoomLink: "https://zoom.us/j/84930194857?pwd=EduLingoListeningWorkshop",
+  },
+  {
+    id: 2,
+    title: "Offline: Coffee & English Talk",
+    month: "TH11",
+    day: "28",
+    time: "09:00",
+    location: "Cà phê HighLands, Quận 1, TP.HCM",
+    duration: "180 phút",
+    organizer: "CLB Tiếng Anh EduLingo",
+    description: "Cơ hội gặp gỡ, giao lưu và nói chuyện tiếng Anh trong không gian quán cà phê thoải mái. Buổi offline có sự tham gia của các giáo viên bản xứ, giúp bạn luyện nói phản xạ, sửa phát âm và mở rộng mối quan hệ.",
+    image: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80",
+    zoomLink: "https://zoom.us/j/91029384756?pwd=EduLingoCoffeeTalk",
+  }
+];
+
 const Community = () => {
   const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
   const [user, setUser] = useState(null);
@@ -28,10 +58,44 @@ const Community = () => {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [postCommentsState, setPostCommentsState] = useState({});
+  const [topContributors, setTopContributors] = useState([]);
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [registeringEventId, setRegisteringEventId] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [isEditingEvent, setIsEditingEvent] = useState(false);
+  const [editEventForm, setEditEventForm] = useState({
+    title: '',
+    month: '',
+    day: '',
+    time: '',
+    location: '',
+    duration: '',
+    organizer: '',
+    description: '',
+    zoomLink: '',
+  });
+
+  useEffect(() => {
+    if (selectedEvent) {
+      setEditEventForm({
+        title: selectedEvent.title || '',
+        month: selectedEvent.month || '',
+        day: selectedEvent.day || '',
+        time: selectedEvent.time || '',
+        location: selectedEvent.location || '',
+        duration: selectedEvent.duration || '',
+        organizer: selectedEvent.organizer || '',
+        description: selectedEvent.description || '',
+        zoomLink: selectedEvent.zoomLink || '',
+      });
+    } else {
+      setIsEditingEvent(false);
+    }
+  }, [selectedEvent]);
 
   const getAvatarUrl = (avatar, name = 'User') => {
     if (!avatar || avatar === 'default-avatar.png') {
-      return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=064E3B&color=fff`;
+      return "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff' style='background:%23045e3f;padding:4px;width:100%;height:100%;'><path fill-rule='evenodd' d='M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z' clip-rule='evenodd' /></svg>";
     }
     return avatar;
   };
@@ -104,8 +168,61 @@ const Community = () => {
     }
   };
 
+  const fetchTopContributors = async () => {
+    try {
+      const data = await communityService.getTopContributors();
+      setTopContributors(data);
+    } catch (error) {
+      console.error("Failed to fetch top contributors:", error);
+    }
+  };
+
+  const handleRegisterEvent = async (event) => {
+    if (!isLoggedIn) {
+      alert("Vui lòng đăng nhập để đăng ký tham gia sự kiện!");
+      return;
+    }
+
+    try {
+      setRegisteringEventId(event._id || event.id);
+      await communityService.registerEvent(event);
+      alert(`Đăng ký thành công! Link Zoom và thông tin chi tiết của sự kiện "${event.title}" đã được gửi tới email của bạn.`);
+      setSelectedEvent(null);
+    } catch (error) {
+      console.error("Failed to register event:", error);
+      alert(error.message || "Không thể đăng ký sự kiện. Vui lòng thử lại sau.");
+    } finally {
+      setRegisteringEventId(null);
+    }
+  };
+
+  const fetchEvents = async () => {
+    try {
+      const data = await communityService.getEvents();
+      setEvents(data);
+    } catch (error) {
+      console.error("Failed to fetch events:", error);
+    }
+  };
+
+  const handleSaveEvent = async (e) => {
+    e.preventDefault();
+    try {
+      const updatedData = await communityService.updateEvent(selectedEvent._id || selectedEvent.id, editEventForm);
+      setEvents(prev => prev.map(ev => (ev._id === updatedData._id || ev.id === updatedData._id) ? updatedData : ev));
+      setSelectedEvent(updatedData);
+      setIsEditingEvent(false);
+      alert("Cập nhật sự kiện thành công!");
+    } catch (error) {
+      console.error("Failed to update event:", error);
+      alert(error.message || "Không thể cập nhật sự kiện. Vui lòng thử lại.");
+    }
+  };
+
   useEffect(() => {
     fetchPosts();
+    fetchTopContributors();
+    fetchEvents();
   }, []);
 
   const handleLike = async (postId) => {
@@ -169,6 +286,7 @@ const Community = () => {
       setComposerTitle('');
       setComposerText('');
       setComposerCategory('Discussion');
+      fetchTopContributors();
     } catch (error) {
       console.error("Failed to submit post:", error);
       alert(error.message || "Không thể đăng bài viết");
@@ -249,6 +367,7 @@ const Community = () => {
     try {
       await communityService.deletePost(postId);
       setPosts(prevPosts => prevPosts.filter(post => post.id !== postId));
+      fetchTopContributors();
     } catch (error) {
       console.error("Failed to delete post:", error);
       alert(error.message || "Không thể xóa bài viết");
@@ -505,54 +624,35 @@ const Community = () => {
 
               {/* Contributors list */}
               <div className="space-y-4 mb-6">
-                {/* Contributor 1 */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="w-5 text-center text-sm font-extrabold text-yellow-500">1</span>
-                    <img 
-                      src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150" 
-                      alt="Trần Đại" 
-                      className="w-9 h-9 rounded-full object-cover border border-gray-50"
-                    />
-                    <div>
-                      <h4 className="text-xs font-bold text-gray-900">Trần Đại</h4>
-                      <p className="text-[10px] text-gray-400 font-semibold">2,450 điểm</p>
+                {topContributors.length === 0 ? (
+                  <p className="text-xs text-gray-400 font-medium text-center py-4">Chưa có đóng góp nào</p>
+                ) : (
+                  topContributors.map((contributor) => (
+                    <div key={contributor.userId} className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className={`w-5 text-center text-sm font-extrabold ${
+                          contributor.rank === 1 ? 'text-yellow-500' :
+                          contributor.rank === 2 ? 'text-gray-400' :
+                          contributor.rank === 3 ? 'text-amber-600' : 'text-gray-400'
+                        }`}>
+                          {contributor.rank}
+                        </span>
+                        <img 
+                          src={getAvatarUrl(contributor.avatar, contributor.name)} 
+                          alt={contributor.name} 
+                          className="w-9 h-9 rounded-full object-cover border border-gray-50"
+                        />
+                        <div>
+                          <h4 className="text-xs font-bold text-gray-900">{contributor.name}</h4>
+                          <p className="text-[10px] text-gray-400 font-semibold">{contributor.points.toLocaleString()} điểm ({contributor.postCount} bài)</p>
+                        </div>
+                      </div>
+                      {contributor.rank === 1 && (
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white shadow-sm mr-1"></span>
+                      )}
                     </div>
-                  </div>
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] border border-white shadow-sm mr-1"></span>
-                </div>
-
-                {/* Contributor 2 */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="w-5 text-center text-sm font-extrabold text-gray-400">2</span>
-                    <img 
-                      src="https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150" 
-                      alt="Ngọc Bích" 
-                      className="w-9 h-9 rounded-full object-cover border border-gray-50"
-                    />
-                    <div>
-                      <h4 className="text-xs font-bold text-gray-900">Ngọc Bích</h4>
-                      <p className="text-[10px] text-gray-400 font-semibold">2,120 điểm</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Contributor 3 */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="w-5 text-center text-sm font-extrabold text-amber-600">3</span>
-                    <img 
-                      src="https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=150" 
-                      alt="Quốc Bảo" 
-                      className="w-9 h-9 rounded-full object-cover border border-gray-50"
-                    />
-                    <div>
-                      <h4 className="text-xs font-bold text-gray-900">Quốc Bảo</h4>
-                      <p className="text-[10px] text-gray-400 font-semibold">1,980 điểm</p>
-                    </div>
-                  </div>
-                </div>
+                  ))
+                )}
               </div>
 
               {/* View all button */}
@@ -566,47 +666,35 @@ const Community = () => {
               <h3 className="font-extrabold text-gray-900 text-sm sm:text-base tracking-tight">Sự Kiện Sắp Tới</h3>
               
               <div className="space-y-4">
-                {/* Event 1 */}
-                <div className="flex gap-4 items-start">
-                  {/* Date badge */}
-                  <div className="bg-[#f4f9f6] border border-emerald-50 rounded-2xl p-2.5 text-center w-12 shrink-0">
-                    <p className="text-[9px] font-black text-emerald-600 uppercase tracking-widest">TH11</p>
-                    <p className="text-lg font-black text-gray-900 mt-0.5 leading-none">24</p>
-                  </div>
+                {events.length === 0 ? (
+                  <p className="text-xs text-gray-400 font-medium text-center py-4">Chưa có sự kiện nào sắp tới</p>
+                ) : (
+                  events.map(event => (
+                    <div 
+                      key={event._id || event.id} 
+                      onClick={() => setSelectedEvent(event)}
+                      className="flex gap-4 items-start p-2 rounded-2xl hover:bg-gray-50/80 transition-all cursor-pointer border border-transparent hover:border-gray-100"
+                    >
+                      {/* Date badge */}
+                      <div className="bg-[#f4f9f6] border border-emerald-50 rounded-2xl p-2.5 text-center w-12 shrink-0">
+                        <p className="text-[9px] font-black text-emerald-600 uppercase tracking-widest">{event.month}</p>
+                        <p className="text-lg font-black text-gray-900 mt-0.5 leading-none">{event.day}</p>
+                      </div>
 
-                  <div className="space-y-2">
-                    <div>
-                      <h4 className="text-xs font-extrabold text-gray-900 leading-snug">Workshop: Phá đảo Listening</h4>
-                      <p className="text-[10px] text-gray-400 font-semibold mt-1">20:00 • Trực tuyến Zoom</p>
+                      <div className="space-y-2">
+                        <div>
+                          <h4 className="text-xs font-extrabold text-gray-900 leading-snug hover:text-[#064E3B] transition-colors">{event.title}</h4>
+                          <p className="text-[10px] text-gray-400 font-semibold mt-1">{event.time} • {event.location}</p>
+                        </div>
+                        
+                        <button className="text-[10px] font-extrabold text-emerald-600 hover:text-[#064E3B] flex items-center gap-0.5 cursor-pointer">
+                          <span>Chi tiết sự kiện</span>
+                          <ChevronRight size={10} />
+                        </button>
+                      </div>
                     </div>
-                    
-                    <button className="text-[10px] font-extrabold text-emerald-600 hover:text-[#064E3B] flex items-center gap-0.5 cursor-pointer">
-                      <span>Đăng ký ngay</span>
-                      <ChevronRight size={10} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Event 2 */}
-                <div className="flex gap-4 items-start">
-                  {/* Date badge */}
-                  <div className="bg-[#f4f9f6] border border-emerald-50 rounded-2xl p-2.5 text-center w-12 shrink-0">
-                    <p className="text-[9px] font-black text-emerald-600 uppercase tracking-widest">TH11</p>
-                    <p className="text-lg font-black text-gray-900 mt-0.5 leading-none">28</p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div>
-                      <h4 className="text-xs font-extrabold text-gray-900 leading-snug">Offline: Coffee & English Talk</h4>
-                      <p className="text-[10px] text-gray-400 font-semibold mt-1">09:00 • Quận 1, TP.HCM</p>
-                    </div>
-                    
-                    <button className="text-[10px] font-extrabold text-emerald-600 hover:text-[#064E3B] flex items-center gap-0.5 cursor-pointer">
-                      <span>Tham gia nhóm</span>
-                      <ChevronRight size={10} />
-                    </button>
-                  </div>
-                </div>
+                  ))
+                )}
               </div>
             </div>
 
@@ -636,9 +724,12 @@ const Community = () => {
                 </li>
               </ul>
 
-              <button className="w-full py-3 bg-white hover:bg-emerald-50 text-[#064E3B] text-xs font-bold rounded-2xl transition-all cursor-pointer shadow-sm">
+              <Link 
+                to="/terms-of-service" 
+                className="block w-full text-center py-3 bg-white hover:bg-emerald-50 text-[#064E3B] text-xs font-bold rounded-2xl transition-all shadow-sm"
+              >
                 Đọc toàn bộ quy tắc
-              </button>
+              </Link>
             </div>
 
           </div>
@@ -646,6 +737,240 @@ const Community = () => {
         </div>
 
       </div>
+
+      {/* Event Detail Modal */}
+      {selectedEvent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-gray-100 transform transition-all scale-100 duration-300">
+            {isEditingEvent ? (
+              <form onSubmit={handleSaveEvent} className="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+                <div className="flex justify-between items-center border-b border-gray-100 pb-3">
+                  <h3 className="text-sm font-black text-gray-900">
+                    Chỉnh Sửa Thông Tin Sự Kiện
+                  </h3>
+                  <button 
+                    type="button"
+                    onClick={() => setIsEditingEvent(false)}
+                    className="text-gray-400 hover:text-gray-600 font-bold text-sm"
+                  >
+                    ✕
+                  </button>
+                </div>
+                
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-[#064E3B] uppercase tracking-wider">Tiêu đề sự kiện</label>
+                  <input
+                    type="text"
+                    required
+                    value={editEventForm.title}
+                    onChange={e => setEditEventForm({ ...editEventForm, title: e.target.value })}
+                    className="w-full bg-[#f4f9f6] text-xs text-gray-800 px-3 py-2.5 rounded-xl border border-emerald-100/50 focus:ring-2 focus:ring-[#064E3B]/20 outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-[#064E3B] uppercase tracking-wider">Tháng (TH11)</label>
+                    <input
+                      type="text"
+                      required
+                      value={editEventForm.month}
+                      onChange={e => setEditEventForm({ ...editEventForm, month: e.target.value })}
+                      className="w-full bg-[#f4f9f6] text-xs text-gray-800 px-3 py-2.5 rounded-xl border border-emerald-100/50 focus:ring-2 focus:ring-[#064E3B]/20 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-[#064E3B] uppercase tracking-wider">Ngày</label>
+                    <input
+                      type="text"
+                      required
+                      value={editEventForm.day}
+                      onChange={e => setEditEventForm({ ...editEventForm, day: e.target.value })}
+                      className="w-full bg-[#f4f9f6] text-xs text-gray-800 px-3 py-2.5 rounded-xl border border-emerald-100/50 focus:ring-2 focus:ring-[#064E3B]/20 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-[#064E3B] uppercase tracking-wider">Giờ</label>
+                    <input
+                      type="text"
+                      required
+                      value={editEventForm.time}
+                      onChange={e => setEditEventForm({ ...editEventForm, time: e.target.value })}
+                      className="w-full bg-[#f4f9f6] text-xs text-gray-800 px-3 py-2.5 rounded-xl border border-emerald-100/50 focus:ring-2 focus:ring-[#064E3B]/20 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-[#064E3B] uppercase tracking-wider">Thời lượng</label>
+                    <input
+                      type="text"
+                      required
+                      value={editEventForm.duration}
+                      onChange={e => setEditEventForm({ ...editEventForm, duration: e.target.value })}
+                      className="w-full bg-[#f4f9f6] text-xs text-gray-800 px-3 py-2.5 rounded-xl border border-emerald-100/50 focus:ring-2 focus:ring-[#064E3B]/20 outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-[#064E3B] uppercase tracking-wider">Người tổ chức</label>
+                    <input
+                      type="text"
+                      required
+                      value={editEventForm.organizer}
+                      onChange={e => setEditEventForm({ ...editEventForm, organizer: e.target.value })}
+                      className="w-full bg-[#f4f9f6] text-xs text-gray-800 px-3 py-2.5 rounded-xl border border-emerald-100/50 focus:ring-2 focus:ring-[#064E3B]/20 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-[#064E3B] uppercase tracking-wider">Địa điểm</label>
+                  <input
+                    type="text"
+                    required
+                    value={editEventForm.location}
+                    onChange={e => setEditEventForm({ ...editEventForm, location: e.target.value })}
+                    className="w-full bg-[#f4f9f6] text-xs text-gray-800 px-3 py-2.5 rounded-xl border border-emerald-100/50 focus:ring-2 focus:ring-[#064E3B]/20 outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-[#064E3B] uppercase tracking-wider">Đường dẫn Zoom (Zoom Link)</label>
+                  <input
+                    type="text"
+                    required
+                    value={editEventForm.zoomLink}
+                    onChange={e => setEditEventForm({ ...editEventForm, zoomLink: e.target.value })}
+                    className="w-full bg-[#f4f9f6] text-xs text-gray-800 px-3 py-2.5 rounded-xl border border-emerald-100/50 focus:ring-2 focus:ring-[#064E3B]/20 outline-none font-mono"
+                    placeholder="https://zoom.us/..."
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-[#064E3B] uppercase tracking-wider">Mô tả sự kiện</label>
+                  <textarea
+                    required
+                    rows="3"
+                    value={editEventForm.description}
+                    onChange={e => setEditEventForm({ ...editEventForm, description: e.target.value })}
+                    className="w-full bg-[#f4f9f6] text-xs text-gray-800 p-3 rounded-xl border border-emerald-100/50 focus:ring-2 focus:ring-[#064E3B]/20 outline-none resize-none"
+                  ></textarea>
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingEvent(false)}
+                    className="flex-grow py-3 border border-gray-200 hover:bg-gray-50 text-gray-600 text-xs font-bold rounded-2xl transition-all cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-grow py-3 bg-[#064E3B] hover:bg-[#043427] text-white text-xs font-bold rounded-2xl transition-all cursor-pointer shadow-sm"
+                  >
+                    Lưu thay đổi
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                {/* Modal Image Header */}
+                <div className="relative h-48 w-full bg-emerald-950">
+                  <img 
+                    src={selectedEvent.image} 
+                    alt={selectedEvent.title} 
+                    className="w-full h-full object-cover opacity-80"
+                  />
+                  <button 
+                    onClick={() => setSelectedEvent(null)}
+                    className="absolute top-4 right-4 bg-black/45 hover:bg-black/65 text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer font-bold text-sm"
+                  >
+                    ✕
+                  </button>
+                  <div className="absolute bottom-4 left-6 right-6">
+                    <span className="px-3 py-1 bg-emerald-600 text-white text-[10px] font-black rounded-full uppercase tracking-wider">
+                      Sự kiện
+                    </span>
+                    <h3 className="text-lg font-black text-white mt-2 drop-shadow-md leading-tight">
+                      {selectedEvent.title}
+                    </h3>
+                  </div>
+                </div>
+
+                {/* Modal Content */}
+                <div className="p-6 space-y-4">
+                  <div className="grid grid-cols-2 gap-4 text-xs">
+                    <div className="space-y-1 bg-[#f4f9f6] p-3 rounded-2xl border border-emerald-50">
+                      <span className="text-gray-400 font-semibold">Thời gian</span>
+                      <p className="font-extrabold text-[#064E3B]">{selectedEvent.day} {selectedEvent.month} • {selectedEvent.time}</p>
+                    </div>
+                    <div className="space-y-1 bg-[#f4f9f6] p-3 rounded-2xl border border-emerald-50">
+                      <span className="text-gray-400 font-semibold">Thời lượng</span>
+                      <p className="font-extrabold text-[#064E3B]">{selectedEvent.duration}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 text-xs">
+                    <span className="text-gray-400 font-semibold">Địa điểm</span>
+                    <p className="font-bold text-gray-800">{selectedEvent.location}</p>
+                  </div>
+
+                  {selectedEvent.zoomLink && (
+                    <div className="space-y-1 text-xs">
+                      <span className="text-gray-400 font-semibold">Đường dẫn Zoom</span>
+                      <p className="font-bold text-emerald-700 break-all">{selectedEvent.zoomLink}</p>
+                    </div>
+                  )}
+
+                  <div className="space-y-1 text-xs">
+                    <span className="text-gray-400 font-semibold">Người tổ chức</span>
+                    <p className="font-bold text-gray-800">{selectedEvent.organizer}</p>
+                  </div>
+
+                  <div className="space-y-1.5 text-xs">
+                    <span className="text-gray-400 font-semibold">Mô tả chi tiết</span>
+                    <p className="text-gray-600 font-medium leading-relaxed">{selectedEvent.description}</p>
+                  </div>
+
+                  {/* Modal Actions */}
+                  <div className="flex gap-3 pt-2">
+                    <button 
+                      onClick={() => setSelectedEvent(null)}
+                      className="flex-grow py-3 border border-gray-200 hover:bg-gray-50 text-gray-600 text-xs font-bold rounded-2xl transition-all cursor-pointer"
+                    >
+                      Đóng
+                    </button>
+                    {user?.role === 'admin' && (
+                      <button 
+                        onClick={() => setIsEditingEvent(true)}
+                        className="flex-grow py-3 border border-[#064E3B] hover:bg-emerald-50 text-[#064E3B] text-xs font-bold rounded-2xl transition-all cursor-pointer"
+                      >
+                        Chỉnh sửa
+                      </button>
+                    )}
+                    <button 
+                      onClick={() => handleRegisterEvent(selectedEvent)}
+                      disabled={registeringEventId === selectedEvent.id || registeringEventId === selectedEvent._id}
+                      className="flex-grow py-3 bg-[#064E3B] hover:bg-[#043427] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-2xl transition-all cursor-pointer shadow-md flex items-center justify-center gap-1.5"
+                    >
+                      {registeringEventId === selectedEvent.id || registeringEventId === selectedEvent._id ? (
+                        <>
+                          <Loader2 size={14} className="animate-spin" />
+                          <span>Đang đăng ký...</span>
+                        </>
+                      ) : (
+                        <span>Đăng ký tham gia</span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

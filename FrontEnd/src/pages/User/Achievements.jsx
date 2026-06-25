@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Flame, 
-  Star, 
-  Trophy, 
-  Calendar, 
-  Globe, 
-  Award, 
-  Download, 
-  Flag, 
+import {
+  Flame,
+  Star,
+  Trophy,
+  Calendar,
+  Globe,
+  Award,
+  Download,
+  Flag,
   ArrowRight,
   BookOpen,
   Lock,
@@ -215,15 +215,15 @@ const Achievements = () => {
   return (
     <div className="min-h-screen bg-[#f4f9f6] pt-28 pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Profile Card Header */}
         <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8 mb-8 flex flex-col lg:flex-row items-center justify-between gap-8">
           <div className="flex flex-col sm:flex-row items-center gap-6 w-full lg:w-auto">
             {/* Avatar Section with badge overlay */}
             <div className="relative">
-              <img 
-                src={displayAvatar} 
-                alt={displayName} 
+              <img
+                src={displayAvatar}
+                alt={displayName}
                 className="w-24 h-24 rounded-full border-4 border-white shadow-md object-cover bg-gray-50"
                 onError={(e) => { e.target.src = defaultAvatar; }}
               />
@@ -238,7 +238,7 @@ const Achievements = () => {
               <p className="text-sm text-gray-500 mb-4 font-semibold">
                 Học giả cấp độ {level} • {getJoinedDateText()}
               </p>
-              
+
               {/* Level XP Progress Bar */}
               <div className="w-full sm:w-80">
                 <div className="w-full h-3 bg-gray-100 rounded-full overflow-hidden mb-2">
@@ -288,10 +288,10 @@ const Achievements = () => {
 
         {/* Main Grid: Left and Right Columns */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
+
           {/* Left Column (8 cols): Badges & Certificates */}
           <div className="lg:col-span-8 space-y-8">
-            
+
             {/* Badges & Titles Section */}
             <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
               <div className="flex justify-between items-center mb-6">
@@ -343,7 +343,7 @@ const Achievements = () => {
                   <p className="text-xs text-gray-400 mb-4 max-w-[200px] leading-relaxed">
                     Duy trì học tập liên tục trong 30 ngày
                   </p>
-                  
+
                   {/* Progress bar for streak badge */}
                   <div className="w-32 mb-2">
                     <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden mb-1">
@@ -375,7 +375,7 @@ const Achievements = () => {
             {/* Course Certificates Section */}
             <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 md:p-8">
               <h2 className="text-lg font-bold text-gray-900 mb-6">Chứng chỉ khóa học</h2>
-              
+
               <div className="space-y-4">
                 {/* Certificate 1 */}
                 <div className="border border-gray-100 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-emerald-500/20 transition-all">
@@ -392,8 +392,8 @@ const Achievements = () => {
                       </p>
                     </div>
                   </div>
-                  
-                  <button 
+
+                  <button
                     onClick={() => handleDownloadCertificate('Basic Conversational English (A1)', '12/02/2024', '94%')}
                     className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#064E3B] hover:bg-[#043427] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-[#064E3B]/10 cursor-pointer self-start sm:self-auto"
                   >
@@ -417,8 +417,8 @@ const Achievements = () => {
                       </p>
                     </div>
                   </div>
-                  
-                  <button 
+
+                  <button
                     onClick={() => handleDownloadCertificate('Advanced Grammar: Conditionals', '28/03/2024', '88%')}
                     className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#064E3B] hover:bg-[#043427] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-[#064E3B]/10 cursor-pointer self-start sm:self-auto"
                   >
@@ -433,7 +433,7 @@ const Achievements = () => {
 
           {/* Right Column (4 cols): Leaderboard & Weekly Goals */}
           <div className="lg:col-span-4 space-y-8">
-            
+
             {/* Leaderboard Section */}
             <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6">
               <div className="flex items-center justify-between mb-6">
@@ -446,28 +446,26 @@ const Achievements = () => {
                   <p className="text-center py-6 text-xs text-gray-400 font-medium">Đang tải bảng xếp hạng...</p>
                 ) : (
                   leaderboard.map((item, idx) => (
-                    <div 
+                    <div
                       key={idx}
-                      className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${
-                        item.isUser 
-                          ? 'bg-[#eefcf5] border-[#10B981]/30 ring-1 ring-[#10B981]/10' 
+                      className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${item.isUser
+                          ? 'bg-[#eefcf5] border-[#10B981]/30 ring-1 ring-[#10B981]/10'
                           : 'bg-white border-gray-50'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         {/* Rank Number */}
-                        <span className={`w-5 text-center text-sm font-extrabold ${
-                          item.rank === 1 ? 'text-yellow-500' :
-                          item.rank === 2 ? 'text-gray-400' :
-                          item.rank === 3 ? 'text-amber-600' : 'text-gray-500'
-                        }`}>
+                        <span className={`w-5 text-center text-sm font-extrabold ${item.rank === 1 ? 'text-yellow-500' :
+                            item.rank === 2 ? 'text-gray-400' :
+                              item.rank === 3 ? 'text-amber-600' : 'text-gray-500'
+                          }`}>
                           {item.rank}
                         </span>
-                        
+
                         {/* Avatar */}
-                        <img 
-                          src={getAvatarUrl(item.avatar, item.name)} 
-                          alt={item.name} 
+                        <img
+                          src={getAvatarUrl(item.avatar, item.name)}
+                          alt={item.name}
                           className="w-9 h-9 rounded-full object-cover border border-gray-100"
                           onError={(e) => { e.target.src = defaultAvatar; }}
                         />
@@ -503,7 +501,7 @@ const Achievements = () => {
             <div className="bg-[#064E3B] rounded-3xl p-6 text-white shadow-lg shadow-emerald-950/20 relative overflow-hidden">
               {/* Background accent glow */}
               <div className="absolute -right-10 -bottom-10 w-32 h-32 rounded-full bg-emerald-500/10 blur-xl"></div>
-              
+
               <div className="flex items-center gap-2.5 mb-4">
                 <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
                   <Flag size={16} className="text-emerald-300 fill-emerald-300" />
@@ -520,7 +518,7 @@ const Achievements = () => {
                 <div className="w-full h-2 bg-emerald-950/50 rounded-full overflow-hidden">
                   <div className="h-full bg-white rounded-full" style={{ width: '80%' }}></div>
                 </div>
-                
+
                 <div className="flex justify-between items-center text-[10px] font-black text-emerald-200/90 tracking-wider">
                   <span>800 XP</span>
                   <span>1000 XP</span>
