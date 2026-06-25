@@ -207,6 +207,53 @@ const completeLesson = async (req, res) => {
     }
 };
 
+const submitQuizAttempt = async (req, res) => {
+    try {
+        const { courseId, lessonId } = req.params;
+        const { answers, score, passed } = req.body;
+        
+        const QuizAttempt = require("../models/QuizAttempt");
+        const attempt = new QuizAttempt({
+            userId: req.user.id,
+            courseId,
+            lessonId,
+            answers,
+            score,
+            passed
+        });
+        await attempt.save();
+
+        if (passed) {
+            const Enrollment = require("../models/Enrollment");
+            await Enrollment.updateOne(
+                { userId: req.user.id, courseId, status: "active" },
+                { $addToSet: { completedQuizzes: lessonId } }
+            );
+        }
+
+        return res.status(200).json({ message: "Attempt submitted successfully", attempt });
+    } catch (error) {
+        return res.status(500).json({ message: "Error submitting attempt", error: error.message });
+    }
+}
+
+const getQuizAttempts = async (req, res) => {
+    try {
+        const { courseId, lessonId } = req.params;
+        const QuizAttempt = require("../models/QuizAttempt");
+        
+        const attempts = await QuizAttempt.find({
+            userId: req.user.id,
+            courseId,
+            lessonId
+        }).sort({ createdAt: -1 });
+
+        return res.status(200).json({ attempts });
+    } catch (error) {
+        return res.status(500).json({ message: "Error fetching attempts", error: error.message });
+    }
+}
+
 module.exports = {
     getAllCourses,
     getCourseDetail,
@@ -216,5 +263,7 @@ module.exports = {
     moderateCourse,
     getMyCourses,
     updateCourse,
-    completeLesson
+    completeLesson,
+    submitQuizAttempt,
+    getQuizAttempts
 }

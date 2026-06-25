@@ -147,34 +147,47 @@ const CourseDetail = () => {
         
         let desc = {};
         try { desc = JSON.parse(lesson.description || '{}'); } catch(e) {}
-
+        
         let status = 'locked';
-        const completedLessons = course?.enrollment?.lessonsCompleted || 0;
+        
+        if (course.isEnrolled) {
+          const completedLessons = course.enrollment?.lessonsCompleted || 0;
+          const completedQuizzes = course.enrollment?.completedQuizzes || [];
+          
+          if (lesson.type === 'quiz') {
+            // Logic mở khóa bài tập/kiểm tra
+            const reqId = desc.settings?.prerequisiteLessonId;
+            let isUnlocked = false;
 
-        if (lesson.type === 'quiz') {
-          // Logic mở khóa bài tập/kiểm tra
-          if (desc.settings?.prerequisiteLessonId) {
-            const prereqIndex = lessonIndices[desc.settings.prerequisiteLessonId];
-            if (prereqIndex !== undefined && prereqIndex < completedLessons) {
-              status = 'active'; 
+            if (reqId) {
+              const prereqIndex = lessonIndices[reqId];
+              if (prereqIndex !== undefined && prereqIndex < completedLessons) {
+                isUnlocked = true;
+              }
+            } else {
+              isUnlocked = true; // Không yêu cầu -> luôn mở
+            }
+            
+            if (isUnlocked) {
+              if (completedQuizzes.includes(lesson._id.toString())) {
+                status = 'completed';
+              } else {
+                status = 'active';
+              }
             } else {
               status = 'locked';
             }
           } else {
-            status = 'active'; // Không yêu cầu -> luôn mở
-          }
-        } else {
-          // Logic học tuần tự cho bài giảng
-          if (course?.enrollment) {
+            // Logic học tuần tự cho bài giảng
             if (actualLessonIndex < completedLessons) {
               status = 'completed';
             } else if (actualLessonIndex === completedLessons) {
               status = 'active';
             }
-          } else {
-            if (actualLessonIndex === 0) status = 'active';
-            else if (actualLessonIndex === 1) status = 'completed';
           }
+        } else {
+          // Preview mode
+          if (actualLessonIndex === 0) status = 'active';
         }
 
         const mappedLesson = {
@@ -252,6 +265,8 @@ const CourseDetail = () => {
       } else {
         toast.info(`Bài giảng "${item.title}" chưa có video.`);
       }
+    } else if (item.type === 'quiz') {
+      navigate(`/courses/${course._id}/quiz/${item.id}`);
     } else {
       toast.info(`Bắt đầu bài học: ${item.title}`);
     }
@@ -538,7 +553,7 @@ const CourseDetail = () => {
                               </div>
                               <div className="flex items-center gap-3">
                                 {item.status === 'active' && <span className="bg-purple-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">LÀM BÀI</span>}
-                                <CheckCircle size={18} className="text-gray-300 group-hover:text-purple-600 transition-colors" />
+                                <CheckCircle2 size={18} className="text-gray-300 group-hover:text-purple-600 transition-colors" />
                               </div>
                             </div>
                           ))}
