@@ -40,6 +40,7 @@ const CourseDetail = () => {
   const [activeTabStudent, setActiveTabStudent] = useState('Nội dung');
   const [expandedSections, setExpandedSections] = useState([1]);
   const [playingVideo, setPlayingVideo] = useState(null);
+  const [lessonScores, setLessonScores] = useState({});
 
   useEffect(() => {
     const fetchDetail = async () => {
@@ -47,6 +48,9 @@ const CourseDetail = () => {
       try {
         const data = await getCourseById(id);
         setCourse(data);
+        if (data.lessonScores) {
+          setLessonScores(data.lessonScores);
+        }
 
         const courseImages = data.images && data.images.length > 0
           ? data.images
@@ -171,6 +175,8 @@ const CourseDetail = () => {
             if (isUnlocked) {
               if (completedQuizzes.includes(lesson._id.toString())) {
                 status = 'completed';
+              } else if (course.pendingGradingLessons?.includes(lesson._id.toString())) {
+                status = 'pending_grading';
               } else {
                 status = 'active';
               }
@@ -497,17 +503,24 @@ const CourseDetail = () => {
                                 <div className="flex items-center gap-3">
                                   {item.status === 'completed' && <CheckCircle2 size={18} className="text-[#10B981]" />}
                                   {item.status === 'active' && <div className="w-[18px] h-[18px] rounded-full border-2 border-[#10B981] flex items-center justify-center"><div className="w-2 h-2 bg-[#10B981] rounded-full"></div></div>}
+                                  {item.status === 'pending_grading' && <div className="w-[18px] h-[18px] rounded-full border-2 border-blue-500 flex items-center justify-center"><div className="w-2 h-2 bg-blue-500 rounded-full"></div></div>}
                                   {item.status === 'locked' && <Lock size={18} className="text-gray-300" />}
                                   <div className="flex flex-col">
-                                    <span className={`text-sm font-medium ${item.status === 'active' ? 'text-[#10B981] font-bold' : 'text-gray-700'}`}>
+                                    <span className={`text-sm font-medium ${item.status === 'active' || item.status === 'pending_grading' ? 'text-gray-900 font-bold' : 'text-gray-700'}`}>
                                       {item.title}
                                     </span>
                                     <span className="text-[10px] text-gray-500">{typeLabel}</span>
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-3">
+                                  {item.status === 'completed' && lessonScores[item.id] !== undefined && (
+                                    <span className="text-xs font-bold text-[#10B981] bg-[#10B981]/10 px-2 py-1 rounded-lg">
+                                      {lessonScores[item.id]}/{desc.settings?.maxScore || 10} điểm
+                                    </span>
+                                  )}
                                   {item.status === 'active' && <span className="bg-[#10B981] text-white text-[10px] font-bold px-2 py-0.5 rounded">LÀM BÀI</span>}
-                                  <FileText size={18} className="text-gray-300 group-hover:text-[#10B981] transition-colors" />
+                                  {item.status === 'pending_grading' && <span className="bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">CHỜ CHẤM</span>}
+                                  <FileText size={18} className={`transition-colors ${item.status === 'pending_grading' ? 'text-blue-500' : 'text-gray-300 group-hover:text-[#10B981]'}`} />
                                 </div>
                               </div>
                             );
@@ -546,14 +559,21 @@ const CourseDetail = () => {
                               <div className="flex items-center gap-3">
                                 {item.status === 'completed' && <CheckCircle2 size={18} className="text-purple-600" />}
                                 {item.status === 'active' && <div className="w-[18px] h-[18px] rounded-full border-2 border-purple-600 flex items-center justify-center"><div className="w-2 h-2 bg-purple-600 rounded-full"></div></div>}
+                                {item.status === 'pending_grading' && <div className="w-[18px] h-[18px] rounded-full border-2 border-blue-500 flex items-center justify-center"><div className="w-2 h-2 bg-blue-500 rounded-full"></div></div>}
                                 {item.status === 'locked' && <Lock size={18} className="text-gray-300" />}
-                                <span className={`text-sm font-medium ${item.status === 'active' ? 'text-purple-600 font-bold' : 'text-gray-700'}`}>
+                                <span className={`text-sm font-medium ${item.status === 'active' || item.status === 'pending_grading' ? 'text-gray-900 font-bold' : 'text-gray-700'}`}>
                                   {item.title}
                                 </span>
                               </div>
                               <div className="flex items-center gap-3">
+                                {item.status === 'completed' && lessonScores[item.id] !== undefined && (
+                                  <span className="text-xs font-bold text-purple-600 bg-purple-100 px-2 py-1 rounded-lg">
+                                    {lessonScores[item.id] > 10 ? lessonScores[item.id]/10 : lessonScores[item.id]}/10 điểm
+                                  </span>
+                                )}
                                 {item.status === 'active' && <span className="bg-purple-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">LÀM BÀI</span>}
-                                <CheckCircle2 size={18} className="text-gray-300 group-hover:text-purple-600 transition-colors" />
+                                {item.status === 'pending_grading' && <span className="bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">CHỜ CHẤM</span>}
+                                <CheckCircle2 size={18} className={`transition-colors ${item.status === 'pending_grading' ? 'text-blue-500' : 'text-gray-300 group-hover:text-purple-600'}`} />
                               </div>
                             </div>
                           ))}

@@ -54,6 +54,8 @@ const getCourseDetail = async (req, res) => {
 
         let isEnrolled = false;
         let enrollment = null;
+        let pendingGradingLessons = [];
+        let lessonScores = {};
         if (req.user && req.user.id) {
             const Enrollment = require("../models/Enrollment");
             enrollment = await Enrollment.findOne({
@@ -63,13 +65,34 @@ const getCourseDetail = async (req, res) => {
             });
             if (enrollment) {
                 isEnrolled = true;
+                
+                // Lấy thông tin bài làm để trích xuất pending & scores
+                const QuizAttempt = require("../models/QuizAttempt");
+                const userAttempts = await QuizAttempt.find({
+                    userId: req.user.id,
+                    courseId: id,
+                }).sort({ createdAt: -1 });
+                
+                userAttempts.forEach(a => {
+                    const lId = a.lessonId.toString();
+                    if (!a.isGraded) {
+                        if (!pendingGradingLessons.includes(lId)) {
+                            pendingGradingLessons.push(lId);
+                        }
+                    } else if (lessonScores[lId] === undefined) {
+                        // Lưu điểm của lần làm gần nhất đã chấm
+                        lessonScores[lId] = a.score;
+                    }
+                });
             }
         }
 
         return res.status(httpStatus.OK).json({
             ...course.toObject(),
             isEnrolled,
-            enrollment
+            enrollment,
+            pendingGradingLessons,
+            lessonScores
         });
     } catch (error) {
         return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({
@@ -210,7 +233,7 @@ const completeLesson = async (req, res) => {
 const submitQuizAttempt = async (req, res) => {
     try {
         const { courseId, lessonId } = req.params;
-        const { answers, score, passed } = req.body;
+        const { answers, score, passed, isGraded } = req.body;
         
         const QuizAttempt = require("../models/QuizAttempt");
         const attempt = new QuizAttempt({
@@ -219,7 +242,8 @@ const submitQuizAttempt = async (req, res) => {
             lessonId,
             answers,
             score,
-            passed
+            passed,
+            isGraded: isGraded !== undefined ? isGraded : true
         });
         await attempt.save();
 
@@ -254,6 +278,63 @@ const getQuizAttempts = async (req, res) => {
     }
 }
 
+const getLessonAttemptsByTeacher = async (req, res) => {
+    try {
+        const { courseId, lessonId } = req.params;
+        
+        // Kiểm tra quyền: Người gọi phải là giảng viên của khóa học
+        const Course = require("../models/Course");
+        const course = await Course.findOne({ _id: courseId, teacherId: req.user.id });
+        if (!course) {
+            return res.status(403).json({ message: "Không có quyền truy cập khóa học này" });
+        }
+
+        const QuizAttempt = require("../models/QuizAttempt");
+        const attempts = await QuizAttempt.find({ courseId, lessonId })
+            .populate("userId", "username email profile.fullName profile.avatarUrl")
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({ attempts });
+    } catch (error) {
+        return res.status(500).json({ message: "Error fetching attempts", error: error.message });
+    }
+}
+
+const gradeAttempt = async (req, res) => {
+    try {
+        const { attemptId } = req.params;
+        const { score, passed, feedback } = req.body;
+
+        const QuizAttempt = require("../models/QuizAttempt");
+        const attempt = await QuizAttempt.findById(attemptId).populate("courseId");
+        
+        if (!attempt) return res.status(404).json({ message: "Không tìm thấy bài nộp" });
+        
+        // Kiểm tra quyền (chỉ giảng viên khóa học mới được chấm điểm)
+        if (attempt.courseId.teacherId.toString() !== req.user.id) {
+            return res.status(403).json({ message: "Bạn không có quyền chấm bài này" });
+        }
+
+        attempt.score = score;
+        attempt.passed = passed;
+        attempt.isGraded = true;
+        attempt.teacherFeedback = feedback;
+        await attempt.save();
+
+        if (passed) {
+            const Enrollment = require("../models/Enrollment");
+            await Enrollment.updateOne(
+                { userId: attempt.userId, courseId: attempt.courseId._id, status: "active" },
+                { $addToSet: { completedQuizzes: attempt.lessonId } }
+            );
+        }
+
+        return res.status(200).json({ message: "Đã chấm điểm thành công", attempt });
+    } catch (error) {
+        return res.status(500).json({ message: "Lỗi chấm điểm", error: error.message });
+    }
+}
+
 module.exports = {
     getAllCourses,
     getCourseDetail,
@@ -265,5 +346,7 @@ module.exports = {
     updateCourse,
     completeLesson,
     submitQuizAttempt,
-    getQuizAttempts
+    getQuizAttempts,
+    getLessonAttemptsByTeacher,
+    gradeAttempt
 }

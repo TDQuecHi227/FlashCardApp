@@ -11,8 +11,10 @@ const quizAttemptSchema = new mongoose.Schema(
       selectedOption: Number,
       textAnswer: String
     }],
-    score: { type: Number, required: true },
-    passed: { type: Boolean, required: true },
+    score: { type: Number, default: 0 },
+    passed: { type: Boolean, default: false },
+    isGraded: { type: Boolean, default: true },
+    teacherFeedback: { type: String },
   },
   { timestamps: true }
 );

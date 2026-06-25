@@ -7,6 +7,7 @@ import {
 import AddLessonForm from './components/AddLessonForm';
 import AddAssignmentForm from './components/AddAssignmentForm';
 import AddQuizForm from './components/AddQuizForm';
+import LessonAttempts from './components/LessonAttempts';
 import { getCourseById, getLessonsByCourse, createLesson, deleteLesson, updateCourse, getCourseStudents, uploadImageAPI } from '../../services/api';
 import { toast } from '../../components/common/Toast';
 
@@ -14,6 +15,7 @@ const TeacherCourseDetail = () => {
   const { id } = useParams();
   const [activeTab, setActiveTab] = useState('lessons');
   const [editingLesson, setEditingLesson] = useState(null);
+  const [selectedLessonForAttempts, setSelectedLessonForAttempts] = useState(null);
   const [expandedSections, setExpandedSections] = useState([]);
   const [view, setView] = useState('list');
   const [course, setCourse] = useState(null);
@@ -290,7 +292,10 @@ const TeacherCourseDetail = () => {
           ].map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setActiveTab(tab.id);
+                if (view !== 'list') setView('list');
+              }}
               className={`pb-3 text-sm font-bold transition-all relative ${
                 activeTab === tab.id ? 'text-[#1f3f2d]' : 'text-gray-500 hover:text-gray-700'
               }`}
@@ -307,6 +312,14 @@ const TeacherCourseDetail = () => {
         {view === 'add_lesson' && <AddLessonForm courseId={id} sections={sections} initialData={editingLesson} onCancel={() => { setView('list'); setEditingLesson(null); }} onSave={() => { setView('list'); setEditingLesson(null); fetchData(); }} />}
         {view === 'add_assignment' && <AddAssignmentForm courseId={id} sections={sections} initialData={editingLesson} onCancel={() => { setView('list'); setEditingLesson(null); }} onSave={(tabStr) => { setView('list'); setEditingLesson(null); if(tabStr) setActiveTab(tabStr); fetchData(); }} />}
         {view === 'add_quiz' && <AddQuizForm courseId={id} sections={sections} initialData={editingLesson} onCancel={() => { setView('list'); setEditingLesson(null); }} onSave={() => { setView('list'); setEditingLesson(null); setActiveTab('quizzes'); fetchData(); }} />}
+        
+        {view === 'lesson_attempts' && selectedLessonForAttempts && (
+          <LessonAttempts 
+            courseId={id} 
+            lesson={selectedLessonForAttempts} 
+            onBack={() => { setView('list'); setSelectedLessonForAttempts(null); }} 
+          />
+        )}
 
         {view === 'list' && activeTab === 'lessons' && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
@@ -443,6 +456,15 @@ const TeacherCourseDetail = () => {
                               <div className="flex items-center gap-4">
                                 <button 
                                   onClick={() => {
+                                    setSelectedLessonForAttempts(ex);
+                                    setView('lesson_attempts');
+                                  }}
+                                  className="text-blue-500 font-bold text-sm hover:underline"
+                                >
+                                  Xem bài nộp
+                                </button>
+                                <button 
+                                  onClick={() => {
                                     setEditingLesson(ex);
                                     setView('add_assignment');
                                   }}
@@ -516,6 +538,15 @@ const TeacherCourseDetail = () => {
                                 </div>
                               </div>
                               <div className="flex items-center gap-4">
+                                <button 
+                                  onClick={() => {
+                                    setSelectedLessonForAttempts(quiz);
+                                    setView('lesson_attempts');
+                                  }}
+                                  className="text-blue-500 font-bold text-sm hover:underline"
+                                >
+                                  Xem bài nộp
+                                </button>
                                 <button 
                                   onClick={() => {
                                     setEditingLesson(quiz);

@@ -155,8 +155,14 @@ const initAPI = (app) => {
   router.post("/courses/:id/complete-lesson", verifyToken, authorizeRole("user"), courseController.completeLesson);
   // POST /api/v1/courses/:courseId/lessons/:lessonId/attempts — Submit bài tập/kiểm tra
   router.post("/courses/:courseId/lessons/:lessonId/attempts", verifyToken, authorizeRole("user"), courseController.submitQuizAttempt);
-  // GET /api/v1/courses/:courseId/lessons/:lessonId/attempts — Lấy danh sách lần làm bài
+  // GET /api/v1/courses/:courseId/lessons/:lessonId/attempts — Lấy danh sách lần làm bài của user
   router.get("/courses/:courseId/lessons/:lessonId/attempts", verifyToken, authorizeRole("user"), courseController.getQuizAttempts);
+  
+  // GET /api/v1/teacher/courses/:courseId/lessons/:lessonId/attempts — Teacher lấy danh sách học viên nộp bài
+  router.get("/teacher/courses/:courseId/lessons/:lessonId/attempts", verifyToken, authorizeRole("teacher"), courseController.getLessonAttemptsByTeacher);
+  
+  // PUT /api/v1/teacher/attempts/:attemptId/grade — Teacher chấm điểm bài tự luận
+  router.put("/teacher/attempts/:attemptId/grade", verifyToken, authorizeRole("teacher"), courseController.gradeAttempt);
 
   // Admin Api for Courses
   router.get("/admin/courses/pending", verifyToken, authorizeRole("admin"), courseController.getPendingCourses);
