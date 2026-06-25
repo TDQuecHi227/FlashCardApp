@@ -59,9 +59,12 @@ const TakeQuiz = () => {
           if (!parsedDesc.isExercise && loadedScore > 10) {
             loadedScore = loadedScore / 10;
           }
-
-          setResult({ score: loadedScore, passed: latest.passed });
-          
+          setResult({ 
+            score: loadedScore, 
+            passed: latest.passed, 
+            isGraded: latest.isGraded,
+            teacherFeedback: latest.teacherFeedback 
+          });
           const prevAnswers = {};
           latest.answers.forEach(a => {
             if (a.selectedOption !== undefined) prevAnswers[a.questionIndex] = a.selectedOption;
@@ -142,17 +145,20 @@ const TakeQuiz = () => {
       } else {
         // Essay
         formattedAnswers.push({ textAnswer: essayAnswer });
-        score = 100; // Auto pass for now
-        passed = true;
+        score = 0; // Chờ chấm điểm
+        passed = false; 
       }
+
+      const isGraded = desc.subType !== 'essay';
 
       const res = await submitQuizAttempt(courseId, lessonId, {
         answers: formattedAnswers,
         score,
-        passed
+        passed,
+        isGraded
       });
 
-      setResult({ score, passed });
+      setResult({ score, passed, isGraded });
       toast.success("Đã nộp bài thành công!");
 
     } catch (error) {
@@ -204,25 +210,49 @@ const TakeQuiz = () => {
 
         {/* Result Card */}
         {result && (
-          <div className={`p-8 rounded-2xl mb-8 border ${result.passed ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'} text-center animate-fadeIn`}>
+          <div className={`p-8 rounded-2xl mb-8 border ${result.isGraded === false ? 'bg-blue-50 border-blue-200' : result.passed ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'} text-center animate-fadeIn`}>
             {viewingPastAttempt && (
               <div className="inline-block px-4 py-2 bg-amber-100 text-amber-800 text-sm font-bold rounded-lg mb-6 border border-amber-200">
                 ⚠️ Bạn đã hết số lần làm lại ({desc.settings?.maxRetries}). Đây là kết quả lần làm bài gần nhất của bạn.
               </div>
             )}
-            <div className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 ${result.passed ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
-              {result.passed ? <CheckCircle2 size={32} /> : <AlertCircle size={32} />}
-            </div>
-            <h2 className={`text-2xl font-bold mb-2 ${result.passed ? 'text-emerald-800' : 'text-red-800'}`}>
-              {result.passed ? 'Chúc mừng! Bạn đã hoàn thành' : 'Chưa đạt yêu cầu'}
-            </h2>
-            {desc?.subType === 'quiz' && (
-              <p className="text-lg font-medium text-gray-700">
-                Điểm số: <span className="font-bold">{result.score}/{desc.isExercise ? (desc.settings?.maxScore || 10) : 10}</span>
-                {!desc.isExercise && <span className="text-sm text-gray-500 ml-2">(Điểm đạt: {(desc.settings?.passScore || 50) / 10})</span>}
-              </p>
+            
+            {result.isGraded === false ? (
+              <>
+                <div className="w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 bg-blue-100 text-blue-600">
+                  <Clock size={32} />
+                </div>
+                <h2 className="text-2xl font-bold mb-2 text-blue-800">
+                  Đang chờ chấm điểm
+                </h2>
+                <p className="text-lg font-medium text-gray-700">
+                  Bài làm của bạn đã được ghi nhận và đang chờ giảng viên chấm.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 ${result.passed ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
+                  {result.passed ? <CheckCircle2 size={32} /> : <AlertCircle size={32} />}
+                </div>
+                <h2 className={`text-2xl font-bold mb-2 ${result.passed ? 'text-emerald-800' : 'text-red-800'}`}>
+                  {result.passed ? 'Chúc mừng! Bạn đã hoàn thành' : 'Chưa đạt yêu cầu'}
+                </h2>
+                
+                <p className="text-lg font-medium text-gray-700 mb-4">
+                  Điểm số: <span className="font-bold">{result.score}/{desc.isExercise ? (desc.settings?.maxScore || 10) : 10}</span>
+                  {!desc.isExercise && <span className="text-sm text-gray-500 ml-2">(Điểm đạt: {(desc.settings?.passScore || 50) / 10})</span>}
+                </p>
+
+                {result.teacherFeedback && (
+                  <div className="mt-6 text-left bg-white p-4 rounded-xl border border-gray-100 shadow-sm inline-block w-full max-w-lg">
+                    <p className="text-sm font-bold text-gray-600 mb-2">Nhận xét từ giảng viên:</p>
+                    <p className="text-gray-800 whitespace-pre-wrap">{result.teacherFeedback}</p>
+                  </div>
+                )}
+              </>
             )}
-            <Link to={`/courses/${courseId}`} className={`inline-block mt-6 px-8 py-3 rounded-xl font-bold text-white transition-all hover:-translate-y-1 ${result.passed ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30 shadow-lg' : 'bg-gray-800 hover:bg-gray-900 shadow-gray-800/30 shadow-lg'}`}>
+            
+            <Link to={`/courses/${courseId}`} className={`inline-block mt-6 px-8 py-3 rounded-xl font-bold text-white transition-all hover:-translate-y-1 ${result.isGraded === false ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/30' : result.passed ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/30 shadow-lg' : 'bg-gray-800 hover:bg-gray-900 shadow-gray-800/30 shadow-lg'}`}>
               Quay lại khóa học
             </Link>
           </div>

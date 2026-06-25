@@ -82,6 +82,17 @@ export const getQuizAttempts = async (courseId, lessonId) => {
   return await apiCall(`/api/v1/courses/${courseId}/lessons/${lessonId}/attempts`);
 };
 
+export const getLessonAttemptsByTeacher = async (courseId, lessonId) => {
+  return await apiCall(`/api/v1/teacher/courses/${courseId}/lessons/${lessonId}/attempts`);
+};
+
+export const gradeAttempt = async (attemptId, gradeData) => {
+  return await apiCall(`/api/v1/teacher/attempts/${attemptId}/grade`, {
+    method: 'PUT',
+    body: JSON.stringify(gradeData)
+  });
+};
+
 // ============== TEACHER APIs ==============
 export const getTeacherDashboard = async () => {
   return await apiCall('/api/v1/teacher/dashboard');
