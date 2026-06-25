@@ -1,5 +1,8 @@
 const Post = require("../models/Post");
 const Comment = require("../models/Comment");
+const User = require("../models/User");
+const Event = require("../models/Event");
+const emailService = require("../services/emailService");
 const httpStatus = require("http-status").status || require("http-status");
 
 const getAllPosts = async (req, res) => {
@@ -211,6 +214,144 @@ const deletePost = async (req, res) => {
     return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi khi xóa bài viết." });
   }
 };
+const getTopContributors = async (req, res) => {
+  try {
+    const topContributors = await Post.aggregate([
+      {
+        $group: {
+          _id: "$author",
+          postCount: { $sum: 1 },
+        },
+      },
+      {
+        $sort: { postCount: -1 },
+      },
+      {
+        $limit: 5,
+      },
+    ]);
+
+    const populatedContributors = await User.populate(topContributors, {
+      path: "_id",
+      select: "username profile.fullName profile.avatarUrl",
+    });
+
+    const formattedContributors = populatedContributors
+      .filter((c) => c._id)
+      .map((c, index) => {
+        const user = c._id;
+        return {
+          rank: index + 1,
+          userId: user._id,
+          name: user.profile?.fullName || user.username || "Thành viên",
+          avatar: user.profile?.avatarUrl || "default-avatar.png",
+          postCount: c.postCount,
+          points: c.postCount * 100,
+        };
+      });
+
+    return res.status(httpStatus.OK).json(formattedContributors);
+  } catch (error) {
+    console.error("Error in getTopContributors:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi khi lấy danh sách top đóng góp." });
+  }
+};
+const registerEvent = async (req, res) => {
+  try {
+    const { title, month, day, time, location, duration, organizer, zoomLink } = req.body;
+    const userId = req.user.id;
+
+    // Fetch user details
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(httpStatus.NOT_FOUND).json({ message: "Không tìm thấy người dùng." });
+    }
+
+    const email = user.email;
+    const fullName = user.profile?.fullName || user.username || "Thành viên";
+
+    // Send the email
+    await emailService.sendEventRegistrationEmail(email, fullName, title, {
+      month,
+      day,
+      time,
+      location,
+      duration,
+      organizer,
+      zoomLink,
+    });
+
+    return res.status(httpStatus.OK).json({ message: "Đăng ký sự kiện thành công! Vui lòng kiểm tra email của bạn." });
+  } catch (error) {
+    console.error("Error in registerEvent controller:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi khi đăng ký sự kiện và gửi email." });
+  }
+};
+
+const getEvents = async (req, res) => {
+  try {
+    let events = await Event.find();
+    if (events.length === 0) {
+      const defaultEvents = [
+        {
+          title: "Workshop: Phá đảo Listening",
+          month: "TH11",
+          day: "24",
+          time: "20:00",
+          location: "Trực tuyến Zoom",
+          duration: "90 phút",
+          organizer: "Đội ngũ chuyên gia EduLingo",
+          description: "Một buổi chia sẻ chuyên sâu về các phương pháp luyện nghe tiếng Anh hiệu quả, cách khắc phục lỗi phân tâm khi nghe và cách tối ưu điểm số phần Listening. Bạn sẽ được cung cấp tài liệu tự học và công thức luyện nghe độc quyền.",
+          image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80",
+          zoomLink: "https://zoom.us/j/84930194857?pwd=EduLingoListeningWorkshop",
+        },
+        {
+          title: "Offline: Coffee & English Talk",
+          month: "TH11",
+          day: "28",
+          time: "09:00",
+          location: "Cà phê HighLands, Quận 1, TP.HCM",
+          duration: "180 phút",
+          organizer: "CLB Tiếng Anh EduLingo",
+          description: "Cơ hội gặp gỡ, giao lưu và nói chuyện tiếng Anh trong không gian quán cà phê thoải mái. Buổi offline có sự tham gia của các giáo viên bản xứ, giúp bạn luyện nói phản xạ, sửa phát âm và mở rộng mối quan hệ.",
+          image: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80",
+          zoomLink: "https://zoom.us/j/91029384756?pwd=EduLingoCoffeeTalk",
+        }
+      ];
+      events = await Event.insertMany(defaultEvents);
+    }
+    return res.status(httpStatus.OK).json(events);
+  } catch (error) {
+    console.error("Error in getEvents:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi khi lấy danh sách sự kiện." });
+  }
+};
+
+const updateEvent = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, month, day, time, location, duration, organizer, description, image, zoomLink } = req.body;
+
+    if (req.user.role !== "admin") {
+      return res.status(httpStatus.FORBIDDEN).json({ message: "Bạn không có quyền sửa thông tin sự kiện." });
+    }
+
+    const updatedEvent = await Event.findByIdAndUpdate(
+      id,
+      { title, month, day, time, location, duration, organizer, description, image, zoomLink },
+      { new: true }
+    );
+
+    if (!updatedEvent) {
+      return res.status(httpStatus.NOT_FOUND).json({ message: "Không tìm thấy sự kiện." });
+    }
+
+    return res.status(httpStatus.OK).json(updatedEvent);
+  } catch (error) {
+    console.error("Error in updateEvent:", error);
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi khi cập nhật thông tin sự kiện." });
+  }
+};
 
 module.exports = {
   getAllPosts,
@@ -219,4 +360,8 @@ module.exports = {
   getPostComments,
   createComment,
   deletePost,
+  getTopContributors,
+  registerEvent,
+  getEvents,
+  updateEvent,
 };

@@ -4,6 +4,10 @@ export const communityService = {
   getPosts: async () => {
     return await apiCall('/api/v1/posts', { method: 'GET' });
   },
+  
+  getTopContributors: async () => {
+    return await apiCall('/api/v1/posts/top-contributors', { method: 'GET' });
+  },
 
   createPost: async (postData) => {
     return await apiCall('/api/v1/posts', {
@@ -34,6 +38,24 @@ export const communityService = {
   deletePost: async (postId) => {
     return await apiCall(`/api/v1/posts/${postId}`, {
       method: 'DELETE',
+    });
+  },
+
+  registerEvent: async (eventData) => {
+    return await apiCall('/api/v1/posts/events/register', {
+      method: 'POST',
+      body: JSON.stringify(eventData),
+    });
+  },
+
+  getEvents: async () => {
+    return await apiCall('/api/v1/events', { method: 'GET' });
+  },
+
+  updateEvent: async (eventId, eventData) => {
+    return await apiCall(`/api/v1/events/${eventId}`, {
+      method: 'PUT',
+      body: JSON.stringify(eventData),
     });
   },
 };

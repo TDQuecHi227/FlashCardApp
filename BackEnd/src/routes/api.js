@@ -240,11 +240,15 @@ const initAPI = (app) => {
 
   // Api Community (Forum)
   router.get("/posts", parseTokenOptional, communityController.getAllPosts);
+  router.get("/posts/top-contributors", communityController.getTopContributors);
+  router.post("/posts/events/register", verifyToken, communityController.registerEvent);
   router.post("/posts", verifyToken, validatePostCreate, communityController.createPost);
   router.post("/posts/:id/like", verifyToken, communityController.toggleLikePost);
   router.get("/posts/:id/comments", communityController.getPostComments);
   router.post("/posts/:id/comments", verifyToken, validateCommentCreate, communityController.createComment);
   router.delete("/posts/:id", verifyToken, communityController.deletePost);
+  router.get("/events", communityController.getEvents);
+  router.put("/events/:id", verifyToken, communityController.updateEvent);
   // End Api Community
 
   // Leaderboard API
