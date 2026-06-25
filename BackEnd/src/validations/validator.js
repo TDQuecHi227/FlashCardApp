@@ -380,6 +380,20 @@ const commentCreateSchema = Joi.object({
   }),
 });
 
+const learningActionSchema = Joi.object({
+  actionType: Joi.string()
+    .valid("lesson", "quiz", "flashcard", "speak", "listen", "grammar", "custom")
+    .required()
+    .messages({
+      "any.only": "Loại hành động học tập không hợp lệ.",
+      "any.required": "Loại hành động học tập là bắt buộc.",
+    }),
+  actionId: Joi.string().optional(),
+  xp: Joi.number().integer().min(0).optional(),
+  metadata: Joi.object().optional(),
+});
+
+
 const validateLogin = validate(loginSchema);
 const validateProfileUpdate = validate(profileUpdateSchema);
 const validateForgotPassword = validate(forgotPasswordSchema);
@@ -401,6 +415,7 @@ const validateFcmToken = validate(fcmTokenSchema);
 const validateOrderCreate = validate(orderCreateSchema);
 const validatePostCreate = validate(postCreateSchema);
 const validateCommentCreate = validate(commentCreateSchema);
+const validateLearningAction = validate(learningActionSchema);
 
 module.exports = {
   validateLogin,
@@ -424,5 +439,6 @@ module.exports = {
   validateOrderCreate,
   validatePostCreate,
   validateCommentCreate,
+  validateLearningAction,
 };
 

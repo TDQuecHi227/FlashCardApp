@@ -4,6 +4,7 @@ const CardProgress = require("../models/CardProgress");
 const UserStreak = require("../models/UserStreak");
 const Card = require("../models/Card");
 const User = require("../models/User");
+const userStatsService = require("./userStatsService");
 
 exports.startStudySession = async (userId, { setId, sessionType }) => {
   // Tìm hoặc tạo UserStudyProgress cho cặp (userId, setId)
@@ -200,10 +201,19 @@ exports.completeStudySession = async (userId, sessionId) => {
   await session.save();
 
   // Tính và cộng XP cho User
-  const sessionXp = (session.cardsStudied * 5) + (session.correctAnswers * 10) + (session.newCardsLearned * 10);
-  if (sessionXp > 0) {
-    await User.findByIdAndUpdate(userId, { $inc: { xp: sessionXp } });
+  let sessionXp = (session.cardsStudied * 5) + (session.correctAnswers * 10) + (session.newCardsLearned * 10);
+  if (sessionXp <= 0) {
+    sessionXp = 15; // default baseline XP for completing a flashcard session
   }
+  await userStatsService.updateUserXpAndStreak(userId, {
+    actionType: "flashcard",
+    actionId: session.setId,
+    xp: sessionXp,
+    metadata: {
+      cardsStudied: session.cardsStudied,
+      correctAnswers: session.correctAnswers
+    }
+  });
 
   // Cập nhật UserStudyProgress
   const progress = await UserStudyProgress.findById(session.progressId);

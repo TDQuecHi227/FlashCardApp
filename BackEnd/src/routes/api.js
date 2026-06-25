@@ -18,7 +18,8 @@ const {
   validateFcmToken,
   validateOrderCreate,
   validatePostCreate,
-  validateCommentCreate
+  validateCommentCreate,
+  validateLearningAction
 } = require("../validations/validator");
 
 const profileController = require("../controllers/profileController");
@@ -35,6 +36,7 @@ const teacherController = require("../controllers/teacherController");
 const reviewController = require("../controllers/reviewController");
 const communityController = require("../controllers/communityController");
 const leaderboardController = require("../controllers/leaderboardController");
+const userStatsController = require("../controllers/userStatsController");
 
 const initAPI = (app) => {
   router.get("/", (req, res) => {
@@ -54,6 +56,13 @@ const initAPI = (app) => {
     verifyToken,
     authorizeRole("user"),
     analyticsController.getUserAnalytics,
+  );
+  router.post(
+    "/user/learning-action",
+    verifyToken,
+    authorizeRole("user"),
+    validateLearningAction,
+    userStatsController.completeLearningAction,
   );
   router.get(
     "/teacher/analytics",

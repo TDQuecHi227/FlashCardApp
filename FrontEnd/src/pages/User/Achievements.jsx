@@ -37,28 +37,23 @@ const Achievements = () => {
   const [userXp, setUserXp] = useState(0);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      const isLoggedIn = localStorage.getItem('isLoggedIn');
-      const role = localStorage.getItem('role');
-      if (isLoggedIn !== 'true' || !role) {
-        navigate('/login');
-        return;
+  const fetchProfile = async () => {
+    const isLoggedIn = localStorage.getItem('isLoggedIn');
+    const role = localStorage.getItem('role');
+    if (isLoggedIn !== 'true' || !role) {
+      navigate('/login');
+      return;
+    }
+    try {
+      const res = await authService.getProfile(role);
+      if (res && res.data) {
+        setUser(res.data);
       }
-      try {
-        const res = await authService.getProfile(role);
-        console.log("Achievements - isLoggedIn:", isLoggedIn, "role:", role, "res:", res);
-        if (res && res.data) {
-          setUser(res.data);
-        }
-      } catch (error) {
-        console.error("Failed to fetch user profile for achievements", error);
-        navigate('/login');
-      }
-      setLoading(false);
-    };
-    fetchProfile();
-  }, [navigate]);
+    } catch (error) {
+      console.error("Failed to fetch user profile for achievements", error);
+      navigate('/login');
+    }
+  };
 
   const fetchLeaderboard = async () => {
     try {
@@ -72,6 +67,42 @@ const Achievements = () => {
       console.error("Failed to fetch leaderboard", error);
     }
   };
+
+  useEffect(() => {
+    const initData = async () => {
+      setLoading(true);
+      await fetchProfile();
+      await fetchLeaderboard();
+      setLoading(false);
+    };
+    initData();
+  }, [navigate]);
+
+  useEffect(() => {
+    // Initial fetch for leaderboard when leaderboardType changes
+    fetchLeaderboard();
+
+    // Poll data every 5 seconds to keep XP/streak updated continuously
+    const interval = setInterval(() => {
+      fetchProfile();
+      fetchLeaderboard();
+    }, 5000);
+
+    // Also update when tab gains focus or becomes visible
+    const handleUpdate = () => {
+      fetchProfile();
+      fetchLeaderboard();
+    };
+
+    window.addEventListener('focus', handleUpdate);
+    document.addEventListener('visibilitychange', handleUpdate);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleUpdate);
+      document.removeEventListener('visibilitychange', handleUpdate);
+    };
+  }, [leaderboardType]);
 
   const handleDownloadCertificate = (courseTitle, completionDate, score) => {
     console.log("Achievements - user state when downloading:", user);
@@ -182,9 +213,7 @@ const Achievements = () => {
     doc.save(`Certificate_${courseTitle.replace(/\s+/g, '_')}.pdf`);
   };
 
-  useEffect(() => {
-    fetchLeaderboard();
-  }, [leaderboardType]);
+
 
   const getJoinedDateText = () => {
     if (user && user.createdAt) {

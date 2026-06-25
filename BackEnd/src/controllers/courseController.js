@@ -1,5 +1,6 @@
 const httpStatus = require("http-status").status;
 const courseService = require("../services/courseService.js");
+const userStatsService = require("../services/userStatsService.js");
 const getAllCourses = async (req, res) => {
     try {
         const page = parseInt(req.query.page) || 1;
@@ -215,9 +216,28 @@ const completeLesson = async (req, res) => {
         const { id } = req.params;
         const userId = req.user.id;
         const enrollment = await courseService.completeLesson(id, userId);
+
+        let xpGained = 0;
+        let totalXp = 0;
+        let currentStreak = 0;
+        try {
+            const xpResult = await userStatsService.updateUserXpAndStreak(userId, {
+                actionType: "lesson",
+                actionId: id
+            });
+            xpGained = xpResult.xpGained;
+            totalXp = xpResult.totalXp;
+            currentStreak = xpResult.currentStreak;
+        } catch (xpErr) {
+            console.error("Error updating XP in completeLesson:", xpErr);
+        }
+
         return res.status(httpStatus.OK).json({ 
-            message: "Đã đánh dấu hoàn thành bài học", 
-            progressPercent: enrollment.progressPercent 
+            message: `Đã đánh dấu hoàn thành bài học! (+${xpGained} XP)`, 
+            progressPercent: enrollment.progressPercent,
+            xpGained,
+            totalXp,
+            currentStreak
         });
     } catch (error) {
         if (error.message === "ENROLLMENT_NOT_FOUND") {
@@ -247,15 +267,33 @@ const submitQuizAttempt = async (req, res) => {
         });
         await attempt.save();
 
+        let xpGained = 0;
+        let xpResult = null;
+
         if (passed) {
             const Enrollment = require("../models/Enrollment");
             await Enrollment.updateOne(
                 { userId: req.user.id, courseId, status: "active" },
                 { $addToSet: { completedQuizzes: lessonId } }
             );
+
+            try {
+                xpResult = await userStatsService.updateUserXpAndStreak(req.user.id, {
+                    actionType: "quiz",
+                    actionId: lessonId
+                });
+                xpGained = xpResult.xpGained;
+            } catch (xpErr) {
+                console.error("Error updating XP in submitQuizAttempt:", xpErr);
+            }
         }
 
-        return res.status(200).json({ message: "Attempt submitted successfully", attempt });
+        return res.status(200).json({ 
+            message: passed ? `Nộp bài thành công! Bạn được cộng +${xpGained} XP.` : "Nộp bài thành công!", 
+            attempt,
+            xpGained,
+            xpResult
+        });
     } catch (error) {
         return res.status(500).json({ message: "Error submitting attempt", error: error.message });
     }

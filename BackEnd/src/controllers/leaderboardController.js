@@ -16,12 +16,7 @@ const getLeaderboard = async (req, res) => {
     let selectedUsers = [];
 
     if (type === 'global') {
-      selectedUsers = allUsers.slice(0, 10);
-      
-      const isUserInTop10 = selectedUsers.some(u => u._id.toString() === currentUserId.toString());
-      if (!isUserInTop10 && currentUserIndex !== -1) {
-        selectedUsers.push(allUsers[currentUserIndex]);
-      }
+      selectedUsers = allUsers;
     } else {
       if (currentUserIndex !== -1) {
         const start = Math.max(0, currentUserIndex - 3);
