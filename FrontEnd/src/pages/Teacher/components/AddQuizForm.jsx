@@ -4,9 +4,11 @@ import { Trash2, Copy, Plus, Settings, Clock, Star, RotateCcw } from 'lucide-rea
 import { createLesson, updateLesson, uploadDocumentAPI } from '../../../services/api';
 import { toast } from '../../../components/common/Toast';
 
-const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
+const AddQuizForm = ({ courseId, sections = [], initialData, onCancel, onSave }) => {
   const initialDesc = initialData?.description ? (() => { try { return JSON.parse(initialData.description); } catch(e) { return {}; } })() : {};
   const [title, setTitle] = useState(initialData?.title || '');
+  const [targetSectionId, setTargetSectionId] = useState('');
+  const [prerequisiteLessonId, setPrerequisiteLessonId] = useState(initialDesc.settings?.prerequisiteLessonId || '');
   const [questions, setQuestions] = useState(initialDesc.questions || [{ questionText: '', options: ['Option A', 'Option B', 'Option C', 'Option D'], correctAnswer: 0, explanation: '' }]);
   const [timeLimit, setTimeLimit] = useState(initialDesc.settings?.timeLimit?.toString() || '60');
   const [passScore, setPassScore] = useState(initialDesc.settings?.passScore?.toString() || '50');
@@ -52,11 +54,13 @@ const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
             shuffleQuestions,
             showAnswers,
             deadline,
-            attachmentUrl
+            attachmentUrl,
+            prerequisiteLessonId: prerequisiteLessonId || null
           },
           questions
         }),
-        isFree: false
+        isFree: false,
+        targetSectionId: targetSectionId || undefined
       };
 
       if (initialData?._id) {
@@ -96,6 +100,46 @@ const AddQuizForm = ({ courseId, initialData, onCancel, onSave }) => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
+            
+            {!initialData && sections.length > 0 && (
+              <div className="mt-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Thuộc chương (Tùy chọn)</label>
+                <select 
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10B981]/20 focus:border-[#10B981] outline-none transition-all text-sm appearance-none bg-gray-50"
+                  value={targetSectionId}
+                  onChange={(e) => setTargetSectionId(e.target.value)}
+                >
+                  <option value="">-- Đặt ở cuối khóa học (Không chọn chương) --</option>
+                  {sections.map(sec => (
+                    <option key={sec.id} value={sec.id}>{sec.title}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {sections.length > 0 && (
+              <div className="mt-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Điều kiện mở khóa (Tùy chọn)</label>
+                <select 
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10B981]/20 focus:border-[#10B981] outline-none transition-all text-sm appearance-none bg-gray-50"
+                  value={prerequisiteLessonId}
+                  onChange={(e) => setPrerequisiteLessonId(e.target.value)}
+                >
+                  <option value="">-- Không yêu cầu (Luôn mở khóa) --</option>
+                  {sections.map(sec => {
+                    const validLessons = (sec.lessons || []).filter(l => l.type !== 'quiz');
+                    if (validLessons.length === 0) return null;
+                    return (
+                      <optgroup key={`opt-${sec.id}`} label={sec.title}>
+                        {validLessons.map(l => (
+                          <option key={l.id} value={l.id}>Sau khi hoàn thành: {l.title}</option>
+                        ))}
+                      </optgroup>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
           </div>
 
           {questions.map((q, index) => (

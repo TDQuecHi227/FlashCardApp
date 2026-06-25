@@ -121,33 +121,63 @@ const CourseDetail = () => {
     let currentSection = null;
     let actualLessonIndex = 0; // index of actual lessons (ignoring section headers)
 
+    const lessonIndices = {};
+    let tempIndex = 0;
+    lessons.forEach(l => {
+      if (!l.title.startsWith('[SECTION] ')) {
+        lessonIndices[l._id] = tempIndex;
+        tempIndex++;
+      }
+    });
+
     lessons.forEach((lesson) => {
       if (lesson.title.startsWith('[SECTION] ')) {
         if (currentSection) parsedSections.push(currentSection);
         currentSection = {
           id: lesson._id,
           title: lesson.title.replace('[SECTION] ', ''),
-          items: []
+          items: [],
+          exercises: [],
+          quizzes: []
         };
       } else {
         if (!currentSection) {
-          currentSection = { id: 'default', title: 'Chương 1', items: [] };
+          currentSection = { id: 'default', title: 'Chương 1', items: [], exercises: [], quizzes: [] };
         }
         
+        let desc = {};
+        try { desc = JSON.parse(lesson.description || '{}'); } catch(e) {}
+
         let status = 'locked';
-        if (course?.enrollment) {
-          const completedLessons = course.enrollment.lessonsCompleted || 0;
-          if (actualLessonIndex < completedLessons) {
-            status = 'completed';
-          } else if (actualLessonIndex === completedLessons) {
-            status = 'active';
+        const completedLessons = course?.enrollment?.lessonsCompleted || 0;
+
+        if (lesson.type === 'quiz') {
+          // Logic mở khóa bài tập/kiểm tra
+          if (desc.settings?.prerequisiteLessonId) {
+            const prereqIndex = lessonIndices[desc.settings.prerequisiteLessonId];
+            if (prereqIndex !== undefined && prereqIndex < completedLessons) {
+              status = 'active'; 
+            } else {
+              status = 'locked';
+            }
+          } else {
+            status = 'active'; // Không yêu cầu -> luôn mở
           }
         } else {
-          if (actualLessonIndex === 0) status = 'active';
-          else if (actualLessonIndex === 1) status = 'completed';
+          // Logic học tuần tự cho bài giảng
+          if (course?.enrollment) {
+            if (actualLessonIndex < completedLessons) {
+              status = 'completed';
+            } else if (actualLessonIndex === completedLessons) {
+              status = 'active';
+            }
+          } else {
+            if (actualLessonIndex === 0) status = 'active';
+            else if (actualLessonIndex === 1) status = 'completed';
+          }
         }
 
-        currentSection.items.push({
+        const mappedLesson = {
           id: lesson._id,
           title: lesson.title,
           type: lesson.type || 'video',
@@ -156,7 +186,17 @@ const CourseDetail = () => {
           videoUrl: lesson.videoUrl,
           description: lesson.description,
           duration: lesson.duration || ''
-        });
+        };
+
+        if (lesson.type === 'quiz') {
+          if (desc.isExercise !== false && desc.subType) {
+            currentSection.exercises.push(mappedLesson);
+          } else {
+            currentSection.quizzes.push(mappedLesson);
+          }
+        } else {
+          currentSection.items.push(mappedLesson);
+        }
         
         actualLessonIndex++;
       }
@@ -336,7 +376,7 @@ const CourseDetail = () => {
           <div className="lg:col-span-2">
             {/* Tabs */}
             <div className="flex gap-8 border-b border-gray-200 mb-8 overflow-x-auto pb-1">
-              {['Nội dung', 'Đánh giá', 'Bài tập', 'Kiểm tra', 'Q&A'].map(tab => (
+              {['Nội dung', 'Bài tập', 'Kiểm tra', 'Q&A', 'Đánh giá'].map(tab => (
                 <button
                   key={tab}
                   onClick={() => setActiveTabStudent(tab)}
@@ -412,8 +452,106 @@ const CourseDetail = () => {
               </section>
             )}
 
+            {/* Tab: Exercises */}
+            {activeTabStudent === 'Bài tập' && (
+              <section className="space-y-4">
+                <h2 className="text-2xl font-bold mb-6">Bài tập khóa học</h2>
+                {studentSections.every(sec => sec.exercises.length === 0) ? (
+                  <div className="text-center py-12 bg-gray-50 rounded-2xl border border-gray-100 text-gray-500 font-medium">
+                    Khóa học này chưa có bài tập nào.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {studentSections.filter(sec => sec.exercises.length > 0).map(section => (
+                      <div key={`ex-sec-${section.id}`} className="border border-gray-100 rounded-xl overflow-hidden shadow-sm">
+                        <div className="flex items-center justify-between p-4 bg-gray-50 border-b border-gray-100">
+                          <span className="font-bold text-gray-800">{section.title}</span>
+                          <span className="text-xs text-gray-500 font-medium">{section.exercises.length} bài tập</span>
+                        </div>
+                        <div className="divide-y divide-gray-50 bg-white">
+                          {section.exercises.map(item => {
+                            let desc = {};
+                            try { desc = JSON.parse(item.description || '{}'); } catch(e) {}
+                            const typeLabel = desc.subType === 'quiz' ? 'Trắc nghiệm' : 'Tự luận';
+                            return (
+                              <div
+                                key={item.id}
+                                onClick={() => handleLessonClick(item)}
+                                className="flex items-center justify-between p-4 pl-12 group hover:bg-[#F4FBF4] transition-colors cursor-pointer"
+                              >
+                                <div className="flex items-center gap-3">
+                                  {item.status === 'completed' && <CheckCircle2 size={18} className="text-[#10B981]" />}
+                                  {item.status === 'active' && <div className="w-[18px] h-[18px] rounded-full border-2 border-[#10B981] flex items-center justify-center"><div className="w-2 h-2 bg-[#10B981] rounded-full"></div></div>}
+                                  {item.status === 'locked' && <Lock size={18} className="text-gray-300" />}
+                                  <div className="flex flex-col">
+                                    <span className={`text-sm font-medium ${item.status === 'active' ? 'text-[#10B981] font-bold' : 'text-gray-700'}`}>
+                                      {item.title}
+                                    </span>
+                                    <span className="text-[10px] text-gray-500">{typeLabel}</span>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  {item.status === 'active' && <span className="bg-[#10B981] text-white text-[10px] font-bold px-2 py-0.5 rounded">LÀM BÀI</span>}
+                                  <FileText size={18} className="text-gray-300 group-hover:text-[#10B981] transition-colors" />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* Tab: Quizzes */}
+            {activeTabStudent === 'Kiểm tra' && (
+              <section className="space-y-4">
+                <h2 className="text-2xl font-bold mb-6">Bài kiểm tra</h2>
+                {studentSections.every(sec => sec.quizzes.length === 0) ? (
+                  <div className="text-center py-12 bg-gray-50 rounded-2xl border border-gray-100 text-gray-500 font-medium">
+                    Khóa học này chưa có bài kiểm tra nào.
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {studentSections.filter(sec => sec.quizzes.length > 0).map(section => (
+                      <div key={`qz-sec-${section.id}`} className="border border-gray-100 rounded-xl overflow-hidden shadow-sm">
+                        <div className="flex items-center justify-between p-4 bg-gray-50 border-b border-gray-100">
+                          <span className="font-bold text-gray-800">{section.title}</span>
+                          <span className="text-xs text-gray-500 font-medium">{section.quizzes.length} bài kiểm tra</span>
+                        </div>
+                        <div className="divide-y divide-gray-50 bg-white">
+                          {section.quizzes.map(item => (
+                            <div
+                              key={item.id}
+                              onClick={() => handleLessonClick(item)}
+                              className="flex items-center justify-between p-4 pl-12 group hover:bg-purple-50 transition-colors cursor-pointer"
+                            >
+                              <div className="flex items-center gap-3">
+                                {item.status === 'completed' && <CheckCircle2 size={18} className="text-purple-600" />}
+                                {item.status === 'active' && <div className="w-[18px] h-[18px] rounded-full border-2 border-purple-600 flex items-center justify-center"><div className="w-2 h-2 bg-purple-600 rounded-full"></div></div>}
+                                {item.status === 'locked' && <Lock size={18} className="text-gray-300" />}
+                                <span className={`text-sm font-medium ${item.status === 'active' ? 'text-purple-600 font-bold' : 'text-gray-700'}`}>
+                                  {item.title}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                {item.status === 'active' && <span className="bg-purple-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">LÀM BÀI</span>}
+                                <CheckCircle size={18} className="text-gray-300 group-hover:text-purple-600 transition-colors" />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* Other tabs placeholder */}
-            {activeTabStudent !== 'Nội dung' && activeTabStudent !== 'Đánh giá' && (
+            {activeTabStudent !== 'Nội dung' && activeTabStudent !== 'Đánh giá' && activeTabStudent !== 'Bài tập' && activeTabStudent !== 'Kiểm tra' && (
               <section className="bg-gray-50 rounded-2xl p-10 text-center text-gray-500 font-medium border border-gray-100">
                 <HelpCircle size={36} className="mx-auto mb-4 text-[#10B981]/50" />
                 Không có dữ liệu trong mục "{activeTabStudent}" tại thời điểm này.

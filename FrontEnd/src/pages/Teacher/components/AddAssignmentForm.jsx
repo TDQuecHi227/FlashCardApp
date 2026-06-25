@@ -4,10 +4,12 @@ import { Bold, Italic, List, Link as LinkIcon, UploadCloud, Plus, Trash2, Copy, 
 import { createLesson, updateLesson, uploadDocumentAPI } from '../../../services/api';
 import { toast } from '../../../components/common/Toast';
 
-const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
+const AddAssignmentForm = ({ courseId, sections = [], initialData, onCancel, onSave }) => {
   const initialDesc = initialData?.description ? (() => { try { return JSON.parse(initialData.description); } catch(e) { return {}; } })() : {};
   const [activeTab, setActiveTab] = useState(initialDesc.subType || 'essay'); // 'quiz' or 'essay'
   const [title, setTitle] = useState(initialData?.title || '');
+  const [targetSectionId, setTargetSectionId] = useState('');
+  const [prerequisiteLessonId, setPrerequisiteLessonId] = useState(initialDesc.settings?.prerequisiteLessonId || '');
   const [instructions, setInstructions] = useState(initialDesc.instructions || '');
   const [questions, setQuestions] = useState(initialDesc.questions || [{ questionText: '', options: ['Option A', 'Option B'], correctAnswer: 0, explanation: '' }]);
   const [deadline, setDeadline] = useState(initialDesc.settings?.deadline || '');
@@ -42,10 +44,12 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
             maxRetries,
             shuffleQuestions,
             showAnswers,
-            attachmentUrl
-          }
-        }),
-        isFree: false
+            attachmentUrl,
+            prerequisiteLessonId: prerequisiteLessonId || null
+        }
+      }),
+        isFree: false,
+        targetSectionId: targetSectionId || undefined
       };
 
       if (initialData?._id) {
@@ -111,15 +115,57 @@ const AddAssignmentForm = ({ courseId, initialData, onCancel, onSave }) => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Column */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Tên bài tập</label>
-            <input 
-              type="text" 
-              placeholder={activeTab === 'essay' ? "Ví dụ: Essay Analysis - Unit 4" : "Ví dụ: Kiểm tra giữa kỳ 1 - Advanced Grammar"} 
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500/20 focus:border-green-500 outline-none transition-all text-sm"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col gap-5">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Tên bài tập</label>
+              <input 
+                type="text" 
+                placeholder={activeTab === 'essay' ? "Ví dụ: Essay Analysis - Unit 4" : "Ví dụ: Kiểm tra giữa kỳ 1 - Advanced Grammar"} 
+                className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10B981]/20 focus:border-[#10B981] outline-none transition-all text-sm font-semibold"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </div>
+
+            {!initialData && sections.length > 0 && (
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Thuộc chương (Tùy chọn)</label>
+                <select 
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10B981]/20 focus:border-[#10B981] outline-none transition-all text-sm appearance-none bg-gray-50"
+                  value={targetSectionId}
+                  onChange={(e) => setTargetSectionId(e.target.value)}
+                >
+                  <option value="">-- Đặt ở cuối khóa học (Không chọn chương) --</option>
+                  {sections.map(sec => (
+                    <option key={sec.id} value={sec.id}>{sec.title}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            
+            {sections.length > 0 && (
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">Điều kiện mở khóa (Tùy chọn)</label>
+                <select 
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10B981]/20 focus:border-[#10B981] outline-none transition-all text-sm appearance-none bg-gray-50"
+                  value={prerequisiteLessonId}
+                  onChange={(e) => setPrerequisiteLessonId(e.target.value)}
+                >
+                  <option value="">-- Không yêu cầu (Luôn mở khóa) --</option>
+                  {sections.map(sec => {
+                    const validLessons = (sec.lessons || []).filter(l => l.type !== 'quiz');
+                    if (validLessons.length === 0) return null;
+                    return (
+                      <optgroup key={`opt-${sec.id}`} label={sec.title}>
+                        {validLessons.map(l => (
+                          <option key={l.id} value={l.id}>Sau khi hoàn thành: {l.title}</option>
+                        ))}
+                      </optgroup>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
           </div>
 
           {activeTab === 'essay' ? (

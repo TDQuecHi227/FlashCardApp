@@ -309,7 +309,8 @@ const completeLesson = async (courseId, userId) => {
     const Lesson = require("../models/Lesson.js");
     const totalLessons = await Lesson.countDocuments({ 
       courseId,
-      title: { $not: /^\[SECTION\]/ }
+      title: { $not: /^\[SECTION\]/ },
+      type: { $ne: 'quiz' }
     });
 
     enrollment.lessonsCompleted += 1;

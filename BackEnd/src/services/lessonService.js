@@ -38,8 +38,13 @@ const createLesson = async (courseId, lessonData, userId) => {
   });
   await newLesson.save();
 
-  // 5. Cập nhật cache totalLessons trong Course
-  const totalLessons = await Lesson.countDocuments({ courseId, isActive: true });
+  // 5. Cập nhật cache totalLessons trong Course (Chỉ đếm bài giảng, loại trừ chương và bài tập/kiểm tra)
+  const totalLessons = await Lesson.countDocuments({ 
+    courseId, 
+    isActive: true,
+    title: { $not: /^\[SECTION\]/ },
+    type: { $ne: 'quiz' }
+  });
   await Course.findByIdAndUpdate(courseId, { totalLessons });
 
   return newLesson;
@@ -139,8 +144,13 @@ const deleteLesson = async (lessonId, userId) => {
   const courseId = lesson.courseId;
   await Lesson.findByIdAndDelete(lessonId);
 
-  // 5. Cập nhật lại cache totalLessons
-  const totalLessons = await Lesson.countDocuments({ courseId, isActive: true });
+  // 5. Cập nhật lại cache totalLessons (Chỉ đếm bài giảng, loại trừ chương và bài tập/kiểm tra)
+  const totalLessons = await Lesson.countDocuments({ 
+    courseId, 
+    isActive: true,
+    title: { $not: /^\[SECTION\]/ },
+    type: { $ne: 'quiz' }
+  });
   await Course.findByIdAndUpdate(courseId, { totalLessons });
 };
 
