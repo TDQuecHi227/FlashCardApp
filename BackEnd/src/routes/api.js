@@ -123,6 +123,24 @@ const initAPI = (app) => {
     teacherController.getCourseStudents,
   );
   router.get(
+    "/teacher/submissions/pending",
+    verifyToken,
+    authorizeRole("teacher"),
+    teacherController.getPendingSubmissionsList,
+  );
+  router.get(
+    "/teacher/reviews",
+    verifyToken,
+    authorizeRole("teacher"),
+    teacherController.getTeacherReviewsList,
+  );
+  router.put(
+    "/teacher/reviews/:id/reply",
+    verifyToken,
+    authorizeRole("teacher"),
+    teacherController.replyToReview,
+  );
+  router.get(
     "/teacher/analytics",
     verifyToken,
     authorizeRole("teacher"),

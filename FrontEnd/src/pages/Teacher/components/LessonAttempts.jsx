@@ -1,51 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Users, CheckCircle2, AlertCircle, FileText, Edit } from 'lucide-react';
-import { getLessonAttemptsByTeacher, gradeAttempt } from '../../../services/api';
+import { ArrowLeft, Users, CheckCircle2, AlertCircle } from 'lucide-react';
+import { getLessonAttemptsByTeacher } from '../../../services/api';
 import { toast } from '../../../components/common/Toast';
+import GradingModal from './GradingModal';
 
 const LessonAttempts = ({ courseId, lesson, onBack }) => {
   const [attempts, setAttempts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedAttempt, setSelectedAttempt] = useState(null);
 
-  const [gradeScore, setGradeScore] = useState(0);
-  const [gradeFeedback, setGradeFeedback] = useState('');
-  const [isSubmittingGrade, setIsSubmittingGrade] = useState(false);
-
   const desc = lesson.description ? (() => { try { return JSON.parse(lesson.description); } catch(e) { return {}; } })() : {};
   const isEssay = desc.subType === 'essay';
-
-  useEffect(() => {
-    if (selectedAttempt && isEssay) {
-      setGradeScore(selectedAttempt.score > 10 ? selectedAttempt.score / 10 : selectedAttempt.score || 0);
-      setGradeFeedback(selectedAttempt.teacherFeedback || '');
-    }
-  }, [selectedAttempt, isEssay]);
-
-  const handleGradeSubmit = async () => {
-    if (!selectedAttempt) return;
-    setIsSubmittingGrade(true);
-    try {
-      await gradeAttempt(selectedAttempt._id, {
-        score: gradeScore,
-        passed: true,
-        feedback: gradeFeedback
-      });
-      toast.success("Chấm điểm thành công");
-      
-      setAttempts(prev => prev.map(a => 
-        a._id === selectedAttempt._id 
-          ? { ...a, score: gradeScore, passed: true, isGraded: true, teacherFeedback: gradeFeedback }
-          : a
-      ));
-      setSelectedAttempt(null);
-    } catch (error) {
-      toast.error(error.message || "Lỗi khi chấm điểm");
-    } finally {
-      setIsSubmittingGrade(false);
-    }
-  };
-
   useEffect(() => {
     const fetchAttempts = async () => {
       try {
@@ -178,8 +143,28 @@ const LessonAttempts = ({ courseId, lesson, onBack }) => {
       )}
 
       {/* Modal / Expanded view for showing answers */}
-      {selectedAttempt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm">
+      {selectedAttempt && isEssay && (
+        <GradingModal
+          submission={{
+            id: selectedAttempt._id,
+            lessonTitle: lesson.title,
+            name: selectedAttempt.userId?.profile?.fullName || selectedAttempt.userId?.username,
+            answers: selectedAttempt.answers
+          }}
+          onClose={() => setSelectedAttempt(null)}
+          onSuccess={(id, score, feedback) => {
+            setAttempts(prev => prev.map(a => 
+              a._id === id 
+                ? { ...a, score, passed: true, isGraded: true, teacherFeedback: feedback }
+                : a
+            ));
+            setSelectedAttempt(null);
+          }}
+        />
+      )}
+
+      {selectedAttempt && !isEssay && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm">
           <div className="bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl">
             <div className="sticky top-0 bg-white border-b border-gray-100 p-6 flex items-center justify-between z-10">
               <div>
@@ -197,58 +182,7 @@ const LessonAttempts = ({ courseId, lesson, onBack }) => {
             </div>
             
             <div className="p-6 space-y-8">
-              {isEssay ? (
-                <div className="space-y-6">
-                  <div>
-                    <h4 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
-                      <FileText size={18} className="text-blue-500"/> Nội dung tự luận:
-                    </h4>
-                    <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 whitespace-pre-wrap text-sm text-gray-700 min-h-[150px]">
-                      {selectedAttempt.answers[0]?.textAnswer || "Không có nội dung"}
-                    </div>
-                  </div>
-
-                  <div className="bg-blue-50 border border-blue-100 p-6 rounded-xl space-y-4">
-                    <h4 className="font-bold text-blue-900 flex items-center gap-2">
-                      <Edit size={18} /> Đánh giá của giảng viên
-                    </h4>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                      <div className="md:col-span-1">
-                        <label className="block text-sm font-bold text-blue-800 mb-1">Điểm số (/{desc.settings?.maxScore || 10})</label>
-                        <input 
-                          type="number"
-                          min="0"
-                          max={desc.settings?.maxScore || 10}
-                          value={gradeScore}
-                          onChange={(e) => setGradeScore(Number(e.target.value))}
-                          className="w-full px-4 py-2 rounded-lg border border-blue-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all font-bold"
-                        />
-                      </div>
-                      <div className="md:col-span-3">
-                        <label className="block text-sm font-bold text-blue-800 mb-1">Nhận xét</label>
-                        <textarea 
-                          value={gradeFeedback}
-                          onChange={(e) => setGradeFeedback(e.target.value)}
-                          placeholder="Nhập nhận xét của bạn..."
-                          className="w-full px-4 py-2 rounded-lg border border-blue-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all resize-none min-h-[80px]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end pt-2">
-                      <button 
-                        onClick={handleGradeSubmit}
-                        disabled={isSubmittingGrade}
-                        className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition-colors disabled:opacity-50"
-                      >
-                        {isSubmittingGrade ? 'Đang lưu...' : 'Lưu điểm & Nhận xét'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-6">
+              <div className="space-y-6">
                   {desc.questions?.map((q, idx) => {
                     const studentAnsObj = selectedAttempt.answers.find(a => a.questionIndex === idx);
                     const studentAns = studentAnsObj ? studentAnsObj.selectedOption : -1;
@@ -292,7 +226,6 @@ const LessonAttempts = ({ courseId, lesson, onBack }) => {
                     );
                   })}
                 </div>
-              )}
             </div>
           </div>
         </div>
