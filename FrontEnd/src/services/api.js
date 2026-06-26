@@ -211,3 +211,41 @@ export const uploadImageAPI = async (file) => {
     body: formData,
   });
 };
+
+// ============== ADMIN USER APIs ==============
+export const getAdminUserStats = async () => {
+  return await apiCall('/api/v1/admin/users/stats');
+};
+
+export const getAdminUsers = async (params = {}) => {
+  const query = new URLSearchParams(params).toString();
+  return await apiCall(`/api/v1/admin/users?${query}`);
+};
+
+export const getAdminUserDetail = async (userId) => {
+  return await apiCall(`/api/v1/admin/users/${userId}`);
+};
+
+export const toggleBanUser = async (userId) => {
+  return await apiCall(`/api/v1/admin/users/${userId}/ban`, {
+    method: 'PATCH',
+  });
+};
+
+// ============== ADMIN COURSE APIs ==============
+export const getAdminCourseStats = async () => {
+  return await apiCall('/api/v1/admin/courses/stats');
+};
+
+export const getAdminAllCourses = async (params = {}) => {
+  const query = new URLSearchParams(params).toString();
+  return await apiCall(`/api/v1/admin/courses/all?${query}`);
+};
+
+export const toggleArchiveCourse = async (courseId) => {
+  return await apiCall(`/api/v1/admin/courses/${courseId}/archive`, {
+    method: 'PATCH',
+  });
+};
+
+

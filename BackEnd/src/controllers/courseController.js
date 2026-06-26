@@ -373,6 +373,87 @@ const gradeAttempt = async (req, res) => {
     }
 }
 
+// ============== ADMIN COURSE MANAGEMENT ==============
+
+const getAdminCourseStats = async (req, res) => {
+    try {
+        const Course = require("../models/Course");
+        const [total, published, pending, rejected, archived, revenueAgg] = await Promise.all([
+            Course.countDocuments(),
+            Course.countDocuments({ status: "published" }),
+            Course.countDocuments({ status: "pending" }),
+            Course.countDocuments({ status: "rejected" }),
+            Course.countDocuments({ status: "archived" }),
+            Course.aggregate([{ $group: { _id: null, totalRevenue: { $sum: "$totalRevenue" } } }]),
+        ]);
+        const totalRevenue = revenueAgg[0]?.totalRevenue ?? 0;
+        return res.status(httpStatus.OK).json({ total, published, pending, rejected, archived, totalRevenue });
+    } catch (error) {
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi khi lấy thống kê khóa học.", error: error.message });
+    }
+};
+
+const getAdminAllCourses = async (req, res) => {
+    try {
+        const Course = require("../models/Course");
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+
+        const query = {};
+        if (req.query.status && req.query.status !== "all") {
+            query.status = req.query.status;
+        }
+        if (req.query.category && req.query.category !== "all") {
+            query.category = req.query.category;
+        }
+        if (req.query.search && req.query.search.trim()) {
+            query.$or = [
+                { title: { $regex: req.query.search.trim(), $options: "i" } },
+            ];
+        }
+
+        const [courses, total] = await Promise.all([
+            Course.find(query)
+                .populate("teacherId", "username email profile.fullName profile.avatarUrl")
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+            Course.countDocuments(query),
+        ]);
+
+        return res.status(httpStatus.OK).json({
+            courses,
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit),
+        });
+    } catch (error) {
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi khi lấy danh sách khóa học.", error: error.message });
+    }
+};
+
+const toggleArchiveCourse = async (req, res) => {
+    try {
+        const Course = require("../models/Course");
+        const course = await Course.findById(req.params.id);
+        if (!course) {
+            return res.status(httpStatus.NOT_FOUND).json({ message: "Không tìm thấy khóa học." });
+        }
+        if (course.status !== "published" && course.status !== "archived") {
+            return res.status(httpStatus.BAD_REQUEST).json({ message: "Chỉ có thể ẩn/khôi phục khóa học đã xuất bản hoặc đã ẩn." });
+        }
+        course.status = course.status === "published" ? "archived" : "published";
+        await course.save();
+        const msg = course.status === "archived" ? "Đã ẩn khóa học khỏi marketplace." : "Đã khôi phục khóa học.";
+        return res.status(httpStatus.OK).json({ message: msg, status: course.status });
+    } catch (error) {
+        return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi khi thay đổi trạng thái khóa học.", error: error.message });
+    }
+};
+
 module.exports = {
     getAllCourses,
     getCourseDetail,
@@ -386,5 +467,8 @@ module.exports = {
     submitQuizAttempt,
     getQuizAttempts,
     getLessonAttemptsByTeacher,
-    gradeAttempt
+    gradeAttempt,
+    getAdminCourseStats,
+    getAdminAllCourses,
+    toggleArchiveCourse,
 }

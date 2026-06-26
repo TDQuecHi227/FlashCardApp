@@ -37,6 +37,7 @@ const reviewController = require("../controllers/reviewController");
 const communityController = require("../controllers/communityController");
 const leaderboardController = require("../controllers/leaderboardController");
 const userStatsController = require("../controllers/userStatsController");
+const adminUserController = require("../controllers/adminUserController");
 
 const initAPI = (app) => {
   router.get("/", (req, res) => {
@@ -194,6 +195,15 @@ const initAPI = (app) => {
   // Admin Api for Courses
   router.get("/admin/courses/pending", verifyToken, authorizeRole("admin"), courseController.getPendingCourses);
   router.put("/admin/courses/:id/moderate", verifyToken, authorizeRole("admin"), courseController.moderateCourse);
+  router.get("/admin/courses/stats", verifyToken, authorizeRole("admin"), courseController.getAdminCourseStats);
+  router.get("/admin/courses/all", verifyToken, authorizeRole("admin"), courseController.getAdminAllCourses);
+  router.patch("/admin/courses/:id/archive", verifyToken, authorizeRole("admin"), courseController.toggleArchiveCourse);
+
+  // Admin Api for Users
+  router.get("/admin/users/stats", verifyToken, authorizeRole("admin"), adminUserController.getUserStats);
+  router.get("/admin/users", verifyToken, authorizeRole("admin"), adminUserController.getAllUsers);
+  router.get("/admin/users/:id", verifyToken, authorizeRole("admin"), adminUserController.getUserDetail);
+  router.patch("/admin/users/:id/ban", verifyToken, authorizeRole("admin"), adminUserController.toggleBanUser);
 
   // Api Reviews
   router.get("/courses/:id/reviews", reviewController.getCourseReviews);

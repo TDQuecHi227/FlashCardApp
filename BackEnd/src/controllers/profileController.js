@@ -31,12 +31,13 @@ const buildProfileResponse = (user, streak, studyProgress) => ({
 const getProfile = async (req, res) => {
   try {
     let user = await profileService.getUserProfile(req.user.id);
-    
+
     // Auto-recalculate XP if it's 0 but they have historical study sessions
     if (!user.xp || user.xp === 0) {
       const stats = await StudySession.aggregate([
         { $match: { userId: new mongoose.Types.ObjectId(req.user.id), isCompleted: true } },
-        { $group: {
+        {
+          $group: {
             _id: null,
             totalCardsStudied: { $sum: "$cardsStudied" },
             totalCorrectAnswers: { $sum: "$correctAnswers" },
@@ -53,7 +54,7 @@ const getProfile = async (req, res) => {
         }
       }
     }
-    
+
     const streak = await UserStreak.findOne({ userId: req.user.id });
     const totalLearned = await CardProgress.countDocuments({
       userId: req.user.id,

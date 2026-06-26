@@ -36,6 +36,7 @@ import TeacherReviews from '../pages/Teacher/TeacherReviews';
 // Admin pages
 import AdminLayout from '../components/layout/Admin/AdminLayout';
 import CourseMonitor from '../pages/Admin/CourseMonitor';
+import UserManagement from '../pages/Admin/UserManagement';
 
 const routeTitles = {
   '/': 'Trang chủ',
@@ -59,6 +60,7 @@ const routeTitles = {
   '/teacher/profile' : "Hồ sơ cá nhân",
   '/admin/dashboard': 'Bảng điều khiển Admin',
   '/admin/courses': 'Quản lý khóa học',
+  '/admin/users': 'Quản lý người dùng',
 };
 
 const getTitleFromPath = (pathname) => {
@@ -210,6 +212,10 @@ export const router = createBrowserRouter([
       {
         path: 'courses',
         element: <CourseMonitor />,
+      },
+      {
+        path: 'users',
+        element: <UserManagement />,
       },
       {
         path: 'profile',

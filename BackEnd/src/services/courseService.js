@@ -225,9 +225,9 @@ const getMyCourses = async (userId) => {
 
     for (const order of sortedPendingOrders) {
       if (!order.courseId) continue;
-      
+
       const courseIdStr = order.courseId._id.toString();
-      
+
       // Bỏ qua nếu đã thanh toán
       if (paidCourseIds.has(courseIdStr)) continue;
 
@@ -274,7 +274,7 @@ const updateCourse = async (courseId, updateData, teacherId) => {
 
     // Update fields
     const fieldsToUpdate = [
-      'title', 'description', 'thumbnailUrl', 'images', 'introVideoUrl', 
+      'title', 'description', 'thumbnailUrl', 'images', 'introVideoUrl',
       'category', 'level', 'tags', 'price', 'discountPrice', 'currency'
     ];
 
@@ -305,9 +305,9 @@ const completeLesson = async (courseId, userId) => {
       err.statusCode = 404;
       throw err;
     }
-    
+
     const Lesson = require("../models/Lesson.js");
-    const totalLessons = await Lesson.countDocuments({ 
+    const totalLessons = await Lesson.countDocuments({
       courseId,
       title: { $not: /^\[SECTION\]/ },
       type: { $ne: 'quiz' }
@@ -317,13 +317,13 @@ const completeLesson = async (courseId, userId) => {
     if (totalLessons > 0 && enrollment.lessonsCompleted > totalLessons) {
       enrollment.lessonsCompleted = totalLessons;
     }
-    
+
     enrollment.progressPercent = totalLessons === 0 ? 0 : Math.round((enrollment.lessonsCompleted / totalLessons) * 100);
     if (enrollment.progressPercent >= 100) {
       enrollment.progressPercent = 100;
       if (!enrollment.completedAt) enrollment.completedAt = new Date();
     }
-    
+
     enrollment.lastAccessedAt = new Date();
     await enrollment.save();
     return enrollment;
