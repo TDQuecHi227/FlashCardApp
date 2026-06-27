@@ -61,6 +61,28 @@ const eventStrategies = {
       actions
     );
   },
+
+  [NOTIFICATION_EVENT_TYPES.COURSE_STUDENT_REGISTERED]: async (recipientId, payload) => {
+    const title = "Học viên mới đăng ký";
+    const message = `Học viên ${payload.studentName} đã đăng ký khóa học: ${payload.courseName}.`;
+    const actions = [
+      {
+        label: "Xem chi tiết",
+        actionType: "NAVIGATE",
+        target: `/teacher/courses/${payload.courseId}`,
+      },
+    ];
+
+    await notificationService.saveAndEmitNotification(
+      recipientId,
+      NOTIFICATION_CATEGORIES.COURSE,
+      NOTIFICATION_EVENT_TYPES.COURSE_STUDENT_REGISTERED,
+      title,
+      message,
+      payload,
+      actions
+    );
+  },
 };
 
 /**

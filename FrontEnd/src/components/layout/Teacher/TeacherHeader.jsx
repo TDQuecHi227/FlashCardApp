@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Bell, BookOpen, BarChart2, User } from 'lucide-react';
+import { useNotifications } from '../../../hooks/useNotifications';
+import NotificationDropdown from '../User/components/NotificationDropdown';
 
 const TeacherHeader = ({ user, handleLogout }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
   const location = useLocation();
+  const { notifications, unreadCount, markAllRead, markRead } = useNotifications(!!user);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -42,7 +45,7 @@ const TeacherHeader = ({ user, handleLogout }) => {
             </svg>
             <span className="text-lg font-bold text-[#1f3f2d] tracking-tight">EduLingo</span>
           </Link>
-
+ 
           {/* Desktop Nav */}
           <div className="hidden md:flex items-center space-x-1">
             {navLinks.map((link) => (
@@ -51,20 +54,23 @@ const TeacherHeader = ({ user, handleLogout }) => {
               </Link>
             ))}
           </div>
-
+ 
           {/* Right Actions */}
           <div className="hidden md:flex items-center gap-3">
             <Link
-              to="/teacher/courses"
+               to="/teacher/courses"
               className="flex items-center gap-2 px-4 py-2 bg-[#1f3f2d] hover:bg-[#152a1e] text-white text-sm font-bold rounded-full transition-all shadow-md shadow-green-900/20"
             >
               <span>+ Tạo khóa học mới</span>
             </Link>
 
-            <button className="p-2 text-gray-500 hover:bg-gray-100 rounded-full relative transition-colors">
-              <Bell size={20} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
-            </button>
+            {/* Notification dropdown */}
+            <NotificationDropdown
+              notifications={notifications}
+              unreadCount={unreadCount}
+              markAllRead={markAllRead}
+              markRead={markRead}
+            />
 
             <div className="h-6 w-px bg-gray-200"></div>
 
