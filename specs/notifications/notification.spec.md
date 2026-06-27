@@ -2,8 +2,9 @@
 
 ## Scope
 Real-time notifications for:
-1. Course purchase success
-2. Post comment notifications
+1. Course purchase success (sent to the buying user)
+2. Course student registration (sent to the teacher)
+3. Post comment notifications
 
 ## System
 - Redis Streams publishes notification events
@@ -15,7 +16,7 @@ Real-time notifications for:
 Each notification stores:
 - `recipientId`
 - `category` (`COURSE`, `COMMENT`)
-- `eventType` (`COURSE_PURCHASE_SUCCESS`, `POST_COMMENTED`)
+- `eventType` (`COURSE_PURCHASE_SUCCESS`, `POST_COMMENTED`, `COURSE_STUDENT_REGISTERED`)
 - `title`, `message`
 - `status` (`UNREAD`, `READ`)
 - `payload`
@@ -27,12 +28,12 @@ Each notification stores:
 - `GET /api/v1/notifications/unread-count` returns unread total
 - `PATCH /api/v1/notifications/:id/read` marks one notification read
 - `PATCH /api/v1/notifications/read-all` marks all user notifications read
-- `processPayment` publishes `COURSE_PURCHASE_SUCCESS`
+- `processPayment` publishes `COURSE_PURCHASE_SUCCESS` (for the student) and `COURSE_STUDENT_REGISTERED` (for the teacher)
 - `createComment` publishes `POST_COMMENTED` only when the commenter is not the post author
 
 ## Event Payloads
 
-### Course Purchase
+### Course Purchase (Student)
 Published with:
 - `recipientId`
 - `courseId`
@@ -41,6 +42,18 @@ Published with:
 Generated notification:
 - title: `Mua khóa học thành công`
 - action target: `/courses/:courseId`
+
+### Course Student Registered (Teacher)
+Published with:
+- `recipientId`
+- `courseId`
+- `courseName`
+- `studentName`
+
+Generated notification:
+- title: `Học viên mới đăng ký`
+- message: `Học viên [studentName] đã đăng ký khóa học: [courseName].`
+- action target: `/teacher/courses/:courseId`
 
 ### Post Comment
 Published with:
@@ -71,7 +84,8 @@ Generated notification:
 - highlight the target briefly so the user can find it quickly
 
 ## Acceptance
-- Purchase success creates a real-time notification and opens the course directly
+- Purchase success creates a real-time notification for the student and opens the course directly
+- Purchase success creates a real-time notification for the course teacher with student's name details
 - Comment notification opens the correct post and comment
 - Notifications persist in MongoDB
 - Unread state resets on open or read-all

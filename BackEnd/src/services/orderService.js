@@ -206,6 +206,24 @@ const processPayment = async (
           },
           createdAt: new Date().toISOString()
         });
+
+        // Publish COURSE_STUDENT_REGISTERED to Redis Stream for the teacher
+        if (course.teacherId) {
+          const User = require("../models/User");
+          const student = await User.findById(order.userId);
+          const studentName = student?.profile?.fullName || student?.username || "Một học viên";
+
+          await publishEvent("mystream:notifications", {
+            eventType: NOTIFICATION_EVENT_TYPES.COURSE_STUDENT_REGISTERED,
+            recipientId: course.teacherId.toString(),
+            payload: {
+              courseId: course._id.toString(),
+              courseName: course.title,
+              studentName: studentName
+            },
+            createdAt: new Date().toISOString()
+          });
+        }
       } catch (streamError) {
         console.error("Lỗi khi publish event mua khóa học vào Redis Stream:", streamError);
       }
