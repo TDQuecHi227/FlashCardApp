@@ -248,4 +248,20 @@ export const toggleArchiveCourse = async (courseId) => {
   });
 };
 
+// ============== ADMIN DASHBOARD APIs ==============
+export const getAdminDashboard = async (params = {}) => {
+  const query = new URLSearchParams(params).toString();
+  return await apiCall(`/api/v1/admin/dashboard?${query}`);
+};
 
+export const adminApproveInstructor = async (userId) => {
+  return await apiCall(`/api/v1/admin/instructors/${userId}/approve`, {
+    method: 'PATCH',
+  });
+};
+
+export const adminRejectInstructor = async (userId) => {
+  return await apiCall(`/api/v1/admin/instructors/${userId}/reject`, {
+    method: 'PATCH',
+  });
+};

@@ -35,6 +35,7 @@ import TeacherReviews from '../pages/Teacher/TeacherReviews';
 
 // Admin pages
 import AdminLayout from '../components/layout/Admin/AdminLayout';
+import AdminDashboard from '../pages/Admin/Dashboard';
 import CourseMonitor from '../pages/Admin/CourseMonitor';
 import UserManagement from '../pages/Admin/UserManagement';
 
@@ -207,7 +208,7 @@ export const router = createBrowserRouter([
     children: [
       {
         path: 'dashboard',
-        element: <div className="p-8"><h1>Tổng quan hệ thống</h1></div>,
+        element: <AdminDashboard />,
       },
       {
         path: 'courses',

@@ -38,6 +38,7 @@ const communityController = require("../controllers/communityController");
 const leaderboardController = require("../controllers/leaderboardController");
 const userStatsController = require("../controllers/userStatsController");
 const adminUserController = require("../controllers/adminUserController");
+const adminDashboardController = require("../controllers/adminDashboardController");
 
 const initAPI = (app) => {
   router.get("/", (req, res) => {
@@ -71,11 +72,34 @@ const initAPI = (app) => {
     authorizeRole("teacher"),
     analyticsController.getTeacherAnalytics,
   );
+  // ============== ADMIN DASHBOARD ROUTES ==============
+  // GET /api/v1/admin/dashboard — Unified dashboard (JSON or ?export=true for CSV)
+  router.get(
+    "/admin/dashboard",
+    verifyToken,
+    authorizeRole("admin"),
+    adminDashboardController.getDashboard
+  );
+  // PATCH /api/v1/admin/instructors/:id/approve
+  router.patch(
+    "/admin/instructors/:id/approve",
+    verifyToken,
+    authorizeRole("admin"),
+    adminDashboardController.patchInstructorApproval("approve")
+  );
+  // PATCH /api/v1/admin/instructors/:id/reject
+  router.patch(
+    "/admin/instructors/:id/reject",
+    verifyToken,
+    authorizeRole("admin"),
+    adminDashboardController.patchInstructorApproval("reject")
+  );
+  // GET /api/v1/admin/analytics — Legacy admin analytics
   router.get(
     "/admin/analytics",
     verifyToken,
     authorizeRole("admin", "manager"),
-    analyticsController.getAdminAnalytics,
+    analyticsController.getAdminAnalytics
   );
   // GET /api/v1/admin/courses/pending — Admin/Manager lấy danh sách khóa học chờ duyệt
   router.get(
