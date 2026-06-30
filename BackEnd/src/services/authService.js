@@ -16,6 +16,10 @@ const loginUser = async (identifier, password) => {
     throw new Error("UNAUTHORIZED");
   }
 
+  if (user.isBanned) {
+    throw new Error("ACCOUNT_BANNED");
+  }
+
   if (!user.isVerified) {
     throw new Error("ACCOUNT_NOT_VERIFIED");
   }
@@ -179,9 +183,14 @@ const loginWithGoogle = async (googleIdToken) => {
         avatarUrl: picture,
       },
     });
-  } else if (!user.googleId) {
-    user.googleId = googleId;
-    user.isVerified = true;
+  } else {
+    if (user.isBanned) {
+      throw new Error("ACCOUNT_BANNED");
+    }
+    if (!user.googleId) {
+      user.googleId = googleId;
+      user.isVerified = true;
+    }
   }
 
   user.lastLogin = new Date();

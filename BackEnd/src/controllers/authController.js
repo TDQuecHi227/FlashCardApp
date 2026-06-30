@@ -36,6 +36,13 @@ const login = async (req, res) => {
           message: "Tài khoản chưa được kích hoạt. Vui lòng xác thực OTP.",
         });
     }
+    if (error.message === "ACCOUNT_BANNED") {
+      return res
+        .status(httpStatus.FORBIDDEN)
+        .json({
+          message: "Tài khoản bị khóa",
+        });
+    }
 
     console.error(error);
     return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi server nội bộ." });
@@ -84,6 +91,13 @@ const googleLogin = async (req, res) => {
       redirect_url: authResult.redirect_url,
     });
   } catch (error) {
+    if (error.message === "ACCOUNT_BANNED") {
+      return res
+        .status(httpStatus.FORBIDDEN)
+        .json({
+          message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin.",
+        });
+    }
     console.error("Google Login Error:", error);
     return res.status(httpStatus.UNAUTHORIZED).json({ message: "Xác thực Google thất bại." });
   }
