@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { getCourseById, createOrder } from '../../services/api';
+import { getCourseById, createOrder, validateCoupon } from '../../services/api';
 import { authService } from '../../services/auth.service';
 
 const Checkout = () => {
@@ -15,11 +15,12 @@ const Checkout = () => {
   // Payment gateway choice (defaults to vnpay)
   const [paymentMethod, setPaymentMethod] = useState('vnpay');
 
-  // Coupon simulation
+  // Coupon state
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, percent }
   const [couponError, setCouponError] = useState('');
   const [couponSuccess, setCouponSuccess] = useState('');
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
 
   useEffect(() => {
     const checkAuthAndFetchData = async () => {
@@ -57,7 +58,7 @@ const Checkout = () => {
     checkAuthAndFetchData();
   }, [courseId, navigate]);
 
-  const handleApplyCoupon = (e) => {
+  const handleApplyCoupon = async (e) => {
     e.preventDefault();
     setCouponError('');
     setCouponSuccess('');
@@ -68,15 +69,16 @@ const Checkout = () => {
     }
 
     const code = couponCode.trim().toUpperCase();
-    if (code === 'EDULINGO10') {
-      setAppliedCoupon({ code: 'EDULINGO10', percent: 10 });
-      setCouponSuccess('Áp dụng mã EDULINGO10 thành công! Giảm thêm 10% học phí.');
-    } else if (code === 'GIAM20') {
-      setAppliedCoupon({ code: 'GIAM20', percent: 20 });
-      setCouponSuccess('Áp dụng mã GIAM20 thành công! Giảm thêm 20% học phí.');
-    } else {
-      setCouponError('Mã giảm giá không chính xác hoặc đã hết hạn.');
+    try {
+      setValidatingCoupon(true);
+      const res = await validateCoupon(code);
+      setAppliedCoupon({ code: res.code, percent: res.percent });
+      setCouponSuccess(`Áp dụng mã ${res.code} thành công! Giảm thêm ${res.percent}% học phí.`);
+    } catch (err) {
+      setCouponError(err.message || 'Mã giảm giá không chính xác hoặc đã hết hạn.');
       setAppliedCoupon(null);
+    } finally {
+      setValidatingCoupon(false);
     }
   };
 
@@ -300,23 +302,29 @@ const Checkout = () => {
                       placeholder="EDULINGO10, GIAM20..." 
                       value={couponCode}
                       onChange={(e) => setCouponCode(e.target.value)}
-                      disabled={appliedCoupon}
-                      className="flex-1 px-4 py-2.5 text-sm rounded-xl border border-gray-200 focus:outline-none focus:border-[#1f3f2d] uppercase font-semibold disabled:bg-gray-50 disabled:text-gray-400"
+                      disabled={appliedCoupon || validatingCoupon}
+                      className={`flex-1 px-4 py-2.5 text-sm rounded-xl border focus:outline-none uppercase font-semibold disabled:bg-gray-50 disabled:text-gray-400 transition-colors ${
+                        couponError 
+                          ? 'border-red-500 focus:border-red-500 bg-red-50/10' 
+                          : 'border-gray-200 focus:border-[#1f3f2d]'
+                      }`}
                     />
                     {appliedCoupon ? (
                       <button 
                         type="button"
                         onClick={handleRemoveCoupon}
-                        className="px-4 py-2.5 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl border border-red-100 transition-colors"
+                        disabled={validatingCoupon}
+                        className="px-4 py-2.5 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl border border-red-100 transition-colors disabled:opacity-50"
                       >
                         Gỡ bỏ
                       </button>
                     ) : (
                       <button 
                         type="submit"
-                        className="px-5 py-2.5 text-xs font-bold text-[#1f3f2d] bg-green-50 hover:bg-green-100 rounded-xl border border-green-200 transition-colors"
+                        disabled={validatingCoupon}
+                        className="px-5 py-2.5 text-xs font-bold text-[#1f3f2d] bg-green-50 hover:bg-green-100 rounded-xl border border-green-200 transition-colors disabled:opacity-50"
                       >
-                        Áp dụng
+                        {validatingCoupon ? 'Đang áp dụng...' : 'Áp dụng'}
                       </button>
                     )}
                   </div>
