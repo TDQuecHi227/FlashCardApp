@@ -93,6 +93,13 @@ export const gradeAttempt = async (attemptId, gradeData) => {
   });
 };
 
+export const validateCoupon = async (code) => {
+  return await apiCall('/api/v1/coupons/validate', {
+    method: 'POST',
+    body: JSON.stringify({ code })
+  });
+};
+
 // ============== TEACHER APIs ==============
 export const getTeacherDashboard = async () => {
   return await apiCall('/api/v1/teacher/dashboard');

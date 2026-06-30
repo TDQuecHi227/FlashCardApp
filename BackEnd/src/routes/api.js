@@ -39,6 +39,7 @@ const leaderboardController = require("../controllers/leaderboardController");
 const userStatsController = require("../controllers/userStatsController");
 const adminUserController = require("../controllers/adminUserController");
 const adminDashboardController = require("../controllers/adminDashboardController");
+const couponController = require("../controllers/couponController");
 
 const initAPI = (app) => {
   router.get("/", (req, res) => {
@@ -301,6 +302,7 @@ const initAPI = (app) => {
   router.get("/orders/vnpay_return", orderController.handleVNPayReturn);
   router.delete("/orders/:id", verifyToken, orderController.cancelOrder);
   router.post("/orders/payment-callback", orderController.handlePaymentCallback);
+  router.post("/coupons/validate", verifyToken, couponController.validateCoupon);
   // End Api Order
 
   // Api Community (Forum)
