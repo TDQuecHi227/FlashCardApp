@@ -28,10 +28,34 @@ const StudySession = () => {
   // Stats kết quả phiên học
   const [sessionStats, setSessionStats] = useState({ correct: 0, total: 0 });
   const [isFinished, setIsFinished] = useState(false);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
     initSession();
   }, [id]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      toast.success("Mạng đã được khôi phục. Đang đồng bộ...");
+      studySessionService.syncOfflineQueue();
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      toast.warning("Mất kết nối mạng. Hệ thống đang hoạt động ở chế độ offline.");
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    // Sync on mount
+    studySessionService.syncOfflineQueue();
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   const initSession = async () => {
     setLoading(true);
@@ -232,6 +256,15 @@ const StudySession = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col pt-20">
+      {/* Offline Banner */}
+      {!isOnline && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-sm text-amber-800 font-medium flex items-center justify-center gap-2 animate-pulse">
+          <svg className="w-4 h-4 text-amber-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <span>Mất kết nối mạng. Kết quả học tập của bạn đang được lưu tạm cục bộ và sẽ tự động đồng bộ khi có mạng trở lại.</span>
+        </div>
+      )}
       {/* Header Process Bar */}
       <div className="bg-white border-b border-gray-100 p-4 sticky top-20 z-10 flex justify-end">
         <button onClick={handleExit} className="flex items-center gap-2 text-gray-500 hover:text-red-600 font-bold px-4 py-2 rounded-lg hover:bg-red-50 transition-colors shadow-sm border border-gray-200" title="Thoát phiên học">
