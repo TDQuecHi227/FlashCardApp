@@ -55,7 +55,7 @@ const Login = () => {
           : 'user';
         localStorage.setItem('role', role);
         if (role === 'admin') {
-          navigate('/');
+          navigate('/admin/dashboard');
         } else {
           navigate(response.redirect_url);
         }
@@ -81,7 +81,7 @@ const Login = () => {
           : 'user';
         localStorage.setItem('role', role);
         if (role === 'admin') {
-          navigate('/');
+          navigate('/admin/dashboard');
         } else {
           navigate(response.redirect_url);
         }
