@@ -23,7 +23,7 @@ const initUploadRoutes = (app) => {
     uploadController.uploadDocument
   );
 
-  return app.use("/api/v1", router);
+  return app.use("/v1", router);
 };
 
 module.exports = initUploadRoutes;

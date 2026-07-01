@@ -321,7 +321,7 @@ const initAPI = (app) => {
   // Leaderboard API
   router.get("/leaderboard", verifyToken, leaderboardController.getLeaderboard);
 
-  return app.use("/api/v1", router);
+  return app.use("/v1", router);
 };
 module.exports = initAPI;
 

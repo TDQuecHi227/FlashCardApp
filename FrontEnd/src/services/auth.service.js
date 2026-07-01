@@ -2,62 +2,62 @@ import { apiCall } from "./api";
 
 export const authService = {
   login: async (identifier, password) => {
-    return await apiCall("/api/auth/login", {
+    return await apiCall("/v1/auth/login", {
       method: "POST",
       body: JSON.stringify({ identifier, password }),
     });
   },
 
   googleLogin: async (idToken) => {
-    return await apiCall("/api/auth/google", {
+    return await apiCall("/v1/auth/google", {
       method: "POST",
       body: JSON.stringify({ idToken }),
     });
   },
 
   register: async (userData) => {
-    return await apiCall("/api/auth/register", {
+    return await apiCall("/v1/auth/register", {
       method: "POST",
       body: JSON.stringify(userData),
     });
   },
 
   verifyOtp: async (email, otpCode) => {
-    return await apiCall("/api/auth/verify-otp", {
+    return await apiCall("/v1/auth/verify-otp", {
       method: "POST",
       body: JSON.stringify({ email, otp: otpCode }),
     });
   },
 
   forgotPassword: async (email) => {
-    return await apiCall("/api/auth/forgot-password", {
+    return await apiCall("/v1/auth/forgot-password", {
       method: "POST",
       body: JSON.stringify({ email }),
     });
   },
 
   resetPassword: async (resetToken, newPassword) => {
-    return await apiCall("/api/auth/reset-password", {
+    return await apiCall("/v1/auth/reset-password", {
       method: "POST",
       body: JSON.stringify({ resetToken, newPassword }),
     });
   },
 
   logout: async () => {
-    return await apiCall("/api/auth/logout", {
+    return await apiCall("/v1/auth/logout", {
       method: "POST",
     });
   },
 
   getProfile: async (role) => {
     // role is either 'user' or 'admin'
-    return await apiCall(`/api/v1/${role}/profile`, {
+    return await apiCall(`/v1/${role}/profile`, {
       method: "GET",
     });
   },
 
   updateProfile: async (role, profileData) => {
-    return await apiCall(`/api/v1/${role}/profile`, {
+    return await apiCall(`/v1/${role}/profile`, {
       method: "PUT",
       body: JSON.stringify(profileData),
     });
@@ -69,7 +69,7 @@ export const authService = {
     const formData = new FormData();
     formData.append("image", file);
 
-    const response = await fetch(`${BASE_URL}/api/v1/upload`, {
+    const response = await fetch(`${BASE_URL}/v1/upload`, {
       method: "POST",
       credentials: "include",
       body: formData,
