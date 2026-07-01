@@ -10,10 +10,19 @@ import connectDB from "./config/configdb";
 import authRoutes from "./routes/authRoutes";
 import initAPI from "./routes/api";
 import initUploadRoutes from "./routes/uploadRoutes";
+import seedAll from "./seeders/dataSeeder";
 const { startReminderJob } = require("./jobs/reminderJob");
 const app = express();
 const PORT = process.env.PORT || 8081;
-connectDB();
+
+connectDB().then(async () => {
+  try {
+    console.log("Running data seeder...");
+    await seedAll();
+  } catch (err) {
+    console.error("Failed to seed data:", err);
+  }
+});
 startReminderJob();
 
 // Cấu hình CORS để cho phép frontend gọi API và gửi cookie

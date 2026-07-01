@@ -24,6 +24,12 @@ const seedAll = async () => {
     console.log("⏳ Bắt đầu kết nối Database...");
     await connectDB();
 
+    const userCount = await User.countDocuments();
+    if (userCount > 0) {
+      console.log("✈️ Database already has data. Skipping seed.");
+      return;
+    }
+
     // Xóa index cũ bị lỗi (nếu có)
     try { await Course.collection.dropIndex("slug_1"); } catch (e) { }
 
@@ -305,12 +311,22 @@ const seedAll = async () => {
     console.log(`✅ Seeded ${lessons.length} Lessons`);
 
     console.log("\n🎉 MASTER SEED HOÀN TẤT! Tất cả dữ liệu hiển thị đã được tạo thành công.");
-    mongoose.connection.close();
-    process.exit();
   } catch (error) {
     console.error("❌ Lỗi khi Master Seed:", error);
-    process.exit(1);
+    throw error;
   }
 };
 
-seedAll();
+if (require.main === module) {
+  (async () => {
+    try {
+      await seedAll();
+      mongoose.connection.close();
+      process.exit(0);
+    } catch (e) {
+      process.exit(1);
+    }
+  })();
+}
+
+module.exports = seedAll;
