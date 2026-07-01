@@ -60,6 +60,10 @@ const userSchema = new mongoose.Schema(
       enum: ["user", "teacher", "manager", "admin"],
       default: "user",
     },
+    xp: {
+      type: Number,
+      default: 0,
+    },
 
     // Thông tin bổ sung cho giáo viên
     teacherProfile: {
@@ -69,6 +73,14 @@ const userSchema = new mongoose.Schema(
       bankName: { type: String, default: "" },
       revenueShare: { type: Number, default: 0.7 }, // 70% doanh thu về GV, 30% platform
       isApproved: { type: Boolean, default: false }, // admin duyệt trước khi bán được
+    },
+    lastLogin: {
+      type: Date,
+      default: null,
+    },
+    isBanned: {
+      type: Boolean,
+      default: false,
     },
   },
   {

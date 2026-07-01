@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { authService } from '../../services/auth.service';
 
 const Profile = () => {
@@ -14,15 +14,16 @@ const Profile = () => {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
-  
+
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const fetchProfile = async () => {
     setLoading(true);
     const isLoggedIn = localStorage.getItem('isLoggedIn');
     const role = localStorage.getItem('role');
-    
+
     if (isLoggedIn !== 'true' || !role) {
       navigate('/login');
       return;
@@ -103,7 +104,7 @@ const Profile = () => {
     e.preventDefault();
     setSaving(true);
     setStatusMsg({ type: '', text: '' });
-    
+
     const role = localStorage.getItem('role');
 
     const payload = {};
@@ -121,9 +122,9 @@ const Profile = () => {
       }
     } catch (err) {
       console.error("Lỗi cập nhật hồ sơ:", err);
-      setStatusMsg({ 
-        type: 'error', 
-        text: err.response?.data?.message || 'Có lỗi xảy ra trong quá trình lưu thông tin!' 
+      setStatusMsg({
+        type: 'error',
+        text: err.response?.data?.message || 'Có lỗi xảy ra trong quá trình lưu thông tin!'
       });
     } finally {
       setSaving(false);
@@ -153,12 +154,20 @@ const Profile = () => {
     );
   }
 
-  const defaultAvatar = `https://ui-avatars.com/api/?name=${user?.username}&background=1f3f2d&color=fff&size=128`;
+  const greenSilhouetteSvg = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff' style='background:%23045e3f;padding:4px;width:100%;height:100%;'><path fill-rule='evenodd' d='M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z' clip-rule='evenodd' /></svg>";
+
+  const defaultAvatar = user?.role === 'admin'
+    ? greenSilhouetteSvg
+    : `https://ui-avatars.com/api/?name=${user?.username}&background=1f3f2d&color=fff&size=128`;
+
+  const displayAvatar = (!formData.avatarUrl || formData.avatarUrl === 'default-avatar.png')
+    ? defaultAvatar
+    : formData.avatarUrl;
 
   return (
-    <div className="min-h-screen bg-gray-50/50 pt-28 pb-20">
+    <div className={`min-h-screen bg-gray-50/50 pb-20 ${location.pathname.startsWith('/admin') ? 'pt-8' : 'pt-28'}`}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Page title */}
         <div className="mb-10">
           <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Cài đặt tài khoản</h1>
@@ -169,17 +178,17 @@ const Profile = () => {
           {/* Navigation Sidebar */}
           <aside className="lg:col-span-4">
             <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 space-y-6">
-              
+
               {/* Profile Card Summary */}
               <div className="flex flex-col items-center text-center pb-6 border-b border-gray-100">
-                <div 
+                <div
                   onClick={handleAvatarClick}
                   className="relative group mb-4 cursor-pointer w-24 h-24 rounded-full overflow-hidden border-4 border-white shadow-md bg-gray-50 flex items-center justify-center"
                   title="Nhấp vào để đổi ảnh đại diện"
                 >
-                  <img 
-                    src={formData.avatarUrl || defaultAvatar} 
-                    alt="Avatar Preview" 
+                  <img
+                    src={displayAvatar}
+                    alt="Avatar Preview"
                     className="w-full h-full object-cover"
                     onError={(e) => { e.target.src = defaultAvatar; }}
                   />
@@ -198,10 +207,10 @@ const Profile = () => {
                     </div>
                   )}
                 </div>
-                
+
                 {/* Hidden File Input */}
-                <input 
-                  type="file" 
+                <input
+                  type="file"
                   ref={fileInputRef}
                   onChange={handleFileChange}
                   accept="image/*"
@@ -222,9 +231,9 @@ const Profile = () => {
                   </svg>
                   Hồ sơ cá nhân
                 </button>
-                
-                <button 
-                  onClick={() => navigate('/courses')} 
+
+                <button
+                  onClick={() => navigate('/courses')}
                   className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-gray-600 hover:bg-gray-50 hover:text-gray-900 font-semibold text-sm transition-colors text-left"
                 >
                   <svg className="w-5 h-5 text-gray-400 group-hover:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -233,7 +242,7 @@ const Profile = () => {
                   Khám phá khóa học
                 </button>
 
-                <button 
+                <button
                   onClick={handleLogout}
                   className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-red-600 hover:bg-red-50 font-semibold text-sm transition-colors text-left"
                 >
@@ -250,15 +259,14 @@ const Profile = () => {
           {/* Edit Form */}
           <main className="lg:col-span-8">
             <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-8">
-              
+
               <h2 className="text-xl font-bold text-gray-900 mb-6">Thông tin cơ bản</h2>
 
               {statusMsg.text && (
-                <div className={`p-4 rounded-2xl mb-6 flex items-start gap-3 border text-sm font-semibold ${
-                  statusMsg.type === 'success' 
-                    ? 'bg-green-50 text-green-800 border-green-200' 
+                <div className={`p-4 rounded-2xl mb-6 flex items-start gap-3 border text-sm font-semibold ${statusMsg.type === 'success'
+                    ? 'bg-green-50 text-green-800 border-green-200'
                     : 'bg-red-50 text-red-800 border-red-200'
-                }`}>
+                  }`}>
                   {statusMsg.type === 'success' ? (
                     <svg className="w-5 h-5 text-green-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -273,14 +281,14 @@ const Profile = () => {
               )}
 
               <form onSubmit={handleSubmit} className="space-y-6">
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Read-only: Username */}
                   <div>
                     <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Tên đăng nhập</label>
-                    <input 
-                      type="text" 
-                      value={user?.username || ''} 
+                    <input
+                      type="text"
+                      value={user?.username || ''}
                       disabled
                       className="w-full px-4 py-3 rounded-2xl bg-gray-50 border border-gray-100 text-gray-400 font-semibold cursor-not-allowed text-sm focus:outline-none"
                     />
@@ -289,9 +297,9 @@ const Profile = () => {
                   {/* Read-only: Email */}
                   <div>
                     <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Địa chỉ Email</label>
-                    <input 
-                      type="email" 
-                      value={user?.email || ''} 
+                    <input
+                      type="email"
+                      value={user?.email || ''}
                       disabled
                       className="w-full px-4 py-3 rounded-2xl bg-gray-50 border border-gray-100 text-gray-400 font-semibold cursor-not-allowed text-sm focus:outline-none"
                     />
@@ -302,8 +310,8 @@ const Profile = () => {
                   {/* Editable: Full Name */}
                   <div>
                     <label htmlFor="fullName" className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Họ và tên</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       id="fullName"
                       name="fullName"
                       value={formData.fullName}
@@ -316,8 +324,8 @@ const Profile = () => {
                   {/* Editable: Phone Number */}
                   <div>
                     <label htmlFor="phoneNumber" className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Số điện thoại</label>
-                    <input 
-                      type="tel" 
+                    <input
+                      type="tel"
                       id="phoneNumber"
                       name="phoneNumber"
                       value={formData.phoneNumber}
@@ -331,7 +339,7 @@ const Profile = () => {
                 {/* Editable: Bio */}
                 <div>
                   <label htmlFor="bio" className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Giới thiệu ngắn (Bio)</label>
-                  <textarea 
+                  <textarea
                     id="bio"
                     name="bio"
                     value={formData.bio}
@@ -354,8 +362,8 @@ const Profile = () => {
 
                 {/* Submit button */}
                 <div className="pt-4 border-t border-gray-50 flex justify-end">
-                  <button 
-                    type="submit" 
+                  <button
+                    type="submit"
                     disabled={saving || uploading}
                     className="px-8 py-3 bg-[#1f3f2d] hover:bg-[#152a1e] text-white font-bold rounded-2xl shadow-lg shadow-green-950/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                   >

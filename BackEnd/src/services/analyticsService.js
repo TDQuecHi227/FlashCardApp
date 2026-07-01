@@ -26,7 +26,7 @@ exports.getUserAnalytics = async (userId) => {
     totalCardsStudied += s.cardsStudied || 0;
     totalCorrectAnswers += s.correctAnswers || 0;
   });
-  
+
   const accuracy = totalCardsStudied > 0 ? ((totalCorrectAnswers / totalCardsStudied) * 100).toFixed(2) : 0;
 
   // Dự đoán trình độ đơn giản
@@ -63,23 +63,53 @@ exports.getUserAnalytics = async (userId) => {
   };
 };
 
-exports.getAdminAnalytics = async () => {
-  const match = { status: "paid" };
-  const [financials, growth, topCourses] = await Promise.all([
-    aggregateFinancials(match),
-    getGrowthStats(),
-    aggregateTopCourses(match),
-  ]);
+/**
+ * Admin analytics with optional date-range filtering.
+ * @param {string|null} startDate – ISO date string
+ * @param {string|null} endDate   – ISO date string
+ */
+exports.getAdminAnalytics = async (startDate, endDate) => {
+  const orderMatch = { status: "paid" };
+  if (startDate || endDate) {
+    orderMatch.paidAt = {};
+    if (startDate) orderMatch.paidAt.$gte = new Date(startDate);
+    if (endDate) orderMatch.paidAt.$lte = new Date(endDate);
+  }
+
+  const [financials, growth, topCourses, signUpTrend, revenueTrend, pendingInstructorApprovals] =
+    await Promise.all([
+      aggregateFinancials(orderMatch),
+      getGrowthStats(),
+      aggregateTopCourses(orderMatch),
+      getSignUpTrend(startDate, endDate),
+      getRevenueTrend(orderMatch),
+      exports.getPendingInstructorApprovals(),
+    ]);
+
+  const MONTHLY_GOAL_TARGET = 50000000;
+  const achieved = financials.totalGrossRevenue || 0;
+  const monthlyGoal = {
+    target: MONTHLY_GOAL_TARGET,
+    achieved,
+    percentage: Math.min(100, Math.round((achieved / MONTHLY_GOAL_TARGET) * 100)),
+  };
 
   return {
-    financials: {
-      totalGrossRevenue: financials.totalGrossRevenue,
-      totalPlatformFee: financials.totalPlatformFee,
-      totalTeacherPayout: financials.totalTeacherRevenue,
-      totalPaidOrders: financials.totalOrders,
+    summary: {
+      totalRevenue: financials.totalGrossRevenue,
+      platformFee: financials.totalPlatformFee,
+      teacherPayout: financials.totalTeacherRevenue,
+      totalOrders: financials.totalOrders,
+      totalUsers: growth.totalUsers,
+      totalTeachers: growth.totalTeachers,
+      totalCourses: growth.totalCourses,
+      publishedCourses: growth.publishedCourses,
     },
-    growth,
+    signUpTrend,
+    revenueTrend,
     topCourses,
+    pendingInstructorApprovals,
+    monthlyGoal,
   };
 };
 
@@ -111,7 +141,41 @@ exports.getTeacherAnalytics = async (teacherId) => {
 };
 
 /**
- * Helper: Aggregate financial stats from Orders
+ * Get list of teachers awaiting approval.
+ */
+exports.getPendingInstructorApprovals = async () => {
+  return await User.find(
+    { role: "teacher", "teacherProfile.isApproved": false },
+    { password: 0, otp: 0 }
+  ).sort({ createdAt: -1 }).lean();
+};
+
+/**
+ * Approve a teacher account.
+ */
+exports.approveInstructor = async (userId) => {
+  return await User.findByIdAndUpdate(
+    userId,
+    { "teacherProfile.isApproved": true },
+    { new: true, select: "-password -otp" }
+  );
+};
+
+/**
+ * Revoke / reject a teacher account approval.
+ */
+exports.rejectInstructor = async (userId) => {
+  return await User.findByIdAndUpdate(
+    userId,
+    { "teacherProfile.isApproved": false },
+    { new: true, select: "-password -otp" }
+  );
+};
+
+// ─── Private Helpers ────────────────────────────────────────────────────────
+
+/**
+ * Aggregate financial stats from Orders.
  */
 const aggregateFinancials = async (matchCondition) => {
   const stats = await Order.aggregate([
@@ -138,7 +202,7 @@ const aggregateFinancials = async (matchCondition) => {
 };
 
 /**
- * Helper: Aggregate top 5 courses based on sales
+ * Aggregate top N courses based on sales volume.
  */
 const aggregateTopCourses = async (matchCondition, limit = 5) => {
   return await Order.aggregate([
@@ -175,7 +239,7 @@ const aggregateTopCourses = async (matchCondition, limit = 5) => {
 };
 
 /**
- * Helper: Get user and course growth statistics
+ * Get platform-wide user and course growth counts.
  */
 const getGrowthStats = async () => {
   const [totalUsers, totalTeachers, totalCourses, publishedCourses] = await Promise.all([
@@ -184,11 +248,45 @@ const getGrowthStats = async () => {
     Course.countDocuments(),
     Course.countDocuments({ status: "published" }),
   ]);
-  return {
-    totalUsers,
-    totalTeachers,
-    totalCourses,
-    publishedCourses,
-  };
+  return { totalUsers, totalTeachers, totalCourses, publishedCourses };
 };
 
+/**
+ * Daily user registration trend within the optional date window.
+ */
+const getSignUpTrend = async (startDate, endDate) => {
+  const match = {};
+  if (startDate || endDate) {
+    match.createdAt = {};
+    if (startDate) match.createdAt.$gte = new Date(startDate);
+    if (endDate) match.createdAt.$lte = new Date(endDate);
+  }
+  return await User.aggregate([
+    { $match: match },
+    {
+      $group: {
+        _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { _id: 1 } },
+    { $project: { _id: 0, date: "$_id", count: 1 } },
+  ]);
+};
+
+/**
+ * Daily revenue trend — uses the already-built orderMatch so date range is consistent.
+ */
+const getRevenueTrend = async (orderMatch) => {
+  return await Order.aggregate([
+    { $match: orderMatch },
+    {
+      $group: {
+        _id: { $dateToString: { format: "%Y-%m-%d", date: "$paidAt" } },
+        revenue: { $sum: "$finalPrice" },
+      },
+    },
+    { $sort: { _id: 1 } },
+    { $project: { _id: 0, date: "$_id", revenue: 1 } },
+  ]);
+};

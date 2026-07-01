@@ -16,6 +16,10 @@ const loginUser = async (identifier, password) => {
     throw new Error("UNAUTHORIZED");
   }
 
+  if (user.isBanned) {
+    throw new Error("ACCOUNT_BANNED");
+  }
+
   if (!user.isVerified) {
     throw new Error("ACCOUNT_NOT_VERIFIED");
   }
@@ -24,6 +28,9 @@ const loginUser = async (identifier, password) => {
   if (!isMatch) {
     throw new Error("UNAUTHORIZED");
   }
+
+  user.lastLogin = new Date();
+  await user.save();
 
   const payload = { id: user._id, role: user.role };
   const accessToken = jwt.sign(payload, process.env.JWT_SECRET, {
@@ -35,7 +42,9 @@ const loginUser = async (identifier, password) => {
     { expiresIn: "7d" },
   );
 
-  let redirect_url = user.role === "admin" ? "/admin/profile" : "/user/profile";
+  let redirect_url = user.role === "admin" ? "/admin/courses"
+    : user.role === "teacher" ? "/teacher/dashboard"
+      : "/user/profile";
 
   return { accessToken, refreshToken, redirect_url };
 };
@@ -174,11 +183,18 @@ const loginWithGoogle = async (googleIdToken) => {
         avatarUrl: picture,
       },
     });
-  } else if (!user.googleId) {
-    user.googleId = googleId;
-    user.isVerified = true;
-    await user.save();
+  } else {
+    if (user.isBanned) {
+      throw new Error("ACCOUNT_BANNED");
+    }
+    if (!user.googleId) {
+      user.googleId = googleId;
+      user.isVerified = true;
+    }
   }
+
+  user.lastLogin = new Date();
+  await user.save();
 
   const tokenPayload = { id: user._id, role: user.role };
   const accessToken = jwt.sign(tokenPayload, process.env.JWT_SECRET, {
@@ -190,7 +206,9 @@ const loginWithGoogle = async (googleIdToken) => {
     { expiresIn: "7d" },
   );
 
-  let redirect_url = user.role === "admin" ? "/admin/profile" : "/user/profile";
+  let redirect_url = user.role === "admin" ? "/admin/courses"
+    : user.role === "teacher" ? "/teacher/dashboard"
+      : "/user/profile";
 
   return { accessToken, refreshToken, redirect_url };
 };

@@ -16,13 +16,16 @@ const UserStreak = require("../models/UserStreak");
 const UserStudyProgress = require("../models/UserStudyProgress");
 const connectDB = require("../config/configdb");
 
+// IMPORT DỮ LIỆU TỪ FILE FLASHCARD_SEED_DATA.JS
+const { allSets } = require("./flashcard_seed_data");
+
 const seedAll = async () => {
   try {
     console.log("⏳ Bắt đầu kết nối Database...");
     await connectDB();
 
     // Xóa index cũ bị lỗi (nếu có)
-    try { await Course.collection.dropIndex("slug_1"); } catch (e) {}
+    try { await Course.collection.dropIndex("slug_1"); } catch (e) { }
 
     console.log("🗑️ Đang xóa toàn bộ dữ liệu cũ...");
     await Promise.all([
@@ -72,16 +75,17 @@ const seedAll = async () => {
     const teachers = users.filter(u => u.role === "teacher");
     console.log(`✅ Seeded ${users.length} Users (1 admin, 2 teachers, 3 students)`);
 
-    // ═══════════════ 2. COURSES (15 khóa: 5 promo, 5 bestseller, 5 newest) ═══════════════
+    // ═══════════════ 2. COURSES (15 khóa) ═══════════════
     const now = new Date();
     const courses = await Course.insertMany([
-      // --- Nhóm KHUYẾN MÃI (5 khóa: có discountPrice, enroll thấp, ngày cũ) ---
+      // --- Nhóm KHUYẾN MÃI (5 khóa) ---
       {
         teacherId: teachers[0]._id, title: "IELTS Speaking – Chinh phục Band 7.0",
         description: "Khóa học luyện Speaking IELTS từ cơ bản đến nâng cao, cam kết đầu ra Band 7.0.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781924539/IELTS_Speaking_Chinh_ph%E1%BB%A5c_Band_7.0_xgyqyl.webp",
         category: "IELTS", level: "intermediate", tags: ["ielts", "speaking"],
         price: 1200000, discountPrice: 599000, status: "published",
-        totalEnrollments: 25, averageRating: 4.8, totalRatings: 12, views: 240,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 30 * 86400000),
         createdAt: new Date(now.getTime() - 30 * 86400000),
         images: [],
@@ -89,9 +93,10 @@ const seedAll = async () => {
       {
         teacherId: teachers[1]._id, title: "TOEIC Listening – Từ 400 lên 700+",
         description: "Phương pháp nghe hiểu TOEIC hiệu quả, tăng 300 điểm chỉ trong 2 tháng.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781924539/TOEIC_Listening_T%E1%BB%AB_400_l%C3%AAn_700_sdh9i9.jpg",
         category: "TOEIC", level: "beginner", tags: ["toeic", "listening"],
         price: 800000, discountPrice: 399000, status: "published",
-        totalEnrollments: 40, averageRating: 4.6, totalRatings: 18, views: 310,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 25 * 86400000),
         createdAt: new Date(now.getTime() - 25 * 86400000),
         images: [],
@@ -99,9 +104,10 @@ const seedAll = async () => {
       {
         teacherId: teachers[0]._id, title: "Tiếng Anh Giao Tiếp Cho Người Đi Làm",
         description: "Học giao tiếp thực tế qua các tình huống công sở chuyên nghiệp.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781924540/Ti%E1%BA%BFng_Anh_Giao_Ti%E1%BA%BFp_Cho_Ng%C6%B0%E1%BB%9Di_%C4%90i_L%C3%A0m_j8apxp.webp",
         category: "Giao tiếp", level: "intermediate", tags: ["giao-tiep", "work"],
         price: 1500000, discountPrice: 799000, status: "published",
-        totalEnrollments: 18, averageRating: 4.7, totalRatings: 9, views: 185,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 22 * 86400000),
         createdAt: new Date(now.getTime() - 22 * 86400000),
         images: [],
@@ -109,9 +115,10 @@ const seedAll = async () => {
       {
         teacherId: teachers[1]._id, title: "Luyện Viết IELTS Writing Task 1 & 2",
         description: "Phân tích đề bài, lập dàn ý và phát triển ý tưởng đạt band 6.5+.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781924540/Luy%E1%BB%87n_Vi%E1%BA%BFt_IELTS_Writing_Task_1_2_oyyi2j.jpg",
         category: "IELTS", level: "intermediate", tags: ["ielts", "writing"],
         price: 1350000, discountPrice: 699000, status: "published",
-        totalEnrollments: 32, averageRating: 4.9, totalRatings: 15, views: 290,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 20 * 86400000),
         createdAt: new Date(now.getTime() - 20 * 86400000),
         images: [],
@@ -119,21 +126,23 @@ const seedAll = async () => {
       {
         teacherId: teachers[0]._id, title: "Từ Vựng Tiếng Anh Giao Tiếp Cơ Bản",
         description: "Học 500 từ vựng thông dụng nhất dùng trong đời sống hàng ngày.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781924539/T%E1%BB%AB_V%E1%BB%B1ng_Ti%E1%BA%BFng_Anh_Giao_Ti%E1%BA%BFp_C%C6%A1_B%E1%BA%A3n_y9nldb.webp",
         category: "Từ vựng", level: "beginner", tags: ["vocabulary", "communication"],
         price: 600000, discountPrice: 299000, status: "published",
-        totalEnrollments: 55, averageRating: 4.5, totalRatings: 20, views: 450,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 18 * 86400000),
         createdAt: new Date(now.getTime() - 18 * 86400000),
         images: [],
       },
 
-      // --- Nhóm BÁN CHẠY (5 khóa: không discount, enroll cao, ngày trung bình) ---
+      // --- Nhóm BÁN CHẠY (5 khóa) ---
       {
         teacherId: teachers[0]._id, title: "Hack Não 1500 Từ Vựng Tiếng Anh",
         description: "Phương pháp ghi nhớ từ vựng bằng hình ảnh và âm thanh, nhớ lâu gấp 5 lần.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781924539/Hack_N%C3%A3o_1500_T%E1%BB%AB_V%E1%BB%B1ng_Ti%E1%BA%BFng_Anh_fhaoa3.webp",
         category: "Từ vựng", level: "beginner", tags: ["vocabulary", "hack-nao"],
         price: 650000, discountPrice: null, status: "published",
-        totalEnrollments: 1200, averageRating: 4.9, totalRatings: 350, views: 8900,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 15 * 86400000),
         createdAt: new Date(now.getTime() - 15 * 86400000),
         images: [],
@@ -141,9 +150,10 @@ const seedAll = async () => {
       {
         teacherId: teachers[1]._id, title: "Ngữ Pháp Tiếng Anh Trọn Đời",
         description: "Hệ thống ngữ pháp từ A-Z, dễ hiểu cho mọi trình độ.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781924539/Ng%E1%BB%AF_Ph%C3%A1p_Ti%E1%BA%BFng_Anh_Tr%E1%BB%8Dn_%C4%90%E1%BB%9Di_b8jtj2.webp",
         category: "Ngữ pháp", level: "intermediate", tags: ["grammar", "foundation"],
         price: 450000, discountPrice: null, status: "published",
-        totalEnrollments: 980, averageRating: 4.7, totalRatings: 280, views: 6500,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 10 * 86400000),
         createdAt: new Date(now.getTime() - 10 * 86400000),
         images: [],
@@ -151,9 +161,10 @@ const seedAll = async () => {
       {
         teacherId: teachers[0]._id, title: "Bí Quyết Đạt Điểm Tuyệt Đối TOEIC 990",
         description: "Mẹo làm bài, tránh bẫy đề thi và quản lý thời gian thi hiệu quả.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781924539/B%C3%AD_Quy%E1%BA%BFt_%C4%90%E1%BA%A1t_%C4%90i%E1%BB%83m_Tuy%E1%BB%87t_%C4%90%E1%BB%91i_TOEIC_990_wyugmi.jpg",
         category: "TOEIC", level: "advanced", tags: ["toeic", "990"],
         price: 1100000, discountPrice: null, status: "published",
-        totalEnrollments: 850, averageRating: 4.8, totalRatings: 190, views: 5200,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 12 * 86400000),
         createdAt: new Date(now.getTime() - 12 * 86400000),
         images: [],
@@ -161,9 +172,10 @@ const seedAll = async () => {
       {
         teacherId: teachers[1]._id, title: "English For Daily Life – Đời Sống Mỹ",
         description: "Giao tiếp tự nhiên như người bản xứ trong mọi bối cảnh thường ngày.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781924541/English_For_Daily_Life_%C4%90%E1%BB%9Di_S%E1%BB%91ng_M%E1%BB%B9_twjtp3.jpg",
         category: "Giao tiếp", level: "beginner", tags: ["giao-tiep", "daily"],
         price: 500000, discountPrice: null, status: "published",
-        totalEnrollments: 720, averageRating: 4.6, totalRatings: 145, views: 4800,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 9 * 86400000),
         createdAt: new Date(now.getTime() - 9 * 86400000),
         images: [],
@@ -171,21 +183,23 @@ const seedAll = async () => {
       {
         teacherId: teachers[0]._id, title: "IELTS Reading & Listening Masterclass",
         description: "Phương pháp nâng band đọc và nghe hiệu quả nhất được đúc kết từ cựu giám khảo.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781924538/IELTS_Reading_Listening_Masterclass_aqq9sx.webp",
         category: "IELTS", level: "advanced", tags: ["ielts", "reading", "listening"],
         price: 1600000, discountPrice: null, status: "published",
-        totalEnrollments: 650, averageRating: 4.9, totalRatings: 210, views: 4100,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 14 * 86400000),
         createdAt: new Date(now.getTime() - 14 * 86400000),
         images: [],
       },
 
-      // --- Nhóm MỚI NHẤT (5 khóa: không discount, enroll thấp, ngày mới) ---
+      // --- Nhóm MỚI NHẤT (5 khóa) ---
       {
         teacherId: teachers[0]._id, title: "Phát Âm Chuẩn Bản Xứ Trong 30 Ngày",
         description: "Luyện phát âm IPA chuẩn Anh-Mỹ với giáo viên bản ngữ.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781925442/Ph%C3%A1t_%C3%82m_Chu%E1%BA%A9n_B%E1%BA%A3n_X%E1%BB%A9_Trong_30_Ng%C3%A0y_ytjyly.png",
         category: "Phát âm", level: "beginner", tags: ["pronunciation", "ipa"],
         price: 550000, discountPrice: null, status: "published",
-        totalEnrollments: 8, averageRating: 5.0, totalRatings: 3, views: 120,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 2 * 3600000),
         createdAt: new Date(now.getTime() - 2 * 3600000),
         images: [],
@@ -193,18 +207,20 @@ const seedAll = async () => {
       {
         teacherId: teachers[1]._id, title: "Tiếng Anh Chuyên Ngành CNTT",
         description: "Từ vựng và giao tiếp tiếng Anh dành riêng cho dân IT.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1782136675/Ti%E1%BA%BFng_Anh_Chuy%C3%AAn_Ng%C3%A0nh_CNTT_ahxiwz.webp",
         category: "Chuyên ngành", level: "advanced", tags: ["it-english", "technical"],
         price: 900000, discountPrice: null, status: "published",
-        totalEnrollments: 3, averageRating: 0, totalRatings: 0, views: 65,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: now, createdAt: now,
         images: [],
       },
       {
         teacherId: teachers[0]._id, title: "Tiếng Anh Cho Người Mất Gốc Từ Đầu",
         description: "Xây dựng lại nền tảng phát âm, ngữ pháp và từ vựng cốt lõi cực kỳ đơn giản.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781925442/Ti%E1%BA%BFng_Anh_Cho_Ng%C6%B0%E1%BB%9Di_M%E1%BA%A5t_G%E1%BB%91c_T%E1%BB%AB_%C4%90%E1%BA%A7u_kagdup.jpg",
         category: "Ngữ pháp", level: "beginner", tags: ["mat-goc", "foundation"],
         price: 490000, discountPrice: null, status: "published",
-        totalEnrollments: 5, averageRating: 5.0, totalRatings: 1, views: 95,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 12 * 3600000),
         createdAt: new Date(now.getTime() - 12 * 3600000),
         images: [],
@@ -212,9 +228,10 @@ const seedAll = async () => {
       {
         teacherId: teachers[1]._id, title: "Luyện Thi TOEIC Speaking & Writing",
         description: "Khóa học định hướng 2 kỹ năng thi nói viết theo cấu trúc đề thi mới nhất.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781925441/Luy%E1%BB%87n_Thi_TOEIC_Speaking_Writing_dsrsyn.webp",
         category: "TOEIC", level: "intermediate", tags: ["toeic", "speaking", "writing"],
         price: 1250000, discountPrice: null, status: "published",
-        totalEnrollments: 2, averageRating: 0, totalRatings: 0, views: 50,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 5 * 3600000),
         createdAt: new Date(now.getTime() - 5 * 3600000),
         images: [],
@@ -222,9 +239,10 @@ const seedAll = async () => {
       {
         teacherId: teachers[0]._id, title: "English for Travel – Tiếng Anh Du Lịch",
         description: "Bộ câu hỏi và từ vựng thông dụng giúp bạn tự tin du lịch khắp năm châu.",
+        thumbnailUrl: "https://res.cloudinary.com/dxlrsbkd9/image/upload/v1781925442/English_for_Travel_Ti%E1%BA%BFng_Anh_Du_L%E1%BB%8Bch_xespwd.jpg",
         category: "Giao tiếp", level: "beginner", tags: ["travel", "communication"],
         price: 400000, discountPrice: null, status: "published",
-        totalEnrollments: 1, averageRating: 0, totalRatings: 0, views: 75,
+        totalEnrollments: 0, averageRating: 0, totalRatings: 0, views: 0,
         publishedAt: new Date(now.getTime() - 1 * 3600000),
         createdAt: new Date(now.getTime() - 1 * 3600000),
         images: [],
@@ -232,67 +250,39 @@ const seedAll = async () => {
     ]);
     console.log(`✅ Seeded ${courses.length} Courses (5 promo, 5 bestseller, 5 newest)`);
 
-    // ═══════════════ 3. FLASHCARD SETS ═══════════════
-    const sets = await FlashcardSet.insertMany([
-      { createdBy: teachers[0]._id, title: "IELTS Academic Vocabulary", description: "200 từ vựng IELTS Academic thông dụng nhất", tags: ["ielts", "academic"], isPublic: true, totalCards: 5, enrollCount: 120 },
-      { createdBy: teachers[0]._id, title: "English Pronunciation – IPA", description: "Bảng phiên âm IPA đầy đủ với ví dụ", tags: ["pronunciation", "ipa"], isPublic: true, totalCards: 5, enrollCount: 85 },
-      { createdBy: teachers[1]._id, title: "TOEIC Part 5 – Grammar", description: "Ngữ pháp trọng tâm cho TOEIC Part 5", tags: ["toeic", "grammar"], isPublic: true, totalCards: 5, enrollCount: 200 },
-      { createdBy: teachers[1]._id, title: "Business English Essentials", description: "Từ vựng tiếng Anh thương mại cơ bản", tags: ["business", "office"], isPublic: true, totalCards: 5, enrollCount: 150 },
-      { createdBy: teachers[0]._id, title: "IT English – Developer Terms", description: "Thuật ngữ lập trình bằng tiếng Anh", tags: ["it", "developer"], isPublic: true, totalCards: 5, enrollCount: 60 },
-    ]);
-    console.log(`✅ Seeded ${sets.length} FlashcardSets`);
+    // ═══════════════ 3 & 4. FLASHCARD SETS & CARDS (DỮ LIỆU THAY THẾ TỪ FILE) ═══════════════
+    let seededSets = [];
+    let cardDocsToInsert = [];
 
-    // ═══════════════ 4. CARDS (5 cards / set) ═══════════════
-    const cardTemplates = [
-      // Set 0: IELTS Academic
-      [
-        { term: "ubiquitous", pronunciation: "/juːˈbɪk.wɪ.təs/", partOfSpeech: "adjective", definition: "present everywhere", definitionVi: "có mặt ở khắp nơi", exampleSentence: "Smartphones are ubiquitous in modern life.", collocations: ["ubiquitous presence", "become ubiquitous"], relatedWords: ["omnipresent", "universal"], note: "Thường dùng trong IELTS Writing Task 2" },
-        { term: "mitigate", pronunciation: "/ˈmɪt.ɪ.ɡeɪt/", partOfSpeech: "verb", definition: "to reduce the severity of", definitionVi: "giảm nhẹ", exampleSentence: "We need to mitigate the effects of climate change.", collocations: ["mitigate the effects", "mitigate risk"], relatedWords: ["alleviate", "reduce"], note: "Hay gặp trong chủ đề Environment" },
-        { term: "paradigm", pronunciation: "/ˈpær.ə.daɪm/", partOfSpeech: "noun", definition: "a typical example or model", definitionVi: "mô hình, khuôn mẫu", exampleSentence: "This discovery shifted the paradigm of modern physics.", collocations: ["paradigm shift", "new paradigm"], relatedWords: ["model", "pattern"], note: "Từ vựng trình độ C1" },
-        { term: "pragmatic", pronunciation: "/præɡˈmæt.ɪk/", partOfSpeech: "adjective", definition: "dealing with things practically", definitionVi: "thực dụng, thực tế", exampleSentence: "We need a pragmatic approach to this problem.", collocations: ["pragmatic approach", "pragmatic solution"], relatedWords: ["practical", "realistic"], note: "Dùng khen ngợi cách giải quyết vấn đề" },
-        { term: "resilient", pronunciation: "/rɪˈzɪl.i.ənt/", partOfSpeech: "adjective", definition: "able to recover quickly", definitionVi: "kiên cường, bền bỉ", exampleSentence: "Children are often more resilient than adults.", collocations: ["highly resilient", "resilient economy"], relatedWords: ["tough", "strong"], note: "Miêu tả tính cách con người hoặc nền kinh tế" },
-      ],
-      // Set 1: IPA
-      [
-        { term: "/iː/", definition: "long vowel ee", definitionVi: "nguyên âm dài /iː/", exampleSentence: "sheep, see, eat" },
-        { term: "/æ/", definition: "short vowel a", definitionVi: "nguyên âm ngắn /æ/", exampleSentence: "cat, hat, map" },
-        { term: "/θ/", definition: "voiceless th", definitionVi: "phụ âm th vô thanh", exampleSentence: "think, thank, three" },
-        { term: "/ð/", definition: "voiced th", definitionVi: "phụ âm th hữu thanh", exampleSentence: "this, that, the" },
-        { term: "/ʃ/", definition: "sh sound", definitionVi: "âm sh", exampleSentence: "she, ship, nation" },
-      ],
-      // Set 2: TOEIC Grammar
-      [
-        { term: "despite", partOfSpeech: "preposition", definition: "without being affected by", definitionVi: "mặc dù", exampleSentence: "Despite the rain, we went out." },
-        { term: "whereas", partOfSpeech: "conjunction", definition: "in contrast or comparison", definitionVi: "trong khi đó", exampleSentence: "He is tall, whereas his brother is short." },
-        { term: "moreover", partOfSpeech: "adverb", definition: "in addition, furthermore", definitionVi: "hơn nữa", exampleSentence: "The plan is simple. Moreover, it is effective." },
-        { term: "nevertheless", partOfSpeech: "adverb", definition: "in spite of that", definitionVi: "tuy nhiên", exampleSentence: "It was cold. Nevertheless, we went swimming." },
-        { term: "prior to", partOfSpeech: "preposition", definition: "before", definitionVi: "trước khi", exampleSentence: "Prior to the meeting, please review the report." },
-      ],
-      // Set 3: Business English
-      [
-        { term: "revenue", pronunciation: "/ˈrev.ən.juː/", partOfSpeech: "noun", definition: "income from business", definitionVi: "doanh thu", exampleSentence: "The company's revenue increased by 20%." },
-        { term: "deadline", pronunciation: "/ˈded.laɪn/", partOfSpeech: "noun", definition: "latest time to finish", definitionVi: "hạn chót", exampleSentence: "The deadline for the project is Friday." },
-        { term: "negotiate", pronunciation: "/nɪˈɡəʊ.ʃi.eɪt/", partOfSpeech: "verb", definition: "to discuss to reach agreement", definitionVi: "đàm phán", exampleSentence: "We need to negotiate a better deal." },
-        { term: "stakeholder", pronunciation: "/ˈsteɪkˌhəʊl.dər/", partOfSpeech: "noun", definition: "person with interest in business", definitionVi: "bên liên quan", exampleSentence: "All stakeholders must approve the plan." },
-        { term: "agenda", pronunciation: "/əˈdʒen.də/", partOfSpeech: "noun", definition: "list of items for meeting", definitionVi: "chương trình nghị sự", exampleSentence: "Let's review the agenda before the meeting." },
-      ],
-      // Set 4: IT English
-      [
-        { term: "repository", pronunciation: "/rɪˈpɒz.ɪ.tɔːr.i/", partOfSpeech: "noun", definition: "storage for source code", definitionVi: "kho lưu trữ mã nguồn", exampleSentence: "Push your code to the remote repository." },
-        { term: "deploy", pronunciation: "/dɪˈplɔɪ/", partOfSpeech: "verb", definition: "to release to production", definitionVi: "triển khai", exampleSentence: "We will deploy the new version tonight." },
-        { term: "debug", pronunciation: "/diːˈbʌɡ/", partOfSpeech: "verb", definition: "to find and fix errors", definitionVi: "gỡ lỗi", exampleSentence: "I spent hours debugging this function." },
-        { term: "refactor", pronunciation: "/riːˈfæk.tər/", partOfSpeech: "verb", definition: "to restructure existing code", definitionVi: "tái cấu trúc mã", exampleSentence: "We should refactor this module for better performance." },
-        { term: "API", pronunciation: "/ˌeɪ.piːˈaɪ/", partOfSpeech: "noun", definition: "Application Programming Interface", definitionVi: "Giao diện lập trình ứng dụng", exampleSentence: "This API returns JSON data." },
-      ],
-    ];
-    let allCardsData = [];
-    sets.forEach((set, si) => {
-      cardTemplates[si].forEach((card, ci) => {
-        allCardsData.push({ setId: set._id, ...card, orderIndex: ci });
+    for (let i = 0; i < allSets.length; i++) {
+      const setData = allSets[i];
+      const { cards: rawCards, ...setMeta } = setData;
+
+      // Phân chia giáo viên tạo bộ thẻ xen kẽ tương tự logic cũ
+      const creatorId = i % 2 === 0 ? teachers[0]._id : teachers[1]._id;
+
+      // Tạo FlashcardSet Document
+      const newSet = await FlashcardSet.create({
+        ...setMeta,
+        createdBy: creatorId,
+        totalCards: rawCards.length,
+        enrollCount: Math.floor(Math.random() * 150) + 50 // Giả lập lượt tham gia ngẫu nhiên
       });
-    });
-    const cards = await Card.insertMany(allCardsData);
-    console.log(`✅ Seeded ${cards.length} Cards`);
+
+      seededSets.push(newSet);
+
+      // Chuẩn bị danh sách Card cho bộ thẻ này
+      rawCards.forEach((card, index) => {
+        cardDocsToInsert.push({
+          setId: newSet._id,
+          ...card,
+          orderIndex: index
+        });
+      });
+    }
+
+    const cards = await Card.insertMany(cardDocsToInsert);
+    console.log(`✅ Seeded ${seededSets.length} FlashcardSets và ${cards.length} Cards từ file dữ liệu mẫu.`);
 
     // ═══════════════ 5. LESSONS (3 bài/khóa) ═══════════════
     let lessonsData = [];
@@ -304,7 +294,8 @@ const seedAll = async () => {
           description: `Nội dung bài ${i + 1} của khóa "${course.title}"`,
           orderIndex: i,
           type: i === 0 ? "video" : i === 1 ? "flashcard" : "quiz",
-          flashcardSetId: i === 1 ? sets[ci % sets.length]._id : null,
+          // Liên kết khóa học với vòng lặp tuần hoàn các bộ thẻ vừa tạo (tối đa index của seededSets là 4)
+          flashcardSetId: i === 1 ? seededSets[ci % seededSets.length]._id : null,
           videoDuration: i === 0 ? 1800 : 0,
           isFree: i === 0,
         });

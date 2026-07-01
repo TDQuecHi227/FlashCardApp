@@ -50,10 +50,18 @@ const Login = () => {
 
       if (response.redirect_url) {
         localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('role', response.redirect_url.includes('admin') ? 'admin' : 'user');
+        const role = response.redirect_url.includes('admin') ? 'admin'
+          : response.redirect_url.includes('teacher') ? 'teacher'
+          : 'user';
+        localStorage.setItem('role', role);
+        if (role === 'admin') {
+          navigate('/');
+        } else {
+          navigate(response.redirect_url);
+        }
+      } else {
+        navigate('/');
       }
-
-      navigate('/');
     } catch (error) {
       setApiError(error.message || 'Đăng nhập thất bại. Vui lòng thử lại.');
     } finally {
@@ -65,13 +73,21 @@ const Login = () => {
     setApiError('');
     setIsLoading(true);
     try {
-      // credential chính là idToken mà Google trả về
       const response = await authService.googleLogin(credential);
       if (response.redirect_url) {
         localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('role', response.redirect_url.includes('admin') ? 'admin' : 'user');
+        const role = response.redirect_url.includes('admin') ? 'admin'
+          : response.redirect_url.includes('teacher') ? 'teacher'
+          : 'user';
+        localStorage.setItem('role', role);
+        if (role === 'admin') {
+          navigate('/');
+        } else {
+          navigate(response.redirect_url);
+        }
+      } else {
+        navigate('/');
       }
-      navigate('/');
     } catch (error) {
       setApiError(error.message || 'Đăng nhập Google thất bại. Vui lòng thử lại.');
     } finally {
@@ -128,16 +144,16 @@ const Login = () => {
 
       {/* Right Sidebar (Login Form) */}
       <div className="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md space-y-8">
+        <div className="w-full max-w-md space-y-8 animate-fade-in-up">
 
           {/* Header */}
           <div className="flex flex-col items-center">
-            <div className="flex items-center space-x-2 mb-8">
+            <Link to="/" className="flex items-center space-x-2 mb-8 hover:opacity-80 transition-opacity">
               <svg className="w-8 h-8 text-[#1f3f2d]" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 3L1 9L4 10.63V15C4 16.66 7.58 18 12 18C16.42 18 20 16.66 20 15V10.63L23 9L12 3ZM12 16.5C8.69 16.5 5.5 15.54 5.5 14.5C5.5 13.46 8.69 12.5 12 12.5C15.31 12.5 18.5 13.46 18.5 14.5C18.5 15.54 15.31 16.5 12 16.5Z" />
               </svg>
               <span className="text-2xl font-bold text-[#1f3f2d] tracking-tight">EduLingo</span>
-            </div>
+            </Link>
             <h2 className="text-3xl font-extrabold text-gray-900 text-center tracking-tight leading-tight">
               Chào mừng bạn trở lại<br />EduLingo
             </h2>
@@ -238,7 +254,7 @@ const Login = () => {
           </div>
 
           <p className="text-xs text-center text-gray-500 mt-10 max-w-xs mx-auto leading-relaxed">
-            Bằng cách tiếp tục, bạn đồng ý với <a href="#" className="text-[#2f6345] font-semibold hover:underline">Điều khoản dịch vụ</a> và <a href="#" className="text-[#2f6345] font-semibold hover:underline">Chính sách bảo mật</a> của EduLingo.
+            Bằng cách tiếp tục, bạn đồng ý với <Link to="/terms-of-service" className="text-[#2f6345] font-semibold hover:underline">Điều khoản dịch vụ</Link> và <Link to="/privacy-policy" className="text-[#2f6345] font-semibold hover:underline">Chính sách bảo mật</Link> của EduLingo.
           </p>
         </div>
       </div>

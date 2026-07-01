@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { getHomeData } from '../services/api';
+import { analyticsService } from '../services/analytics.service';
 import CourseCard from '../components/common/CourseCard';
 
 // Reusable horizontal slide carousel with custom arrow navigation
@@ -83,13 +85,17 @@ const CourseSlider = ({ courses, title, icon, subtitle, bgClass = 'bg-white' }) 
 };
 
 const Home = () => {
-  const [homeData, setHomeData] = useState({ 
-    promotionalCourses: [], 
-    newestCourses: [], 
+  const { isAuthenticated } = useSelector((state) => state.auth);
+  const [homeData, setHomeData] = useState({
+    promotionalCourses: [],
+    newestCourses: [],
     bestSellingCourses: [],
-    mostViewedCourses: [] 
+    mostViewedCourses: [],
+    recentReviews: [],
+    platformStats: { totalStudents: 0, totalCourses: 0, avgRating: 0 },
   });
   const [loading, setLoading] = useState(true);
+  const [vocabProgress, setVocabProgress] = useState(null); // { learned, memorized }
 
   useEffect(() => {
     const fetchHomeData = async () => {
@@ -99,7 +105,9 @@ const Home = () => {
           promotionalCourses: data.promotionalCourses || [],
           newestCourses: data.newestCourses || [],
           bestSellingCourses: data.bestSellingCourses || [],
-          mostViewedCourses: data.mostViewedCourses || []
+          mostViewedCourses: data.mostViewedCourses || [],
+          recentReviews: data.recentReviews || [],
+          platformStats: data.platformStats || { totalStudents: 0, totalCourses: 0, avgRating: 0 },
         });
       } catch (err) {
         console.error("Lỗi lấy dữ liệu trang chủ", err);
@@ -108,6 +116,15 @@ const Home = () => {
       }
     };
     fetchHomeData();
+
+    // Nếu đã đăng nhập, lấy tiến độ từ vựng
+    if (isAuthenticated) {
+      analyticsService.getUserAnalytics().then(res => {
+        if (res?.overview) {
+          setVocabProgress(res.overview);
+        }
+      }).catch(() => {});
+    }
   }, []);
 
   return (
@@ -137,9 +154,15 @@ const Home = () => {
               </p>
               
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 mb-12">
-                <Link to="/register" className="w-full sm:w-auto px-8 py-4 rounded-full bg-[#1f3f2d] text-white text-base font-semibold hover:bg-[#152a1e] transition-all shadow-xl shadow-green-900/20 hover:-translate-y-1">
-                  Học miễn phí ngay →
-                </Link>
+                {isAuthenticated ? (
+                  <Link to="/courses" className="w-full sm:w-auto px-8 py-4 rounded-full bg-[#1f3f2d] text-white text-base font-semibold hover:bg-[#152a1e] transition-all shadow-xl shadow-green-900/20 hover:-translate-y-1">
+                    Khám phá khóa học ngay →
+                  </Link>
+                ) : (
+                  <Link to="/register" className="w-full sm:w-auto px-8 py-4 rounded-full bg-[#1f3f2d] text-white text-base font-semibold hover:bg-[#152a1e] transition-all shadow-xl shadow-green-900/20 hover:-translate-y-1">
+                    Học miễn phí ngay →
+                  </Link>
+                )}
                 <button className="w-full sm:w-auto px-8 py-4 rounded-full bg-white text-gray-700 text-base font-semibold hover:bg-gray-50 border border-gray-200 transition-all shadow-sm flex items-center justify-center">
                   <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center mr-3">
                     <svg className="w-4 h-4 text-green-700 ml-1" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd"></path></svg>
@@ -153,47 +176,72 @@ const Home = () => {
                 <div>
                   <div className="flex items-center gap-1">
                     <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
-                    <span className="text-xl font-bold text-gray-900">4.8</span>
+                    <span className="text-xl font-bold text-gray-900">
+                      {homeData.platformStats.avgRating > 0 ? homeData.platformStats.avgRating : '—'}
+                    </span>
                   </div>
                   <p className="text-sm text-gray-500 font-medium">Đánh giá</p>
                 </div>
                 <div>
-                  <p className="text-xl font-bold text-gray-900">50K+</p>
+                  <p className="text-xl font-bold text-gray-900">
+                    {homeData.platformStats.totalStudents > 0
+                      ? `${(homeData.platformStats.totalStudents / 1000).toFixed(1)}K+`
+                      : '...'}
+                  </p>
                   <p className="text-sm text-gray-500 font-medium">Học viên</p>
                 </div>
                 <div>
-                  <p className="text-xl font-bold text-gray-900">500+</p>
+                  <p className="text-xl font-bold text-gray-900">
+                    {homeData.platformStats.totalCourses > 0
+                      ? `${homeData.platformStats.totalCourses}+`
+                      : '...'}
+                  </p>
                   <p className="text-sm text-gray-500 font-medium">Khóa học</p>
                 </div>
               </div>
             </div>
 
-            {/* Right Content (Floating Cards UI) */}
+            {/* Right Content — Vocabulary Progress Card (dynamic for logged-in users) */}
             <div className="lg:col-span-6 relative h-[400px] sm:h-[500px]">
                <div className="absolute inset-0 bg-gradient-to-tr from-green-100 to-white rounded-3xl transform rotate-3 scale-105 -z-10"></div>
                <div className="absolute inset-0 bg-white rounded-3xl shadow-2xl border border-gray-100 p-6 flex flex-col gap-6 relative overflow-hidden">
-                 {/* Card 1 */}
+                 {/* Card 1 — Vocab Progress */}
                  <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-5 w-4/5 self-end transform hover:-translate-y-2 transition-transform duration-300">
                     <div className="flex justify-between items-center mb-4">
                       <h4 className="font-bold text-gray-900 text-sm">Tiến độ Vocabulary</h4>
-                      <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md">89%</span>
+                      {vocabProgress ? (
+                        <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md">
+                          {vocabProgress.totalLearned > 0
+                            ? `${Math.round((vocabProgress.totalMemorized / vocabProgress.totalLearned) * 100)}%`
+                            : '0%'}
+                        </span>
+                      ) : (
+                        <span className="text-xs font-bold text-gray-400 bg-gray-50 px-2 py-1 rounded-md">Bắt đầu học!</span>
+                      )}
                     </div>
                     <div className="w-full bg-gray-100 rounded-full h-2">
-                      <div className="bg-gradient-to-r from-green-400 to-green-600 h-2 rounded-full w-[89%]"></div>
+                      <div
+                        className="bg-gradient-to-r from-green-400 to-green-600 h-2 rounded-full transition-all duration-700"
+                        style={{ width: vocabProgress && vocabProgress.totalLearned > 0
+                          ? `${Math.round((vocabProgress.totalMemorized / vocabProgress.totalLearned) * 100)}%`
+                          : '0%' }}
+                      ></div>
                     </div>
                     <p className="text-xs text-gray-500 mt-3 flex items-center">
                       <svg className="w-4 h-4 mr-1 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                      Bạn sắp hoàn thành mục tiêu tuần này!
+                      {vocabProgress
+                        ? `Đã thuộc ${vocabProgress.totalMemorized}/${vocabProgress.totalLearned} từ`
+                        : 'Đăng nhập để theo dõi tiến độ của bạn'}
                     </p>
                  </div>
 
-                 {/* Card 2 */}
+                 {/* Card 2 — Featured word (static illustration, không cần mock) */}
                  <div className="bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)] border border-gray-100 p-6 w-[90%] transform -translate-x-4 hover:-translate-y-2 transition-transform duration-300 relative">
                     <div className="absolute top-4 right-4 text-4xl font-serif text-gray-100 font-bold opacity-50">Aa</div>
-                    <span className="text-xs font-bold text-orange-500 tracking-wider uppercase mb-1 block">Từ vựng nổi bật</span>
-                    <h3 className="text-2xl font-bold text-gray-900 mb-1">Resilience</h3>
-                    <p className="text-sm text-gray-500 italic mb-4">/rɪˈzɪliəns/</p>
-                    <p className="text-sm text-gray-700 leading-relaxed font-medium">Khả năng phục hồi nhanh chóng sau những khó khăn.</p>
+                    <span className="text-xs font-bold text-orange-500 tracking-wider uppercase mb-1 block">Flashcard thông minh</span>
+                    <h3 className="text-2xl font-bold text-gray-900 mb-1">Spaced Repetition</h3>
+                    <p className="text-sm text-gray-500 italic mb-4">/speɪst rɪˈpɪtɪʃn/</p>
+                    <p className="text-sm text-gray-700 leading-relaxed font-medium">Phương pháp ôn tập giúp ghi nhớ từ vựng lâu dài theo chu kỳ khoa học.</p>
                  </div>
                </div>
             </div>
@@ -347,53 +395,46 @@ const Home = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Review 1 */}
-            <div className="bg-white p-8 rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-50">
-              <div className="flex items-center gap-4 mb-6">
-                <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="Avatar" className="w-12 h-12 rounded-full object-cover" />
-                <div>
-                  <h4 className="font-bold text-gray-900 text-sm">Hoàng Nam</h4>
-                  <div className="flex text-yellow-400 mt-1">
-                    {'★★★★★'.split('').map((star, i) => <span key={i} className="text-sm">{star}</span>)}
+            {homeData.recentReviews.length > 0 ? (
+              homeData.recentReviews.map((review) => {
+                const userName = review.userId?.profile?.fullName
+                  || review.userId?.username
+                  || 'Học viên';
+                const userAvatar = review.userId?.profile?.avatarUrl;
+                const avatarUrl = (!userAvatar || userAvatar === 'default-avatar.png')
+                  ? `https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}&background=random&color=fff`
+                  : userAvatar;
+                return (
+                  <div key={review._id} className="bg-white p-8 rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-50">
+                    <div className="flex items-center gap-4 mb-6">
+                      <img src={avatarUrl} alt={userName} className="w-12 h-12 rounded-full object-cover" />
+                      <div>
+                        <h4 className="font-bold text-gray-900 text-sm">{userName}</h4>
+                        <div className="flex text-yellow-400 mt-1">
+                          {Array.from({ length: review.rating }).map((_, i) => (
+                            <span key={i} className="text-sm">★</span>
+                          ))}
+                          {Array.from({ length: 5 - review.rating }).map((_, i) => (
+                            <span key={i} className="text-sm text-gray-200">★</span>
+                          ))}
+                        </div>
+                        {review.courseId?.title && (
+                          <p className="text-xs text-gray-400 mt-0.5">{review.courseId.title}</p>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-gray-600 text-sm leading-relaxed">
+                      &ldquo;{review.comment}&rdquo;
+                    </p>
                   </div>
-                </div>
+                );
+              })
+            ) : (
+              // Fallback khi chưa có review nào trong DB
+              <div className="md:col-span-3 text-center py-12 text-gray-400">
+                <p className="text-lg font-semibold">Hãy là người đầu tiên để lại đánh giá! ⭐</p>
               </div>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                "Nội dung chuẩn hóa, UI/UX rất đẹp. Mình đã học ở nhiều trang nhưng đây thực sự là trang web học từ vựng hiệu quả nhất."
-              </p>
-            </div>
-
-            {/* Review 2 */}
-            <div className="bg-white p-8 rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-50">
-              <div className="flex items-center gap-4 mb-6">
-                <img src="https://images.unsplash.com/photo-1599566150163-29194dcaad36?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="Avatar" className="w-12 h-12 rounded-full object-cover" />
-                <div>
-                  <h4 className="font-bold text-gray-900 text-sm">Minh Khôi</h4>
-                  <div className="flex text-yellow-400 mt-1">
-                    {'★★★★★'.split('').map((star, i) => <span key={i} className="text-sm">{star}</span>)}
-                  </div>
-                </div>
-              </div>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                "Các bài học phát âm rất thực tế, AI phân tích chính xác từng lỗi nhỏ giúp mình tự tin giao tiếp với người nước ngoài hơn hẳn."
-              </p>
-            </div>
-
-            {/* Review 3 */}
-            <div className="bg-white p-8 rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-50">
-              <div className="flex items-center gap-4 mb-6">
-                <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80" alt="Avatar" className="w-12 h-12 rounded-full object-cover" />
-                <div>
-                  <h4 className="font-bold text-gray-900 text-sm">Quỳnh Trang</h4>
-                  <div className="flex text-yellow-400 mt-1">
-                    {'★★★★★'.split('').map((star, i) => <span key={i} className="text-sm">{star}</span>)}
-                  </div>
-                </div>
-              </div>
-              <p className="text-gray-600 text-sm leading-relaxed">
-                "Từ vựng chia theo nhiều cấp độ, tính tương tác cực cao. Đây quả là môi trường học tiếng Anh hoàn hảo ngay tại nhà."
-              </p>
-            </div>
+            )}
           </div>
         </div>
       </section>

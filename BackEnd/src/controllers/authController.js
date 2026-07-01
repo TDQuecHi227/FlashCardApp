@@ -21,6 +21,7 @@ const login = async (req, res) => {
     return res.status(httpStatus.OK).json({
       message: "Đăng nhập thành công",
       redirect_url: authResult.redirect_url,
+      accessToken: authResult.accessToken,
     });
   } catch (error) {
     if (error.message === "UNAUTHORIZED") {
@@ -33,6 +34,13 @@ const login = async (req, res) => {
         .status(httpStatus.FORBIDDEN)
         .json({
           message: "Tài khoản chưa được kích hoạt. Vui lòng xác thực OTP.",
+        });
+    }
+    if (error.message === "ACCOUNT_BANNED") {
+      return res
+        .status(httpStatus.FORBIDDEN)
+        .json({
+          message: "Tài khoản bị khóa",
         });
     }
 
@@ -83,6 +91,13 @@ const googleLogin = async (req, res) => {
       redirect_url: authResult.redirect_url,
     });
   } catch (error) {
+    if (error.message === "ACCOUNT_BANNED") {
+      return res
+        .status(httpStatus.FORBIDDEN)
+        .json({
+          message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin.",
+        });
+    }
     console.error("Google Login Error:", error);
     return res.status(httpStatus.UNAUTHORIZED).json({ message: "Xác thực Google thất bại." });
   }
@@ -165,14 +180,19 @@ const resetPassword = async (req, res) => {
 
 const logout = (req, res) => {
   try {
-    res.clearCookie("jwt");
-    res.clearCookie("refreshToken");
-    return res.status(httpStatus.OK).json({ message: "Đăng xuất thành công" })
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+    };
+    res.clearCookie("jwt", cookieOptions);
+    res.clearCookie("refreshToken", cookieOptions);
+    return res.status(httpStatus.OK).json({ message: "Đăng xuất thành công" });
   } catch (error) {
     console.error("Logout Error:", error);
-    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi server nội bộ" })
+    return res.status(httpStatus.INTERNAL_SERVER_ERROR).json({ message: "Lỗi server nội bộ" });
   }
-}
+};
 module.exports = {
   login,
   googleLogin,

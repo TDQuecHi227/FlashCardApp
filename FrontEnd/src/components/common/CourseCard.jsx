@@ -40,7 +40,9 @@ const CourseCard = ({ course }) => {
 
         <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-50">
           <div>
-            {course.discountPrice > 0 ? (
+            {course.isEnrolled ? (
+              <span className="text-base font-bold text-[#2f6345]">Đã mua</span>
+            ) : course.discountPrice > 0 ? (
               <div className="flex flex-col">
                 <span className="text-base font-bold text-[#2f6345]">{course.discountPrice.toLocaleString()}đ</span>
                 <span className="text-[10px] text-gray-400 line-through">{course.price.toLocaleString()}đ</span>
@@ -52,7 +54,7 @@ const CourseCard = ({ course }) => {
             )}
           </div>
           <span className="text-xs font-bold text-[#2f6345] hover:text-[#1f3f2d] flex items-center transition-colors">
-            Chi tiết <svg className="w-4 h-4 ml-1 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
+            {course.isEnrolled ? 'Vào học' : 'Chi tiết'} <svg className="w-4 h-4 ml-1 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
           </span>
         </div>
       </div>

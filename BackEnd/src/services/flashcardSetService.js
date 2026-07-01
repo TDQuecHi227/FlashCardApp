@@ -3,6 +3,7 @@ const Card = require("../models/Card");
 const fs = require("fs");
 const csv = require("csv-parser");
 const { Parser } = require("json2csv");
+const UserStudyProgress = require("../models/UserStudyProgress");
 
 /**
  * Tạo bộ thẻ mới
@@ -26,17 +27,28 @@ const getFlashcardSets = async (queryFilters = {}, userId, userRole) => {
   let query = {};
 
   // 1. Phân quyền hiển thị (isPublic)
-  if (userRole === "admin" || userRole === "manager") {
+  if (queryFilters.learning === "true") {
+    if (!userId) {
+      throw new Error("UNAUTHORIZED");
+    }
+    const progresses = await UserStudyProgress.find({ userId }, "setId");
+    const setIds = progresses.map((p) => p.setId);
+    query._id = { $in: setIds };
+  } else if (queryFilters.mine === "true") {
+    if (!userId) {
+      throw new Error("UNAUTHORIZED");
+    }
+    // Chỉ lấy bộ thẻ do chính user đó tạo (kể cả private)
+    query.createdBy = userId;
+  } else if (queryFilters.createdBy) {
+    // Xem bộ thẻ public của một user cụ thể (theo userId)
+    query.createdBy = queryFilters.createdBy;
+    query.isPublic = true;
+  } else if (userRole === "admin" || userRole === "manager") {
     // Truy vấn tất cả bộ thẻ
     query = {};
-  } else if (userId) {
-    // Truy vấn các bộ thẻ thỏa mãn: public HOẶC do chính user đó tạo
-    query.$or = [
-      { isPublic: true },
-      { createdBy: userId }
-    ];
   } else {
-    // Khách vãng lai (không có userId): Chỉ xem các bộ thẻ public
+    // Chỉ xem các bộ thẻ public
     query.isPublic = true;
   }
 
@@ -65,6 +77,7 @@ const getFlashcardSets = async (queryFilters = {}, userId, userRole) => {
       };
     }
   }
+
 
   const [sets, totalSets] = await Promise.all([
     FlashcardSet.find(query)
@@ -181,17 +194,19 @@ const importFlashcards = async (setId, filePath, userId, userRole) => {
       .on("data", (data) => {
         // Tự động nhận diện các cột phổ biến
         const term = data.term || data.Word || data.word;
-        const definition = data.definition || data.Meaning || data.meaning;
+        const definitionVi = data.definitionVi || data.definition || data.Meaning || data.meaning || data.meaningVi;
 
-        if (term && definition) {
+        if (term && definitionVi) {
           results.push({
             setId: set._id,
             term: term.trim(),
-            definition: definition.trim(),
+            definitionVi: definitionVi.trim(),
             pronunciation: data.pronunciation || "",
             partOfSpeech: data.partOfSpeech || "",
-            definitionVi: data.definitionVi || "",
             exampleSentence: data.exampleSentence || "",
+            exampleSentenceVi: data.exampleSentenceVi || "",
+            collocations: data.collocations ? data.collocations.split(",").map(c => c.trim()) : [],
+            relatedWords: data.relatedWords ? data.relatedWords.split(",").map(w => w.trim()) : [],
             note: data.note || "",
             isActive: true,
           });
@@ -222,11 +237,13 @@ const exportFlashcards = async (setId, userId, userRole) => {
   const cards = await Card.find({ setId });
   const fields = [
     "term",
-    "definition",
     "pronunciation",
     "partOfSpeech",
     "definitionVi",
     "exampleSentence",
+    "exampleSentenceVi",
+    "collocations",
+    "relatedWords",
     "note",
   ];
   const opts = { fields };

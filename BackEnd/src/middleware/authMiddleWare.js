@@ -1,8 +1,9 @@
 const jwt = require("jsonwebtoken");
 const httpStatus = require("http-status").status || require("http-status");
+const User = require("../models/User");
 
 // 1. Middleware Xác thực (Kiểm tra Token)
-const verifyToken = (req, res, next) => {
+const verifyToken = async (req, res, next) => {
   // Lấy token từ cookie (nhờ cookie-parser đã cấu hình ở main.js)
   const token = req.cookies.jwt;
 
@@ -15,6 +16,20 @@ const verifyToken = (req, res, next) => {
   try {
     // Giải mã token bằng Secret Key
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // Kiểm tra trạng thái khóa tài khoản
+    const user = await User.findById(decoded.id).select("isBanned");
+    if (!user) {
+      return res
+        .status(httpStatus.UNAUTHORIZED)
+        .json({ message: "Tài khoản không tồn tại." });
+    }
+
+    if (user.isBanned) {
+      return res
+        .status(httpStatus.FORBIDDEN)
+        .json({ message: "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Admin." });
+    }
 
     // Lưu thông tin giải mã (id, role) vào đối tượng req để các route sau sử dụng
     req.user = decoded;
