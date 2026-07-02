@@ -50,7 +50,7 @@ const initAuthRoute = (app) => {
   );
 
   router.post("/logout", authController.logout);
-  return app.use("/api/auth", router);
+  return app.use("/v1/auth", router);
 };
 
 module.exports = initAuthRoute;

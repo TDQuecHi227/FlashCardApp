@@ -17,7 +17,7 @@ const saveQueue = (queue) => {
 
 export const studySessionService = {
   startSession: async (setId, sessionType = "mixed") => {
-    return await apiCall("/api/v1/study-sessions/start", {
+    return await apiCall("/v1/study-sessions/start", {
       method: "POST",
       body: JSON.stringify({ setId, sessionType }),
     });
@@ -33,7 +33,7 @@ export const studySessionService = {
     }
 
     try {
-      return await apiCall(`/api/v1/study-sessions/${sessionId}/answers`, {
+      return await apiCall(`/v1/study-sessions/${sessionId}/answers`, {
         method: "POST",
         body: JSON.stringify(data),
       });
@@ -59,7 +59,7 @@ export const studySessionService = {
     }
 
     try {
-      return await apiCall(`/api/v1/study-sessions/${sessionId}/complete`, {
+      return await apiCall(`/v1/study-sessions/${sessionId}/complete`, {
         method: "POST",
       });
     } catch (error) {
@@ -83,12 +83,12 @@ export const studySessionService = {
     try {
       for (const item of queue) {
         if (item.type === "saveAnswer") {
-          await apiCall(`/api/v1/study-sessions/${item.sessionId}/answers`, {
+          await apiCall(`/v1/study-sessions/${item.sessionId}/answers`, {
             method: "POST",
             body: JSON.stringify(item.data),
           });
         } else if (item.type === "completeSession") {
-          await apiCall(`/api/v1/study-sessions/${item.sessionId}/complete`, {
+          await apiCall(`/v1/study-sessions/${item.sessionId}/complete`, {
             method: "POST",
           });
         }

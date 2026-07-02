@@ -16,7 +16,7 @@ export const fetchDashboard = createAsyncThunk(
   async (dateRange = {}, { rejectWithValue }) => {
     try {
       const qs = buildQuery(dateRange);
-      const res = await fetch(`${BASE_URL}/api/v1/admin/dashboard?${qs}`, {
+      const res = await fetch(`${BASE_URL}/v1/admin/dashboard?${qs}`, {
         credentials: "include",
       });
       const json = await res.json().catch(() => ({}));
@@ -34,7 +34,7 @@ export const exportDashboard = createAsyncThunk(
     try {
       const qs = buildQuery(dateRange);
       const res = await fetch(
-        `${BASE_URL}/api/v1/admin/dashboard?${qs}&export=true`,
+        `${BASE_URL}/v1/admin/dashboard?${qs}&export=true`,
         { credentials: "include" }
       );
       if (!res.ok) {
@@ -62,7 +62,7 @@ export const approveInstructor = createAsyncThunk(
   async (userId, { rejectWithValue }) => {
     try {
       const res = await fetch(
-        `${BASE_URL}/api/v1/admin/instructors/${userId}/approve`,
+        `${BASE_URL}/v1/admin/instructors/${userId}/approve`,
         { method: "PATCH", credentials: "include" }
       );
       const json = await res.json().catch(() => ({}));
@@ -79,7 +79,7 @@ export const rejectInstructor = createAsyncThunk(
   async (userId, { rejectWithValue }) => {
     try {
       const res = await fetch(
-        `${BASE_URL}/api/v1/admin/instructors/${userId}/reject`,
+        `${BASE_URL}/v1/admin/instructors/${userId}/reject`,
         { method: "PATCH", credentials: "include" }
       );
       const json = await res.json().catch(() => ({}));

@@ -28,7 +28,7 @@ startReminderJob();
 // Cấu hình CORS để cho phép frontend gọi API và gửi cookie
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://localhost:5174"],
+    origin: process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : "*",
     credentials: true,
   })
 );
@@ -51,7 +51,7 @@ app.use((err, req, res, next) => {
 });
 
 const server = app.listen(PORT, () => {
-  console.log(`Server đang chạy tại: http://localhost:${PORT}`);
+  console.log(`Server đang chạy tại cổng: ${PORT}`);
 });
 
 // Khởi tạo Socket.IO và Redis Streams

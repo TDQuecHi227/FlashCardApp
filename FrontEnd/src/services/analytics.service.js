@@ -6,6 +6,6 @@ export const analyticsService = {
    * @returns {{ overview: { totalLearned, totalMemorized, currentStreak, accuracy, estimatedLevel, ... } }}
    */
   getUserAnalytics: async () => {
-    return await apiCall('/api/v1/user/analytics');
+    return await apiCall('/v1/user/analytics');
   },
 };
